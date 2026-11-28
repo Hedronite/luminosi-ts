@@ -10,7 +10,7 @@ import { createStudioLights } from "@hedronite/lts-primitives/three";
 import { neutral } from "@hedronite/lts-tokens";
 
 const SIZE = 256;
-const FINISHES = [...finishIds] as FinishId[];
+const FINISHES: readonly FinishId[] = finishIds;
 const SWING_LO = 0.08;
 
 function firstPreset(id: FinishId): MaterialId {
@@ -70,16 +70,16 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
   const canvas = document.createElement("canvas");
   canvas.width = SIZE;
   canvas.height = SIZE;
-  const renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL, preserveDrawingBuffer: true } as ConstructorParameters<typeof WebGPURenderer>[0]);
+  const renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL });
   renderer.setPixelRatio(1);
   renderer.setSize(SIZE, SIZE, false);
   renderer.setClearColor(new Color(0xf5f5f5), 1);
   await renderer.init();
-  const backend = renderer.backend as { isWebGPUBackend?: boolean; isWebGLBackend?: boolean };
+  const backend = renderer.backend;
   const backendInfo = {
     forceWebGL,
-    isWebGPUBackend: backend?.isWebGPUBackend === true,
-    isWebGLBackend: backend?.isWebGLBackend === true,
+    isWebGPUBackend: typeof backend === "object" && Reflect.get(backend, "isWebGPUBackend") === true,
+    isWebGLBackend: typeof backend === "object" && Reflect.get(backend, "isWebGLBackend") === true,
   };
 
   const scene = new Scene();
@@ -87,18 +87,17 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
   camera.position.set(0, 0.35, 3.1);
   camera.lookAt(0, 0, 0);
   scene.add(createStudioLights({ palette: neutral.scene }));
-  const pmrem = new PMREMGenerator(renderer as never);
+  // @ts-expect-error PMREM typings target WebGL; WebGPURenderer satisfies this at runtime.
+  const pmrem = new PMREMGenerator(renderer);
   const env = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = env.texture;
   const geometry = new SphereGeometry(0.95, 64, 48);
   const mesh = new Mesh(geometry);
   scene.add(mesh);
 
-  const draw = async (material: { uuid?: string }): Promise<Uint8ClampedArray> => {
-    mesh.material = material as never;
-    const asyncRenderer = renderer as WebGPURenderer & { renderAsync?: (s: Scene, c: PerspectiveCamera) => Promise<void> };
-    if (typeof asyncRenderer.renderAsync === "function") await asyncRenderer.renderAsync(scene, camera);
-    else renderer.render(scene, camera);
+  const draw = async (material: MeshPhysicalMaterial | MeshPhysicalNodeMaterial): Promise<Uint8ClampedArray> => {
+    mesh.material = material;
+    renderer.render(scene, camera);
     return grab(canvas);
   };
 
@@ -110,7 +109,8 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
 
   const finishes: Record<string, Record<string, unknown>> = {};
   const defaultFrames: Record<string, Uint8ClampedArray> = {};
-  for (const id of FINISHES) {
+
+  const measureFinish = async (id: FinishId): Promise<void> => {
     const preset = firstPreset(id);
     const atDefault = createFinishedMaterial(preset, id, {}, neutral.scene);
     const atS0 = createFinishedMaterial(preset, id, { strength: 0 }, neutral.scene);
@@ -151,29 +151,39 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
     atLo.dispose();
     atHi.dispose();
     classic.dispose();
-  }
+  };
+  await FINISHES.reduce<Promise<void>>((prev, id) => prev.then(() => measureFinish(id)), Promise.resolve());
 
   const pairwise: { anchorPreset: string; a: string; b: string; meanAbsDiff: number }[] = [];
   const anchors = [...new Set(FINISHES.map(firstPreset))];
-  for (const preset of anchors) {
+
+  const measurePairwiseForPreset = async (preset: MaterialId): Promise<void> => {
     const shots: Record<string, Uint8ClampedArray> = {};
     const handles = FINISHES.map((id) => ({ id, handle: createFinishedMaterial(preset, id, {}, neutral.scene) }));
-    for (const row of handles) shots[row.id] = await draw(row.handle.material);
-    for (let i = 0; i < FINISHES.length; i += 1) {
-      for (let j = i + 1; j < FINISHES.length; j += 1) {
-        const a = FINISHES[i];
-        const b = FINISHES[j];
-        if (a === undefined || b === undefined) continue;
-        const pa = shots[a];
-        const pb = shots[b];
-        if (pa === undefined || pb === undefined) continue;
-        const value = mad(pa, pb);
-        pairwise.push({ anchorPreset: preset, a, b, meanAbsDiff: value });
-        check(`pairwise.${preset}.${a}.${b}`, value, 3);
-      }
-    }
+    await handles.reduce<Promise<void>>(
+      (prev, row) =>
+        prev.then(async () => {
+          shots[row.id] = await draw(row.handle.material);
+        }),
+      Promise.resolve(),
+    );
+    await FINISHES.reduce<Promise<void>>((prev, a, i) => {
+      return prev.then(() => {
+        for (let j = i + 1; j < FINISHES.length; j += 1) {
+          const b = FINISHES[j];
+          if (b === undefined) continue;
+          const pa = shots[a];
+          const pb = shots[b];
+          if (pa === undefined || pb === undefined) continue;
+          const value = mad(pa, pb);
+          pairwise.push({ anchorPreset: preset, a, b, meanAbsDiff: value });
+          check(`pairwise.${preset}.${a}.${b}`, value, 3);
+        }
+      });
+    }, Promise.resolve());
     for (const row of handles) row.handle.dispose();
-  }
+  };
+  await anchors.reduce<Promise<void>>((prev, preset) => prev.then(() => measurePairwiseForPreset(preset)), Promise.resolve());
 
   const grainH = createFinishedMaterial("satin", "grain", {}, neutral.scene);
   const weaveH = createFinishedMaterial("satin", "weave", {}, neutral.scene);
@@ -185,7 +195,12 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
   if (backendInfo.forceWebGL && !backendInfo.isWebGLBackend) failures.push({ name: "backend.webgl2", value: backendInfo });
   if (!backendInfo.forceWebGL && !backendInfo.isWebGPUBackend) failures.push({ name: "backend.webgpu", value: backendInfo });
 
-  const npcValues = FINISHES.map((id) => (finishes[id]?.nodePlainVsClassic as { meanAbsDiff: number }).meanAbsDiff);
+  const npcValues = FINISHES.map((id) => {
+    const row = finishes[id]?.nodePlainVsClassic;
+    if (typeof row !== "object" || row === null || !("meanAbsDiff" in row)) return Number.NaN;
+    const value = row.meanAbsDiff;
+    return typeof value === "number" ? value : Number.NaN;
+  });
   const harnessUnshaded = npcValues.some((v) => v > 1.5);
   let allIdentical = true;
   const ids = FINISHES;
@@ -208,7 +223,8 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
   env.dispose();
   pmrem.dispose();
   geometry.dispose();
-  renderer.dispose();
+  const disposed = renderer.dispose();
+  if (disposed instanceof Promise) void disposed;
   canvas.remove();
 
   return {

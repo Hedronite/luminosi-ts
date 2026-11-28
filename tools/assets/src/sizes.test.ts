@@ -220,54 +220,68 @@ describe("measureBundles", () => {
   });
 
   it("turns catalog-export red when emit grows past its budget", () => {
-    const before = sizes["catalog-export"]!.gzipBytes;
+    const line = sizes["catalog-export"];
+    if (line === undefined) throw new Error('missing line');
+    const before = line.gzipBytes;
     write("apps/catalog/dist/assets/emit-q1.js", `${readFileSync(join(root, "apps/catalog/dist/assets/emit-q1.js"), "utf8")}/*${"x".repeat(80)}*/`);
-    const after = measureBundles(root)["catalog-export"]!.gzipBytes;
+    const afterLine = measureBundles(root)["catalog-export"];
+    if (afterLine === undefined) throw new Error('missing after');
+    const after = afterLine.gzipBytes;
     expect(after).toBeGreaterThan(before);
     const { problems } = checkAgainst(
       { models: {}, bundles: { "catalog-export": { gzipBytes: after - 1 } }, objects: {}, goldens: {} },
-      { bundles: { "catalog-export": measureBundles(root)["catalog-export"]! }, objects: {}, goldens: {} },
+      { bundles: { "catalog-export": measureBundles(root)["catalog-export"] ?? { gzipBytes: 0, files: [] } }, objects: {}, goldens: {} },
     );
-    expect(problems).toEqual([`catalog-export: gzipBytes ${after} > budget ${after - 1}`]);
+    expect(problems).toEqual([`catalog-export: gzipBytes ${String(after)} > budget ${String(after - 1)}`]);
   });
 
   it("turns catalog-playground red when PlaygroundStage grows past its budget", () => {
     const playground = sizes["catalog-playground"];
-    expect(playground).toBeDefined();
-    const before = playground!.gzipBytes;
+    if (playground === undefined) throw new Error('missing playground');
+    const before = playground.gzipBytes;
     write("apps/catalog/dist/assets/PlaygroundStage-x9Y8.js", `${readFileSync(join(root, "apps/catalog/dist/assets/PlaygroundStage-x9Y8.js"), "utf8")}/*${"x".repeat(80)}*/`);
-    const after = measureBundles(root)["catalog-playground"]!.gzipBytes;
+    const afterLine = measureBundles(root)["catalog-playground"];
+    if (afterLine === undefined) throw new Error('missing after');
+    const after = afterLine.gzipBytes;
     expect(after).toBeGreaterThan(before);
     const { problems } = checkAgainst(
       { models: {}, bundles: { "catalog-playground": { gzipBytes: after - 1 } }, objects: {}, goldens: {} },
-      { bundles: { "catalog-playground": measureBundles(root)["catalog-playground"]! }, objects: {}, goldens: {} },
+      { bundles: { "catalog-playground": measureBundles(root)["catalog-playground"] ?? { gzipBytes: 0, files: [] } }, objects: {}, goldens: {} },
     );
-    expect(problems).toEqual([`catalog-playground: gzipBytes ${after} > budget ${after - 1}`]);
+    expect(problems).toEqual([`catalog-playground: gzipBytes ${String(after)} > budget ${String(after - 1)}`]);
   });
 
 
   it("turns catalog-3d red when the 3D view chunk grows past its budget", () => {
-    const before = sizes["catalog-3d"]!.gzipBytes;
+    const line = sizes["catalog-3d"];
+    if (line === undefined) throw new Error('missing line');
+    const before = line.gzipBytes;
     write("apps/catalog/dist/assets/view.js", `${readFileSync(join(root, "apps/catalog/dist/assets/view.js"), "utf8")}/*${"x".repeat(80)}*/`);
-    const after = measureBundles(root)["catalog-3d"]!.gzipBytes;
+    const afterLine = measureBundles(root)["catalog-3d"];
+    if (afterLine === undefined) throw new Error('missing after');
+    const after = afterLine.gzipBytes;
     expect(after).toBeGreaterThan(before);
     const { problems } = checkAgainst(
       { models: {}, bundles: { "catalog-3d": { gzipBytes: after - 1 } }, objects: {}, goldens: {} },
-      { bundles: { "catalog-3d": measureBundles(root)["catalog-3d"]! }, objects: {}, goldens: {} },
+      { bundles: { "catalog-3d": measureBundles(root)["catalog-3d"] ?? { gzipBytes: 0, files: [] } }, objects: {}, goldens: {} },
     );
-    expect(problems).toEqual([`catalog-3d: gzipBytes ${after} > budget ${after - 1}`]);
+    expect(problems).toEqual([`catalog-3d: gzipBytes ${String(after)} > budget ${String(after - 1)}`]);
   });
 
   it("turns scene-element-3d red when the drawing chunk grows past its budget", () => {
-    const before = sizes["scene-element-3d"]!.gzipBytes;
+    const line = sizes["scene-element-3d"];
+    if (line === undefined) throw new Error('missing line');
+    const before = line.gzipBytes;
     write("apps/catalog/dist/assets/draw.js", `${readFileSync(join(root, "apps/catalog/dist/assets/draw.js"), "utf8")}/*${"x".repeat(80)}*/`);
-    const after = measureBundles(root)["scene-element-3d"]!.gzipBytes;
+    const afterLine = measureBundles(root)["scene-element-3d"];
+    if (afterLine === undefined) throw new Error('missing after');
+    const after = afterLine.gzipBytes;
     expect(after).toBeGreaterThan(before);
     const { problems } = checkAgainst(
       { models: {}, bundles: { "scene-element-3d": { gzipBytes: after - 1 } }, objects: {}, goldens: {} },
-      { bundles: { "scene-element-3d": measureBundles(root)["scene-element-3d"]! }, objects: {}, goldens: {} },
+      { bundles: { "scene-element-3d": measureBundles(root)["scene-element-3d"] ?? { gzipBytes: 0, files: [] } }, objects: {}, goldens: {} },
     );
-    expect(problems).toEqual([`scene-element-3d: gzipBytes ${after} > budget ${after - 1}`]);
+    expect(problems).toEqual([`scene-element-3d: gzipBytes ${String(after)} > budget ${String(after - 1)}`]);
   });
 
   it("reports reachable dist files that no budget line counts", () => {

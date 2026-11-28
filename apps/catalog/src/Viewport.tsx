@@ -1,5 +1,6 @@
 import type { AssetMeta } from "@hedronite/lts-core";
 import { isMaterialId } from "@hedronite/lts-materials";
+import { finishSchemas } from "@hedronite/lts-materials/finishes/info";
 import { ScreenEffectsPass, WebGPUCanvas, WebGPUEnvironment, WebGPUStage } from "@hedronite/lts-adapters/webgpu";
 import { applyPalette } from "@hedronite/lts-materials/three";
 import { hasStagePostfx } from "@hedronite/lts-postfx";
@@ -53,7 +54,7 @@ function Subject({
       if (meta.kind === "material" && isMaterialId(meta.id) && finish !== undefined) {
         const { createFinishedMaterial } = await import("@hedronite/lts-materials/finished");
         if (controller.signal.aborted) return undefined;
-        const handle = createFinishedMaterial(meta.id, finish.id, finish.params as never, look.current);
+        const handle = createFinishedMaterial(meta.id, finish.id, finishSchemas[finish.id].parse(finish.params), look.current);
         const geometry = new SphereGeometry(0.95, 64, 32);
         return new Mesh(geometry, handle.material);
       }
@@ -77,7 +78,7 @@ function Subject({
       controller.abort();
     };
     // `key` stands for `params`: a new object with the same values builds nothing.
-  }, [meta, key, invalidate]);
+  }, [meta, key, finish, invalidate]);
   // An object is freed once the next one has replaced it (or the view closes).
   useEffect(
     () => () => {

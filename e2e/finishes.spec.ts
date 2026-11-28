@@ -1,10 +1,25 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, expectRenderer, test } from "./fixtures.js";
 
 const STAGE_WAIT = 20_000;
 const FIXTURE = join(import.meta.dirname, "..", "packages", "scene", "fixtures", "finish-glass.json");
+
+interface R8ProbeReport {
+  readonly harnessUnshaded?: boolean;
+  readonly allFinishesIdentical?: boolean;
+  readonly r8: { readonly pass: boolean };
+}
+
+const readR8 = (raw: unknown): R8ProbeReport => {
+  if (typeof raw !== "object" || raw === null) throw new Error("r8 report shape");
+  const harnessUnshaded = "harnessUnshaded" in raw && typeof raw.harnessUnshaded === "boolean" ? raw.harnessUnshaded : undefined;
+  const allFinishesIdentical =
+    "allFinishesIdentical" in raw && typeof raw.allFinishesIdentical === "boolean" ? raw.allFinishesIdentical : undefined;
+  const r8raw = "r8" in raw ? raw.r8 : undefined;
+  if (typeof r8raw !== "object" || r8raw === null || !("pass" in r8raw) || typeof r8raw.pass !== "boolean") throw new Error("r8.pass");
+  return { harnessUnshaded, allFinishesIdentical, r8: { pass: r8raw.pass } };
+};
 
 test("the glass detail view finish picker is reachable and passes axe", async ({ page }) => {
   await page.goto("/?asset=glass");
@@ -32,9 +47,7 @@ test("a finish strength change on the playground stays flat on data-builds", asy
   const afterPick = Number(await host.getAttribute("data-builds"));
   const finish = page.getByLabel("Strength");
   await finish.focus();
-  for (let step = 0; step < 5; step += 1) {
-    await page.keyboard.press("ArrowRight");
-  }
+  await [0, 1, 2, 3, 4].reduce<Promise<void>>((prev) => prev.then(() => page.keyboard.press("ArrowRight")), Promise.resolve());
   await expect(host).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: STAGE_WAIT });
   const afterStrength = Number(await host.getAttribute("data-builds"));
   expect(afterPick, "choosing a finish may rebuild once").toBeGreaterThanOrEqual(before);
@@ -46,14 +59,15 @@ test("R8 on the finish probe page uses one bundled renderer", async ({ page }) =
   const forceWebGL = test.info().project.name !== "webgpu";
   await page.goto("/finish-probe.html");
   await expect(page.getByText("Harness ready")).toBeVisible({ timeout: STAGE_WAIT });
-  await page.waitForFunction(() => typeof (window as { __runR8?: unknown }).__runR8 === "function", { timeout: STAGE_WAIT });
-  const report = await page.evaluate(async (gl) => {
-    const run = (window as unknown as { __runR8?: (force: boolean) => Promise<Record<string, unknown>> }).__runR8;
-    if (run === undefined) throw new Error("r8 probe not installed");
-    return run(gl);
-  }, forceWebGL);
+  await page.waitForFunction(() => typeof Reflect.get(globalThis, "__runR8") === "function", { timeout: STAGE_WAIT });
+  const report = readR8(
+    await page.evaluate(async (gl: boolean) => {
+      if (typeof window.__runR8 !== "function") throw new Error("r8 probe not installed");
+      return window.__runR8(gl);
+    }, forceWebGL),
+  );
   test.info().annotations.push({ type: "r8", description: JSON.stringify(report) });
-  expect((report as { harnessUnshaded?: boolean }).harnessUnshaded).not.toBe(true);
-  expect((report as { allFinishesIdentical?: boolean }).allFinishesIdentical).not.toBe(true);
-  expect((report as { r8: { pass: boolean } }).r8.pass).toBe(true);
+  expect(report.harnessUnshaded).not.toBe(true);
+  expect(report.allFinishesIdentical).not.toBe(true);
+  expect(report.r8.pass).toBe(true);
 });

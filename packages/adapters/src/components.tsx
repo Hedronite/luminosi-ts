@@ -26,7 +26,7 @@ export interface PrimitiveMeshProps extends Omit<ThreeElements["mesh"], "args" |
   /** A procedural finish over the preset. Loads on demand. Ignored with `shader`. */
   readonly finish?: FinishId;
   /** The finish's parameters, by name. A change moves the finish live. Ignored without `finish`. */
-  readonly finishParams?: FinishParams<FinishId>;
+  readonly finishParams?: FinishParams;
   /** Scene colors. Default: the neutral token preset. */
   readonly palette?: ScenePalette;
 }

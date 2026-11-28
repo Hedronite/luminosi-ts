@@ -1,9 +1,8 @@
 import { Close } from "@hedronite/lts-icons/react";
 import { isMaterialId, materialIds, materialPreset, type MaterialId } from "@hedronite/lts-materials";
-import { isFinishId, type FinishId } from "@hedronite/lts-materials/finishes/ids";
 import { isScreenEffectId, screenEffectIds, screenEffectInfo } from "@hedronite/lts-postfx";
 import { isPrimitiveId, primitiveIds, primitiveInfo, type PrimitiveId } from "@hedronite/lts-primitives";
-import { addNode, canRedo, canUndo, createHistory, encodeScene, endGesture, push, redo, removeNode, ringLayout, setEffects, setEnvironment, setInk, setLights, setStage, setSurface, setTransform, SHARE_LIMITS, undo, type InkMode, type Scene as SceneDocument, type SceneEnvironment, type SceneHistory, type SceneIssue, type SceneNode, type SceneResult, type SceneStage, type SceneSurface } from "@hedronite/lts-scene";
+import { addNode, canRedo, canUndo, createHistory, encodeScene, endGesture, push, redo, removeNode, ringLayout, setEffects, setEnvironment, setInk, setLights, setStage, setSurface, setTransform, SHARE_LIMITS, undo, type InkMode, type Scene as SceneDocument, type SceneEnvironment, type SceneHistory, type SceneIssue, type SceneNode, type SceneResult, type SceneSurface, type SceneStage } from "@hedronite/lts-scene";
 import { toCanonicalJson } from "@hedronite/lts-scene/emit/json";
 import { effectIds, effectInfo, isEffectId, type EffectId } from "@hedronite/lts-shaders";
 import { presets } from "@hedronite/lts-tokens";
@@ -18,8 +17,8 @@ import { usePlaceable, type Placeable } from "./placeable";
 import { StageFrame, useMotion } from "./scene";
 import { describeIssue, fileNameFor, linkFor, openFile, openLink, sceneParam, stemOf, type Opened } from "./sceneFile";
 import { useShaderClock } from "./shaderClock";
-import { FinishControls, type FinishChoice } from "./FinishControls";
-import { finishForNode } from "./finishApply.js";
+import { FinishControls } from "./FinishControls";
+import { finishChoiceFromSurface, finishForNode } from "./finishApply.js";
 import { TrackPanel } from "./tracks/TrackPanel";
 import { TransformPanel } from "./TransformPanel";
 import { useCredits } from "./useCredits";
@@ -190,18 +189,18 @@ export function Playground() {
   // The code carries the credits of the work it uses (the same list `lumin scene credits` gives). They load in a chunk of their own when this view opens, and
   // the React and vanilla code is not shown before they are here: code shown without them would leave out what it owes, and so would a copy of it.
   const credits = useCredits();
-  const [exports, setExports] = useState<readonly { readonly label: string; readonly code: string | undefined }[]>([
-    { label: "JSON export", code: json },
-    { label: "React export", code: undefined },
-    { label: "Vanilla export", code: undefined },
-  ]);
-  useEffect(() => {
-    setExports((rows) => rows.map((row) => (row.label === "JSON export" ? { ...row, code: json } : row)));
-  }, [json]);
+  const [emitCodes, setEmitCodes] = useState<{ readonly react?: string; readonly vanilla?: string }>({});
+  const exports = useMemo(
+    () => [
+      { label: "JSON export", code: json },
+      { label: "React export", code: credits.status === "ready" ? emitCodes.react : undefined },
+      { label: "Vanilla export", code: credits.status === "ready" ? emitCodes.vanilla : undefined },
+    ],
+    [json, credits.status, emitCodes],
+  );
   useEffect(() => {
     let current = true;
     if (credits.status !== "ready") {
-      setExports((rows) => rows.map((row) => (row.label === "JSON export" ? row : { ...row, code: undefined })));
       return () => {
         current = false;
       };
@@ -209,11 +208,7 @@ export function Playground() {
     const options = { credits: credits.creditsOf(shown) };
     void import("@hedronite/lts-scene/emit").then((emit) => {
       if (!current) return;
-      setExports([
-        { label: "JSON export", code: json },
-        { label: "React export", code: emit.toTsx(shown, options) },
-        { label: "Vanilla export", code: emit.toVanilla(shown, options) },
-      ]);
+      setEmitCodes({ react: emit.toTsx(shown, options), vanilla: emit.toVanilla(shown, options) });
     });
     return () => {
       current = false;
@@ -295,7 +290,7 @@ export function Playground() {
     }, 1000);
   };
   // The graph the scene draws on the WebGPU renderer is its own, so the counters are given it.
-  const built = useRef<Object3D | undefined>(undefined);
+  const builtRef = useRef<Object3D | undefined>(undefined);
   const takesShader = kind === "primitive" || kind === "framed";
   // Of the objects, the ones whose descriptor has a material take one; the rest bring their own.
   const objectTakesMaterial = objects.find((option) => option.id === object)?.takesMaterial === true;
@@ -558,29 +553,24 @@ export function Playground() {
           {selectedNode?.surface !== undefined && "material" in selectedNode.surface ? (
             <FinishControls
                 material={isMaterialId(selectedNode.surface.material) ? selectedNode.surface.material : "satin"}
-                value={
-                  selectedNode.surface.finish === undefined || !isFinishId(selectedNode.surface.finish.id)
-                    ? undefined
-                    : ({
-                        id: selectedNode.surface.finish.id,
-                        params: selectedNode.surface.finish.params ?? {},
-                      } as FinishChoice)
-                }
+                value={finishChoiceFromSurface(selectedNode.surface)}
                 onChange={(choice) => {
-                  if (selectedNode === null || selectedNode.surface === undefined || !("material" in selectedNode.surface)) return;
+                  if (selectedNode.surface === undefined || !("material" in selectedNode.surface)) return;
                   const material = isMaterialId(selectedNode.surface.material) ? selectedNode.surface.material : "satin";
                   const applied = finishForNode(material, choice);
-                  const surface =
+                  const nextSurface: Extract<SceneSurface, { material: string }> =
                     applied.finish === undefined
-                      ? { material: applied.material, ...(selectedNode.surface.params === undefined ? {} : { params: selectedNode.surface.params }) }
+                      ? {
+                          material: applied.material,
+                          ...(selectedNode.surface.params === undefined ? {} : { params: selectedNode.surface.params }),
+                        }
                       : {
                           material: applied.material,
                           finish: { id: applied.finish.id, params: { ...applied.finish.params } },
                           ...(selectedNode.surface.params === undefined ? {} : { params: selectedNode.surface.params }),
                         };
-                  if (applied.finish !== undefined && !isFinishId(applied.finish.id)) return;
                   commit(
-                    setSurface(doc, selectedNode.id, surface as unknown as SceneSurface),
+                    setSurface(doc, selectedNode.id, nextSurface),
                     applied.finish === undefined ? "surface.finish" : `surface.finish.${applied.finish.id}`,
                   );
                 }}
@@ -686,7 +676,7 @@ export function Playground() {
                   animated={animated}
                   onscreen={onscreen}
                   host={host}
-                  built={built}
+                  builtRef={builtRef}
                   clockRef={clock}
                   shaderClock={shaderClock}
                   writeShaderTime={writeShaderTime}

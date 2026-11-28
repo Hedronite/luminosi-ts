@@ -4,7 +4,10 @@ export const finishIds = ["brushed", "frost", "grain", "orange-peel", "weave"] a
 export type FinishId = (typeof finishIds)[number];
 
 export function isFinishId(id: string): id is FinishId {
-  return (finishIds as readonly string[]).includes(id);
+  for (const allowed of finishIds) {
+    if (allowed === id) return true;
+  }
+  return false;
 }
 
 export interface FinishMeta {

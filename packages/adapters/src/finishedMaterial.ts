@@ -21,7 +21,7 @@ export function useFinishedMaterial(
   preset: MaterialId,
   palette: ScenePalette,
   finish: FinishId | undefined,
-  params?: FinishParams<FinishId>,
+  params?: FinishParams,
 ): Material | undefined {
   const invalidate = useThree((state) => state.invalidate);
   const [built, setBuilt] = useState<Built | undefined>(undefined);

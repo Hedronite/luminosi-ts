@@ -27,7 +27,7 @@ export interface FramedSolidProps extends GroupProps {
   readonly edges?: MaterialId;
   /** A procedural finish on the faces. Loads on demand. Ignored with `shader`. */
   readonly finish?: FinishId;
-  readonly finishParams?: FinishParams<FinishId>;
+  readonly finishParams?: FinishParams;
   readonly palette?: ScenePalette;
 }
 

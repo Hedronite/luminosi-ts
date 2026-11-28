@@ -22,7 +22,7 @@ export function finishesForMaterial(material: MaterialId): readonly (typeof fini
 
 /** Default params for a finish, without zod. */
 export function defaultFinishParams(id: FinishId): FinishChoice["params"] {
-  return { ...finishDefaultParams[id] } as FinishChoice["params"];
+  return { ...finishDefaultParams[id] };
 }
 
 export interface FinishControlsProps {

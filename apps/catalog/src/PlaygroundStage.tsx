@@ -3,7 +3,7 @@ import { Scene } from "@hedronite/lts-adapters/scene";
 import { WebGPUCanvas } from "@hedronite/lts-adapters/webgpu";
 import type { Scene as SceneDocument } from "@hedronite/lts-scene";
 import type { ScenePalette } from "@hedronite/lts-tokens";
-import { useEffect, type MutableRefObject, type RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 import { useThree } from "@react-three/fiber";
 import type { Object3D } from "three";
 import type { EffectClock } from "@hedronite/lts-shaders/three";
@@ -27,8 +27,8 @@ export interface PlaygroundStageProps {
   readonly animated: boolean;
   readonly onscreen: boolean;
   readonly host: RefObject<HTMLDivElement | null>;
-  readonly built: MutableRefObject<Object3D | undefined>;
-  readonly clockRef: MutableRefObject<number>;
+  readonly builtRef: RefObject<Object3D | undefined>;
+  readonly clockRef: RefObject<number>;
   readonly shaderClock: EffectClock;
   readonly writeShaderTime: (time: number) => void;
 }
@@ -42,7 +42,7 @@ export default function PlaygroundStage({
   animated,
   onscreen,
   host,
-  built,
+  builtRef,
   clockRef,
   shaderClock,
   writeShaderTime,
@@ -60,14 +60,14 @@ export default function PlaygroundStage({
           palette={palette}
           paused={motion.paused}
           onRoot={(root) => {
-            built.current = root;
+            builtRef.current = root;
           }}
           onEffectTargets={(ids) => {
             noteEffectTargets(host.current, ids);
           }}
         />
       </EffectClockProvider>
-      <GpuCounts target={host} clockRef={clockRef} shaderClock={shaderClock} watch={built} screenEffects holdRef={motion.holdRef} />
+      <GpuCounts target={host} clockRef={clockRef} shaderClock={shaderClock} watch={builtRef} screenEffects holdRef={motion.holdRef} />
     </WebGPUCanvas>
   );
 }

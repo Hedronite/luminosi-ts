@@ -1,6 +1,7 @@
 import type { AssetDescriptor, DescriptorRegistry } from "@hedronite/lts-core";
 import { isMaterialId, materialPreset, type MaterialId } from "@hedronite/lts-materials";
 import { isFinishId, type FinishId, finishDefaultParams } from "@hedronite/lts-materials/finishes/ids";
+import { finishSchemas } from "@hedronite/lts-materials/finishes/info";
 import type { FinishHandle } from "@hedronite/lts-materials/finished";
 import { applyPalette as paintMaterials, createMaterial } from "@hedronite/lts-materials/three";
 import { createFramedSolid } from "@hedronite/lts-objects/three";
@@ -411,9 +412,12 @@ async function makeSurface(surface: SceneSurface, palette: ScenePalette, clock: 
   }
   if (!isMaterialId(surface.material)) throw new RangeError(`no material "${surface.material}"`);
   if (hasFinish(surface)) {
-    if (!isFinishId(surface.finish.id)) throw new RangeError(`no finish "${surface.finish.id}"`);
+    const rawFinishId: string = surface.finish.id;
+    if (!isFinishId(rawFinishId)) throw new RangeError(`no finish "${rawFinishId}"`);
+    const finishId = rawFinishId;
     const { createFinishedMaterial, applyFinishPalette } = await import("@hedronite/lts-materials/finished");
-    const handle = createFinishedMaterial(surface.material, surface.finish.id, (surface.finish.params ?? {}) as never, palette);
+    const parsedParams = finishSchemas[finishId].parse(surface.finish.params ?? {});
+    const handle = createFinishedMaterial(surface.material, finishId, parsedParams, palette);
     return { material: handle.material, shader: undefined, finish: handle, recolor: (look) => { applyFinishPalette(handle, look); }, dispose: () => { handle.dispose(); } };
   }
   const material = createMaterial(surface.material, palette);
@@ -758,7 +762,10 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
     const defaults = finishDefaultParams[next.surface.finish.id];
     const given = next.surface.finish.params ?? {};
     const dropped = Object.keys(previous.surface.finish.params ?? {}).some((key) => !(key in given) && !(key in defaults));
-    if (!dropped && handle.set({ ...defaults, ...given } as never)) return true;
+    const finishId = next.surface.finish.id;
+    const merged = { ...defaults, ...given };
+    const parsed = finishSchemas[finishId].parse(merged);
+    if (!dropped && handle.set(parsed)) return true;
     await rebuild(slot);
     return false;
   }
