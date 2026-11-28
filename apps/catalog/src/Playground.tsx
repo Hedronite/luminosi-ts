@@ -3,7 +3,7 @@ import { isMaterialId, materialIds, materialPreset, type MaterialId } from "@hed
 import { isFinishId, type FinishId } from "@hedronite/lts-materials/finishes/ids";
 import { isScreenEffectId, screenEffectIds, screenEffectInfo } from "@hedronite/lts-postfx";
 import { isPrimitiveId, primitiveIds, primitiveInfo, type PrimitiveId } from "@hedronite/lts-primitives";
-import { addNode, canRedo, canUndo, createHistory, encodeScene, endGesture, push, redo, removeNode, ringLayout, setEffects, setEnvironment, setInk, setLights, setStage, setSurface, setTransform, SHARE_LIMITS, undo, type InkMode, type Scene as SceneDocument, type SceneHistory, type SceneIssue, type SceneNode, type SceneResult, type SceneSurface } from "@hedronite/lts-scene";
+import { addNode, canRedo, canUndo, createHistory, encodeScene, endGesture, push, redo, removeNode, ringLayout, setEffects, setEnvironment, setInk, setLights, setStage, setSurface, setTransform, SHARE_LIMITS, undo, type InkMode, type Scene as SceneDocument, type SceneEnvironment, type SceneHistory, type SceneIssue, type SceneNode, type SceneResult, type SceneStage, type SceneSurface } from "@hedronite/lts-scene";
 import { toCanonicalJson } from "@hedronite/lts-scene/emit/json";
 import { effectIds, effectInfo, isEffectId, type EffectId } from "@hedronite/lts-shaders";
 import { presets } from "@hedronite/lts-tokens";
@@ -25,7 +25,7 @@ import { TransformPanel } from "./TransformPanel";
 import { useCredits } from "./useCredits";
 
 import PlaygroundStage from "./PlaygroundStage.js";
-const StageControls = lazy(() => import("./StageControls.js"));
+const StageControls = lazy(() => import("./StageControls.js").then((m) => ({ default: m.StageControls })));
 
 const field = "rounded-lg border border-line bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-accent";
 
@@ -653,10 +653,10 @@ export function Playground() {
             stage={doc.stage}
             palette={preset.scene}
             distance={Math.hypot(...doc.camera.position.map((at, axis) => at - (doc.camera.target[axis] ?? 0)))}
-            onEnvironment={(environment) => {
+            onEnvironment={(environment: SceneEnvironment) => {
               commit(setEnvironment(doc, environment));
             }}
-            onStage={(stage, gesture) => {
+            onStage={(stage: SceneStage | undefined, gesture?: string) => {
               commit(setStage(doc, stage), gesture);
             }}
             onGestureEnd={() => {
