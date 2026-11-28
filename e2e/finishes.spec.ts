@@ -6,8 +6,8 @@ const STAGE_WAIT = 20_000;
 const FIXTURE = join(import.meta.dirname, "..", "packages", "scene", "fixtures", "finish-glass.json");
 
 interface R8ProbeReport {
-  readonly harnessUnshaded?: boolean;
-  readonly allFinishesIdentical?: boolean;
+  readonly harnessUnshaded?: boolean | undefined;
+  readonly allFinishesIdentical?: boolean | undefined;
   readonly r8: { readonly pass: boolean };
 }
 
