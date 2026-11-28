@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import fc from "fast-check";
 import { z } from "zod";
 import { migrate } from "./migrate.js";
-import { finishIds, finishSchemas } from "@hedronite/lts-materials/finishes/info";
 import type { RefKind, Resolve } from "./refs.js";
 import { addNode, removeNode, setEffects, setEnvironment, setInk, setLights, setLook, setStage, setSurface, setTransform, type TransformChange } from "./edit.js";
 import {
@@ -29,6 +28,16 @@ import {
   type SceneTrackKeyframe,
 } from "./schema.js";
 
+/** Test catalog only — scene-root must not import materials (see scene-root-is-pure-data). */
+const finishTestSchemas = {
+  brushed: z.object({ scale: z.number().min(0.5).max(40).default(8), strength: z.number().min(0).max(1).default(0.5), direction: z.number().min(0).max(360).default(0) }),
+  weave: z.object({ scale: z.number().min(0.5).max(40).default(16), strength: z.number().min(0).max(1).default(0.78), direction: z.number().min(0).max(360).default(0) }),
+  grain: z.object({ scale: z.number().min(0.5).max(40).default(12), strength: z.number().min(0).max(1).default(0.85), direction: z.number().min(0).max(360).default(0) }),
+  "orange-peel": z.object({ scale: z.number().min(0.5).max(40).default(12), strength: z.number().min(0).max(1).default(0.75) }),
+  frost: z.object({ scale: z.number().min(0.5).max(40).default(8), strength: z.number().min(0).max(1).default(0.5) }),
+} as const;
+const finishTestIds = ["brushed", "weave", "grain", "orange-peel", "frost"] as const;
+
 const none = z.object({});
 
 const schemas: Readonly<Record<RefKind, ReadonlyMap<string, z.ZodObject>>> = {
@@ -44,7 +53,7 @@ const schemas: Readonly<Record<RefKind, ReadonlyMap<string, z.ZodObject>>> = {
     ["metal", none],
     ["glass", none],
   ]),
-  finish: new Map(finishIds.map((id) => [id, finishSchemas[id]])),
+  finish: new Map(finishTestIds.map((id) => [id, finishTestSchemas[id]])),
   shader: new Map<string, z.ZodObject>([["toon", z.object({ bands: z.number().int().min(2).max(8).default(3) })]]),
   effect: new Map<string, z.ZodObject>([
     ["dither", z.object({ cell: z.number().min(2).max(12).default(3) })],
