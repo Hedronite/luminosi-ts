@@ -42,7 +42,7 @@
         "e2e/a11y.spec.ts:404",
         "e2e/a11y.spec.ts:452",
         "e2e/a11y.spec.ts:475",
-        "e2e/finishes.spec.ts:42"
+        "e2e/finishes.spec.ts:20"
       ]
     },
     {
@@ -195,8 +195,8 @@
         "e2e/a11y.spec.ts:368",
         "e2e/a11y.spec.ts:426",
         "e2e/a11y.spec.ts:459",
-        "e2e/finishes.spec.ts:19",
-        "e2e/finishes.spec.ts:9"
+        "e2e/finishes.spec.ts:9",
+        "e2e/finishes.spec.ts:44"
       ]
     },
     {
