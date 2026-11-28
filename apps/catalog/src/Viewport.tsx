@@ -47,7 +47,7 @@ function Subject({
     look.current = palette;
     latest.current = params;
   });
-  const key = JSON.stringify([params, finish, palette]);
+  const key = JSON.stringify([params, finish]);
   useEffect(() => {
     const controller = new AbortController();
     const run = async (): Promise<Object3D | undefined> => {
