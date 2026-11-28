@@ -1,7 +1,7 @@
 {
   "shards": 6,
   "longestSeconds": 82,
-  "mean": 258.3,
+  "mean": 259.3,
   "slowest": 317,
   "plan": [
     {
@@ -201,7 +201,7 @@
     },
     {
       "shard": 6,
-      "seconds": 236.9,
+      "seconds": 243,
       "locations": [
         "e2e/catalog.spec.ts:21",
         "e2e/catalog.spec.ts:264",
@@ -235,7 +235,8 @@
         "e2e/shards/shards.spec.ts:134",
         "e2e/catalog.spec.ts:620",
         "e2e/motion.spec.ts:152",
-        "e2e/motion.spec.ts:83"
+        "e2e/motion.spec.ts:83",
+        "e2e/finishes.spec.ts:75"
       ]
     }
   ]
