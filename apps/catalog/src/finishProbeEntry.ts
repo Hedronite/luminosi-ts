@@ -7,7 +7,8 @@ import type { MaterialId } from "@hedronite/lts-materials";
 import { createFinishedMaterial } from "@hedronite/lts-materials/finished";
 import { createMaterial } from "@hedronite/lts-materials/three";
 import { createStudioLights } from "@hedronite/lts-primitives/three";
-import { neutral } from "@hedronite/lts-tokens";
+import { neutral, parseHex } from "@hedronite/lts-tokens";
+import { whenDrawn } from "@hedronite/lts-scene/renderer";
 
 const SIZE = 256;
 const FINISHES: readonly FinishId[] = finishIds;
@@ -73,9 +74,11 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
   const renderer = new WebGPURenderer({ canvas, antialias: false, forceWebGL });
   renderer.setPixelRatio(1);
   renderer.setSize(SIZE, SIZE, false);
-  renderer.setClearColor(new Color(0xf5f5f5), 1);
+  const [cr, cg, cb] = parseHex(neutral.light.surfaceRaised);
+  renderer.setClearColor(new Color(cr / 255, cg / 255, cb / 255), 1);
   await renderer.init();
   const backend = renderer.backend;
+
   const backendInfo = {
     forceWebGL,
     isWebGPUBackend: typeof backend === "object" && Reflect.get(backend, "isWebGPUBackend") === true,
@@ -93,11 +96,18 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
   scene.environment = env.texture;
   const geometry = new SphereGeometry(0.95, 64, 48);
   const mesh = new Mesh(geometry);
+  const placeholder = new MeshPhysicalMaterial();
   scene.add(mesh);
+
+  const release = (handle: { readonly material: MeshPhysicalMaterial | MeshPhysicalNodeMaterial; readonly dispose: () => void }): void => {
+    if (mesh.material === handle.material) mesh.material = placeholder;
+    handle.dispose();
+  };
 
   const draw = async (material: MeshPhysicalMaterial | MeshPhysicalNodeMaterial): Promise<Uint8ClampedArray> => {
     mesh.material = material;
     renderer.render(scene, camera);
+    await whenDrawn(renderer);
     return grab(canvas);
   };
 
@@ -146,11 +156,11 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
     check(`${id}.vsPlainDefault`, vsPlain, 3);
     check(`${id}.strengthSwing`, swing, 2);
     check(`${id}.nodePlainVsClassic`, npc, 0, 1.5);
-    atDefault.dispose();
-    atS0.dispose();
-    atLo.dispose();
-    atHi.dispose();
-    classic.dispose();
+    release(atDefault);
+    release(atS0);
+    release(atLo);
+    release(atHi);
+    if (mesh.material === classic) mesh.material = placeholder; classic.dispose();
   };
   await FINISHES.reduce<Promise<void>>((prev, id) => prev.then(() => measureFinish(id)), Promise.resolve());
 
@@ -181,7 +191,7 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
         }
       });
     }, Promise.resolve());
-    for (const row of handles) row.handle.dispose();
+    for (const row of handles) release(row.handle);
   };
   await anchors.reduce<Promise<void>>((prev, preset) => prev.then(() => measurePairwiseForPreset(preset)), Promise.resolve());
 
@@ -189,8 +199,8 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
   const weaveH = createFinishedMaterial("satin", "weave", {}, neutral.scene);
   const grainWeaveSatin = mad(await draw(grainH.material), await draw(weaveH.material));
   check("grain|weave.satin", grainWeaveSatin, 3);
-  grainH.dispose();
-  weaveH.dispose();
+  release(grainH);
+  release(weaveH);
 
   if (backendInfo.forceWebGL && !backendInfo.isWebGLBackend) failures.push({ name: "backend.webgl2", value: backendInfo });
   if (!backendInfo.forceWebGL && !backendInfo.isWebGPUBackend) failures.push({ name: "backend.webgpu", value: backendInfo });
@@ -219,12 +229,17 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
     }
   }
 
-  env.texture.dispose();
-  env.dispose();
-  pmrem.dispose();
+  scene.remove(mesh);
+  mesh.material = placeholder;
+  placeholder.dispose();
+  scene.environment = null;
   geometry.dispose();
+  pmrem.dispose();
+  env.dispose();
+  renderer.render(scene, camera);
+  await whenDrawn(renderer);
   const disposed = renderer.dispose();
-  if (disposed instanceof Promise) void disposed;
+  if (disposed instanceof Promise) await disposed;
   canvas.remove();
 
   return {

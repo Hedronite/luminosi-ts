@@ -71,3 +71,8 @@ test("R8 on the finish probe page uses one bundled renderer", async ({ page }) =
   expect(report.allFinishesIdentical).not.toBe(true);
   expect(report.r8.pass).toBe(true);
 });
+
+test("the catalog home does not log the finish-probe glFramebufferTexture2D warning", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});

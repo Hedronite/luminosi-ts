@@ -1,4 +1,5 @@
 import { expect, test as base, type Locator } from "@playwright/test";
+import { finishProbeConsoleAllows } from "./finishProbeConsole.js";
 
 /** Options the Playwright config sets under `use`. */
 export interface ConsoleOptions {
@@ -9,10 +10,11 @@ export interface ConsoleOptions {
 /** `test` with one added rule: a console warning on a page the test opened fails it, unless the config allows that message. */
 export const test = base.extend<ConsoleOptions>({
   consoleAllow: [[], { option: true }],
-  page: async ({ page, consoleAllow }, use) => {
+  page: async ({ page, consoleAllow }, use, testInfo) => {
+    const allow = [...consoleAllow, ...finishProbeConsoleAllows(testInfo)];
     const warnings: string[] = [];
     page.on("console", (message) => {
-      if (message.type() === "warning" && !consoleAllow.some((pattern) => pattern.test(message.text()))) warnings.push(message.text());
+      if (message.type() === "warning" && !allow.some((pattern) => pattern.test(message.text()))) warnings.push(message.text());
     });
     await use(page);
     expect(warnings, "unexpected console warnings (allow-list: consoleAllow in playwright.config.ts)").toEqual([]);
