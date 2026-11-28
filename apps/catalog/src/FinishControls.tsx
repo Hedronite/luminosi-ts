@@ -16,12 +16,12 @@ export interface FinishChoice {
 }
 
 /** Finishes whose declared presets include `material`, in catalog order. */
-export function finishesForMaterial(material: MaterialId): readonly (typeof finishList)[number][] {
+function finishesForMaterial(material: MaterialId): readonly (typeof finishList)[number][] {
   return finishList.filter((row) => row.presets.includes(material));
 }
 
 /** Default params for a finish, without zod. */
-export function defaultFinishParams(id: FinishId): FinishChoice["params"] {
+function defaultFinishParams(id: FinishId): FinishChoice["params"] {
   return { ...finishDefaultParams[id] };
 }
 
