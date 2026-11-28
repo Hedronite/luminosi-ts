@@ -180,6 +180,7 @@ export function unmeasuredReachable(root: string): readonly string[] {
   const measured = new Set<string>();
   for (const bundle of Object.values(measureBundles(root))) for (const rel of bundle.files) measured.add(resolve(root, rel));
   const spec = bundles["catalog-3d"];
+  if (spec === undefined) throw new Error("catalog-3d bundle spec missing");
   const catalogDist = join(root, spec.dist);
   if (!existsSync(catalogDist)) return [];
   const walked = reachThreeDWalked(catalogDist, spec.pages, spec.carries ?? [], spec.shell ?? "index.html");
