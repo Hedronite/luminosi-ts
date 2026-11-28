@@ -1,5 +1,5 @@
 // R8 finish measurement harness for e2e (finish-probe.html). Built as its own Vite entry, not part of the catalog app bundle.
-import { Color, Mesh, MeshPhysicalMaterial, PMREMGenerator, PerspectiveCamera, Scene, SphereGeometry, type WebGLRenderer } from "three";
+import { Color, Mesh, MeshPhysicalMaterial, PMREMGenerator, PerspectiveCamera, Scene, SphereGeometry } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { MeshPhysicalNodeMaterial, WebGPURenderer } from "three/webgpu";
 import { finishIds, finishList, type FinishId } from "@hedronite/lts-materials/finishes/ids";
@@ -87,7 +87,7 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
   camera.position.set(0, 0.35, 3.1);
   camera.lookAt(0, 0, 0);
   scene.add(createStudioLights({ palette: neutral.scene }));
-  const pmrem = new PMREMGenerator(renderer as unknown as WebGLRenderer);
+  const pmrem = new PMREMGenerator(renderer as never);
   const env = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = env.texture;
   const geometry = new SphereGeometry(0.95, 64, 48);
