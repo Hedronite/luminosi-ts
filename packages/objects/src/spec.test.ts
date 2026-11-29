@@ -80,7 +80,9 @@ describe("parseObjectSpec", () => {
 
   it("rejects the wrong format or version", () => {
     expect(rejects(withFields({ format: "something-else" }))).toBe(true);
-    expect(rejects(withFields({ version: 2 }))).toBe(true);
+    expect(rejects(withFields({ version: 0 }))).toBe(true);
+    expect(rejects(withFields({ version: 3 }))).toBe(true);
+    expect(rejects(withFields({ version: "1" }))).toBe(true);
   });
 
   it("rejects ids that are not slugs", () => {

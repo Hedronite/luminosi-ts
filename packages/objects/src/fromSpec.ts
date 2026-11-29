@@ -21,7 +21,18 @@ import {
   Vector3,
   type Material,
 } from "three";
-import { shadeHex, type ObjectMaterial, type ObjectShape, type ObjectSpec } from "./spec.js";
+import { shadeHex, type ObjectMaterial, type ObjectRepeat, type ObjectShape, type ObjectSpec } from "./spec.js";
+
+/** The shapes built by the geometry operations, which load on their own (`@hedronite/lts-objects/ops`). */
+type OperationShape = Extract<ObjectShape, { readonly type: "extrude" | "sweep" | "tube" }>;
+
+/** The geometry operations: `specOps` from `@hedronite/lts-objects/ops`. */
+export type SpecOps = { readonly [Type in OperationShape["type"]]: (shape: Extract<OperationShape, { readonly type: Type }>) => BufferGeometry };
+
+const operationTypes: ReadonlySet<string> = new Set<OperationShape["type"]>(["extrude", "sweep", "tube"]);
+
+/** Whether building `spec` needs the geometry operations. */
+export const usesOps = (spec: ObjectSpec): boolean => spec.parts.some((part) => operationTypes.has(part.shape.type));
 
 export interface ObjectFromSpecOptions {
   /** Scene colors for the materials. Default: the neutral token preset. */
@@ -33,9 +44,16 @@ export interface ObjectFromSpecOptions {
    * Default: no merge, one mesh per part under its pivot.
    */
   readonly merge?: "material";
+  /** The geometry operations, for a spec with `extrude`, `sweep` or `tube` shapes (see `usesOps`). Without them such a spec throws. */
+  readonly ops?: SpecOps;
 }
 
-function createGeometry(shape: ObjectShape): BufferGeometry {
+const needs = (ops: SpecOps | undefined, type: string): SpecOps => {
+  if (ops === undefined) throw new RangeError(`a ${type} shape needs the geometry operations: pass { ops } (specOps from @hedronite/lts-objects/ops)`);
+  return ops;
+};
+
+function createGeometry(shape: ObjectShape, ops: SpecOps | undefined): BufferGeometry {
   switch (shape.type) {
     case "primitive":
       return createPolyhedronGeometry(primitive(shape.id), shape.id);
@@ -59,7 +77,26 @@ function createGeometry(shape: ObjectShape): BufferGeometry {
       geometry.computeVertexNormals();
       return geometry;
     }
+    case "extrude":
+      return needs(ops, shape.type).extrude(shape);
+    case "sweep":
+      return needs(ops, shape.type).sweep(shape);
+    case "tube":
+      return needs(ops, shape.type).tube(shape);
   }
+}
+
+const axes = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0), z: new Vector3(0, 0, 1) } as const;
+
+/** Where each copy of a part's shape sits in its pivot: the shape's own placement, then the copy's move or turn. */
+function placements(part: ObjectSpec["parts"][number], repeat: ObjectRepeat): Matrix4[] {
+  const local = new Matrix4().compose(new Vector3(...part.shapePosition), new Quaternion().setFromEuler(new Euler(...part.shapeRotation)), new Vector3(...part.scale));
+  return Array.from({ length: repeat.count }, (_, i) =>
+    (repeat.kind === "linear"
+      ? new Matrix4().makeTranslation(repeat.offset[0] * i, repeat.offset[1] * i, repeat.offset[2] * i)
+      : new Matrix4().makeRotationAxis(axes[repeat.axis], (i * repeat.arc) / repeat.count)
+    ).multiply(local),
+  );
 }
 
 /** A copy of `source` with its shape baked through `matrix`: unindexed, position and normal only. */
@@ -99,7 +136,7 @@ function buildMaterial(spec: ObjectMaterial, palette: ScenePalette): Material {
  *
  * Takes a spec that has been through `parseObjectSpec`; throws if a parent is missing.
  */
-export function createObjectFromSpec(spec: ObjectSpec, { palette = neutral.scene, merge }: ObjectFromSpecOptions = {}): Group {
+export function createObjectFromSpec(spec: ObjectSpec, { palette = neutral.scene, merge, ops }: ObjectFromSpecOptions = {}): Group {
   const root = new Group();
   root.name = spec.id;
   const materials = new Map<string, Material>();
@@ -126,14 +163,17 @@ export function createObjectFromSpec(spec: ObjectSpec, { palette = neutral.scene
     const key = JSON.stringify(part.shape);
     let geometry = geometries.get(key);
     if (geometry === undefined) {
-      geometry = createGeometry(part.shape);
+      geometry = createGeometry(part.shape, ops);
       geometries.set(key, geometry);
     }
     const pivot = new Group();
     pivot.name = part.id;
     pivot.position.set(...part.position);
     pivot.rotation.set(...part.rotation);
-    if (merge === undefined) {
+    const copies = part.repeat === undefined ? undefined : placements(part, part.repeat);
+    if (merge !== undefined) {
+      deferred.push({ part, pivot, material, geometry, copies });
+    } else if (copies === undefined) {
       const mesh = new Mesh(geometry, material);
       mesh.name = part.id;
       mesh.position.set(...part.shapePosition);
@@ -141,7 +181,13 @@ export function createObjectFromSpec(spec: ObjectSpec, { palette = neutral.scene
       mesh.scale.set(...part.scale);
       pivot.add(mesh);
     } else {
-      deferred.push({ part, pivot, material, geometry });
+      // One mesh per copy on the shared geometry: the first keeps the part's name, the rest are `<part>#<n>`.
+      copies.forEach((placement, i) => {
+        const mesh = new Mesh(geometry, material);
+        mesh.name = i === 0 ? part.id : `${part.id}#${String(i)}`;
+        placement.decompose(mesh.position, mesh.quaternion, mesh.scale);
+        pivot.add(mesh);
+      });
     }
     parentOf(part.id, part.parent).add(pivot);
     nodes.set(part.id, pivot);
@@ -175,12 +221,13 @@ function join(geometries: readonly BufferGeometry[]): BufferGeometry {
   return merged;
 }
 
-/** A part whose shape waits to be baked: where it sits, what it is made of, and the shape itself. */
+/** A part whose shape waits to be baked: where it sits, what it is made of, the shape itself, and its copies' placements when it repeats. */
 interface Deferred {
   readonly part: ObjectSpec["parts"][number];
   readonly pivot: Object3D;
   readonly material: Material;
   readonly geometry: BufferGeometry;
+  readonly copies: readonly Matrix4[] | undefined;
 }
 
 /** Adds one baked mesh per material under the root, in the order materials first appear, and frees the shared shapes it baked from. */
@@ -188,10 +235,14 @@ function mergeByMaterial(root: Group, deferred: readonly Deferred[], sources: Re
   root.updateMatrixWorld(true);
   const baked = new Map<string, { readonly material: Material; readonly geometries: BufferGeometry[] }>();
   const local = new Matrix4();
-  for (const { part, pivot, material, geometry } of deferred) {
-    local.compose(new Vector3(...part.shapePosition), new Quaternion().setFromEuler(new Euler(...part.shapeRotation)), new Vector3(...part.scale));
+  for (const { part, pivot, material, geometry, copies } of deferred) {
     const group = baked.get(part.material) ?? { material, geometries: [] };
-    group.geometries.push(bake(geometry, local.premultiply(pivot.matrixWorld)));
+    if (copies === undefined) {
+      local.compose(new Vector3(...part.shapePosition), new Quaternion().setFromEuler(new Euler(...part.shapeRotation)), new Vector3(...part.scale));
+      group.geometries.push(bake(geometry, local.premultiply(pivot.matrixWorld)));
+    } else {
+      for (const placement of copies) group.geometries.push(bake(geometry, placement.clone().premultiply(pivot.matrixWorld)));
+    }
     baked.set(part.material, group);
   }
   for (const [name, { material, geometries }] of baked) {

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { parseObjectSpec, shadeHex, type ObjectSpec } from "@hedronite/lts-objects";
+import { objectSpecV1Schema, parseObjectSpec, shadeHex, type ObjectSpec } from "@hedronite/lts-objects";
 import { createObjectFromSpec } from "@hedronite/lts-objects/three";
 import { disposeObject } from "@hedronite/lts-primitives/three";
 import { neutral } from "@hedronite/lts-tokens";
@@ -25,14 +25,14 @@ const reportSchema = z.object({
   warnings: z.array(z.string()),
 });
 
-function emit(source: string): { spec: ObjectSpec; report: z.output<typeof reportSchema> } {
+function emit(source: string): { raw: unknown; spec: ObjectSpec; report: z.output<typeof reportSchema> } {
   const name = source.replace(/\W+/g, "-");
   const target = join(out, `${name}.json`);
   const result = spawnSync("python3", ["-I", emitter, "--spec", source, "--out", target], { encoding: "utf8" });
   if (result.status !== 0) throw new Error(`emitter failed: ${result.stderr}`);
   const spec: unknown = JSON.parse(readFileSync(target, "utf8"));
   const report: unknown = JSON.parse(readFileSync(join(out, `${name}.report.json`), "utf8"));
-  return { spec: parseObjectSpec(spec), report: reportSchema.parse(report) };
+  return { raw: spec, spec: parseObjectSpec(spec), report: reportSchema.parse(report) };
 }
 
 const named = (root: Object3D, name: string): Object3D => {
@@ -75,6 +75,16 @@ describe("the lts-object-spec emitter", () => {
     const root = createObjectFromSpec(spec, { palette: neutral.scene });
     expect(new Box3().setFromObject(root).isEmpty()).toBe(false);
     disposeObject(root);
+  });
+
+  it.each([
+    ["the desk lamp sample", lamp],
+    ["the upstream conformance spec", conformance],
+  ])("writes %s as a version 1 spec, which the strict version 1 schema reads and which migrates unchanged", (_, source) => {
+    const { raw, spec } = emit(source);
+    const v1 = objectSpecV1Schema.parse(raw);
+    expect(v1.version).toBe(1);
+    expect(spec).toEqual({ ...v1, version: 2 });
   });
 
   it("reports shades that shadeHex reproduces exactly", () => {
