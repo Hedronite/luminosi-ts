@@ -25,6 +25,10 @@
     "./ops": {
       "types": "./dist/ops.d.ts",
       "import": "./dist/ops.js"
+    },
+    "./shaders": {
+      "types": "./dist/shaded.d.ts",
+      "import": "./dist/shaded.js"
     }
   },
   "files": [
@@ -42,6 +46,7 @@
     "@hedronite/lts-core": "workspace:*",
     "@hedronite/lts-materials": "workspace:*",
     "@hedronite/lts-primitives": "workspace:*",
+    "@hedronite/lts-shaders": "workspace:*",
     "@hedronite/lts-tokens": "workspace:*",
     "zod": "catalog:"
   },

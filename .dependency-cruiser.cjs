@@ -31,10 +31,24 @@ module.exports = {
     },
     {
       name: "objects-compose-only",
-      comment: "objects may build on primitives and materials, nothing else.",
+      comment: "objects may build on primitives and materials, and on shaders for a part drawn with one, nothing else.",
       severity: "error",
       from: { path: "^packages/objects/" },
-      to: { path: anyPackage, pathNot: pkg("core|tokens|primitives|materials|objects") },
+      to: { path: anyPackage, pathNot: pkg("core|tokens|primitives|materials|shaders|objects") },
+    },
+    {
+      name: "objects-reach-shaders-in-one-module",
+      comment: "objects reaches shaders from src/shaded.ts alone (the ./shaders entry), so the shader code stays behind one lazy import.",
+      severity: "error",
+      from: { path: "^packages/objects/", pathNot: "^packages/objects/src/shaded\\.ts$" },
+      to: { path: pkg("shaders") },
+    },
+    {
+      name: "objects-load-shaders-lazily",
+      comment: "Inside objects, src/shaded.ts is only ever imported on demand (a dynamic import), never statically; its tests excepted.",
+      severity: "error",
+      from: { path: "^packages/objects/", pathNot: "\\.test\\.ts$" },
+      to: { path: "^packages/objects/src/shaded\\.ts$", dependencyTypesNot: ["dynamic-import"] },
     },
     {
       name: "scenes-compose-only",

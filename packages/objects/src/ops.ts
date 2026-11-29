@@ -1,8 +1,10 @@
 // The geometry operations of ObjectSpec version 2, in a module of their own: a spec that uses none never loads them.
 // `createObjectFromSpec` takes them as `{ ops: specOps }`; the descriptors load them when a spec needs them.
-import { CatmullRomCurve3, Curve, ExtrudeGeometry, Path, Shape, TubeGeometry, Vector2, Vector3, type BufferGeometry } from "three";
+import { BufferGeometry, CatmullRomCurve3, Curve, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, SphereGeometry, TubeGeometry, Vector2, Vector3 } from "three";
 import type { SpecOps } from "./fromSpec.js";
-import { pathSteps, type ObjectPath } from "./spec.js";
+import { simplexGlyphs } from "./generated/hershey.js";
+import { simplexMaxima } from "./generated/hersheyMaxima.js";
+import { pathSteps, type ObjectPath, type ObjectShape } from "./spec.js";
 
 /**
  * A polyline, sampled by edge rather than by length: `n` samples per edge land on every vertex, so its corners stay sharp. A
@@ -42,7 +44,78 @@ function curveOf(path: ObjectPath): Curve<Vector3> {
 
 const flat = (points: readonly (readonly [number, number])[]): Vector2[] => points.map(([x, y]) => new Vector2(x, y));
 
-/** `extrude`, `sweep` and `tube`, each a fresh geometry the caller owns. */
+/** Hershey Simplex units from the top of a capital to the baseline: what `size` is. The baseline is at y = 9, y running down. */
+const CAP_HEIGHT = 21;
+const BASELINE = 9;
+
+/** A glyph's left and right bearing and its strokes, as Hershey units, from its pairs (offsets from "R"; " R" lifts the pen). */
+export function decodeGlyph(body: string): { readonly left: number; readonly right: number; readonly strokes: readonly (readonly (readonly [number, number])[])[] } {
+  const strokes: [number, number][][] = [];
+  let current: [number, number][] = [];
+  for (let at = 2; at < body.length; at += 2) {
+    if (body.slice(at, at + 2) === " R") {
+      if (current.length > 0) strokes.push(current);
+      current = [];
+    } else current.push([body.charCodeAt(at) - 82, body.charCodeAt(at + 1) - 82]);
+  }
+  if (current.length > 0) strokes.push(current);
+  return { left: body.charCodeAt(0) - 82, right: body.charCodeAt(1) - 82, strokes };
+}
+
+/** Whether the stroke turns at `b`, coming from `a` and going to `c`, by more than the sharp-turn angle: a round join goes there. */
+const sharp = (a: Vector3, b: Vector3, c: Vector3): boolean => new Vector3().subVectors(b, a).angleTo(new Vector3().subVectors(c, b)) > (simplexMaxima.sharpTurnDegrees * Math.PI) / 180;
+
+/** Geometries end to end as one, non-indexed, position and normal only; the pieces are freed. */
+function concat(pieces: readonly BufferGeometry[]): BufferGeometry {
+  const flat = pieces.map((piece) => (piece.index === null ? piece : piece.toNonIndexed()));
+  const merged = new BufferGeometry();
+  for (const name of ["position", "normal"] as const) {
+    const arrays = flat.map((piece) => piece.getAttribute(name).array);
+    const data = new Float32Array(arrays.reduce((total, array) => total + array.length, 0));
+    let offset = 0;
+    for (const array of arrays) {
+      data.set(array, offset);
+      offset += array.length;
+    }
+    merged.setAttribute(name, new Float32BufferAttribute(data, 3));
+  }
+  for (const piece of new Set([...pieces, ...flat])) piece.dispose();
+  return merged;
+}
+
+/** A line of text in Hershey Simplex strokes: a tube along each stroke, round at its ends and at its sharp turns. */
+function text(shape: Extract<ObjectShape, { readonly type: "text" }>): BufferGeometry {
+  const scale = shape.size / CAP_HEIGHT;
+  const radius = shape.radius ?? shape.size / 20;
+  const radial = shape.radialSegments;
+  const cap = new SphereGeometry(radius, radial, Math.max(2, Math.ceil(radial / 2)));
+  const spacing = shape.spacing * CAP_HEIGHT;
+  // The schema lets through printable ASCII only, so each UTF-16 unit is one character with a glyph.
+  const glyphs = Array.from({ length: shape.text.length }, (_, i) => {
+    const body = simplexGlyphs[shape.text.charCodeAt(i) - 32];
+    if (body === undefined) throw new RangeError(`no glyph for ${JSON.stringify(shape.text[i])}`);
+    return decodeGlyph(body);
+  });
+  const width = glyphs.reduce((total, glyph) => total + glyph.right - glyph.left, 0) + spacing * (glyphs.length - 1);
+  let pen = shape.align === "left" ? 0 : shape.align === "center" ? -width / 2 : -width;
+  const pieces: BufferGeometry[] = [];
+  for (const { left, right, strokes } of glyphs) {
+    for (const stroke of strokes) {
+      const points = stroke.map(([x, y]) => new Vector3((pen + x - left) * scale, (BASELINE - y) * scale, 0));
+      const first = points[0];
+      const last = points[points.length - 1];
+      if (first === undefined || last === undefined) continue;
+      pieces.push(new TubeGeometry(new Polyline(points), points.length - 1, radius, radial, false));
+      const rounds = [first, last, ...points.filter((point, i) => i > 0 && i < points.length - 1 && sharp(points[i - 1] ?? point, point, points[i + 1] ?? point))];
+      for (const at of rounds) pieces.push(cap.clone().translate(at.x, at.y, at.z));
+    }
+    pen += right - left + spacing;
+  }
+  cap.dispose();
+  return concat(pieces);
+}
+
+/** `extrude`, `sweep`, `tube` and `text`, each a fresh geometry the caller owns. */
 export const specOps: SpecOps = {
   extrude: ({ profile, holes, depth, bevel }) => {
     const shape = new Shape(flat(profile));
@@ -56,4 +129,5 @@ export const specOps: SpecOps = {
   },
   sweep: ({ profile, path }): BufferGeometry => new ExtrudeGeometry(new Shape(flat(profile)), { steps: pathSteps(path), extrudePath: curveOf(path), bevelEnabled: false }),
   tube: ({ path, radius, radialSegments }) => new TubeGeometry(curveOf(path), pathSteps(path), radius, radialSegments, path.closed),
+  text,
 };

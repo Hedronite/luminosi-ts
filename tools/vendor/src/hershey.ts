@@ -4,14 +4,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** A turn sharper than this between two segments of a stroke gets a round join. */
-export const SHARP_TURN_DEGREES = 60;
+const SHARP_TURN_DEGREES = 60;
 
 /** The first and last ASCII codes the font covers, in its records' order. */
-export const FIRST = 32;
-export const LAST = 126;
+const FIRST = 32;
+const LAST = 126;
 
 /** One `.jhf` record: its Hershey number and its pairs, bearings first, as the file holds them. */
-export interface Record {
+export interface JhfRecord {
   readonly number: number;
   readonly body: string;
 }
@@ -20,9 +20,9 @@ export interface Record {
  * The records of a `.jhf` file, in order. A record is its number (columns 0 to 4), its pair count (5 to 7) and the pairs; a record
  * longer than a line runs on into the next lines until all its pairs are read.
  */
-export function parseJhf(text: string): Record[] {
+export function parseJhf(text: string): JhfRecord[] {
   const lines = text.split("\n");
-  const records: Record[] = [];
+  const records: JhfRecord[] = [];
   for (let at = 0; at < lines.length; at += 1) {
     const line = lines[at] ?? "";
     if (line.trim() === "") continue;
@@ -67,7 +67,7 @@ const turn = (a: Point, b: Point, c: Point): number => {
 };
 
 /** The 95 glyphs of ASCII 32 to 126, from the file's first 95 records; the 96th (Hershey 718, a ring) stands at DEL and is left out. */
-export function simplexGlyphs(text: string): readonly Record[] {
+export function simplexGlyphs(text: string): readonly JhfRecord[] {
   const records = parseJhf(text);
   const count = LAST - FIRST + 1;
   if (records.length !== count + 1 || records[count]?.number !== 718) throw new Error(`rowmans.jhf: expected ${String(count)} glyphs and Hershey 718 at DEL, found ${String(records.length)} records`);
@@ -82,7 +82,7 @@ export function simplexGlyphs(text: string): readonly Record[] {
 }
 
 /** What text's triangle bound is built from: the most strokes, segments and sharp turns any one glyph has. */
-export function maximaOf(glyphs: readonly Record[]): { readonly strokes: number; readonly segments: number; readonly joins: number } {
+export function maximaOf(glyphs: readonly JhfRecord[]): { readonly strokes: number; readonly segments: number; readonly joins: number } {
   const per = glyphs.map(({ body }) => {
     const strokes = strokesOf(body);
     const joins = strokes.reduce((total, stroke) => total + stroke.slice(1, -1).filter((point, i) => turn(stroke[i] ?? point, point, stroke[i + 2] ?? point) > SHARP_TURN_DEGREES).length, 0);

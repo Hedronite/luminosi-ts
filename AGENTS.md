@@ -80,7 +80,7 @@ From the manifesto, enforced by `.dependency-cruiser.cjs`:
 
 - No circular dependencies.
 - `core` (and `tokens`, the design tokens) are the only shared foundation.
-- `objects` may build on `primitives` and `materials`; `scenes` may compose `primitives`, `materials` and `shaders`. Other libraries import only `core` and `tokens`.
+- `objects` may build on `primitives` and `materials`, and on `shaders` for a part drawn with a surface shader: only from `src/shaded.ts`, which the package imports on demand alone; `scenes` may compose `primitives`, `materials` and `shaders`. Other libraries import only `core` and `tokens`.
 - Adapters are optional; raw packages work without them.
 - Pure TypeScript in `core`, `tokens`, `primitives`, `objects`, `scenes`, `materials` and `shaders`: no React, no JSX.
 - React and React Three Fiber only in `icons/react`, `adapters` and the apps, as optional peers.

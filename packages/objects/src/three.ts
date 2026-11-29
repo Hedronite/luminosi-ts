@@ -3,4 +3,5 @@
 export { createCrystalCluster, createLattice, type LatticeMeshOptions } from "./meshes.js";
 export { loadGltf, type GltfOptions } from "./gltf.js";
 export { createFramedSolid, type FramedSolidOptions } from "./framed.js";
-export { createObjectFromSpec, usesOps, type ObjectFromSpecOptions, type SpecOps } from "./fromSpec.js";
+export { createObjectFromSpec, usesOps, usesShaders, type ObjectFromSpecOptions, type SpecOps } from "./fromSpec.js";
+export { recolorObject, setPartShader, type ShadedPart, type SpecShaders } from "./recolor.js";

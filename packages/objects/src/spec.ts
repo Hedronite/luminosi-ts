@@ -2,6 +2,7 @@ import { isMaterialId, type MaterialId } from "@hedronite/lts-materials";
 import { isPrimitiveId, type PrimitiveId } from "@hedronite/lts-primitives";
 import { parseHex, type Hex, type ScenePalette } from "@hedronite/lts-tokens";
 import { z } from "zod";
+import { simplexMaxima } from "./generated/hersheyMaxima.js";
 
 /**
  * An object described as data: parts (shapes with transforms and a parent), the materials they use
@@ -13,8 +14,8 @@ import { z } from "zod";
  * its children follow them. `shapePosition`, `shapeRotation` and `scale` place the part's own shape
  * inside that pivot and never reach its children, so a squashed part can't skew what hangs from it.
  *
- * Version 2 adds geometry operations (`extrude`, `sweep` and `tube` shapes) and `repeat` (linear and
- * radial copies of a part's shape). Version 1 is everything else, and stays as strict as it was:
+ * Version 2 adds geometry operations (`extrude`, `sweep`, `tube` and `text` shapes), `repeat` (linear and
+ * radial copies of a part's shape) and parts drawn with a surface `shader` instead of a material. Version 1 is everything else, and stays as strict as it was:
  * `parseObjectSpec` reads either and returns version 2, which a version 1 spec becomes unchanged.
  */
 
@@ -64,6 +65,36 @@ const outline = (max: number) =>
     .refine((points) => !points.some((point, i) => same(point, points[(i + 1) % points.length])), "an outline repeats a point")
     .refine((points) => Math.abs(doubleArea(points)) > 1e-12, "an outline encloses no area");
 
+/** Whether `point` lies inside the closed outline `polygon` (even-odd rule). */
+const inside = ([x, y]: readonly [number, number], polygon: readonly (readonly [number, number])[]): boolean =>
+  polygon.reduce((odd, [ax, ay], i) => {
+    const [bx, by] = polygon[(i + 1) % polygon.length] ?? [ax, ay];
+    return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !odd : odd;
+  }, false);
+
+const edgesOf = (polygon: readonly (readonly [number, number])[]): (readonly [readonly [number, number], readonly [number, number]])[] =>
+  polygon.map((point, i) => [point, polygon[(i + 1) % polygon.length] ?? point] as const);
+
+const cross = (o: readonly [number, number], a: readonly [number, number], b: readonly [number, number]): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+
+/** Whether two segments meet, touching included. */
+const meet = ([p, q]: readonly [readonly [number, number], readonly [number, number]], [r, t]: readonly [readonly [number, number], readonly [number, number]]): boolean => {
+  const [d1, d2, d3, d4] = [cross(r, t, p), cross(r, t, q), cross(p, q, r), cross(p, q, t)];
+  const within = (a: readonly [number, number], b: readonly [number, number], c: readonly [number, number]): boolean => Math.min(a[0], b[0]) <= c[0] && c[0] <= Math.max(a[0], b[0]) && Math.min(a[1], b[1]) <= c[1] && c[1] <= Math.max(a[1], b[1]);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+  return (d1 === 0 && within(r, t, p)) || (d2 === 0 && within(r, t, q)) || (d3 === 0 && within(p, q, r)) || (d4 === 0 && within(p, q, t));
+};
+
+/** Every hole lies inside the profile, and no hole touches the profile or another hole: anything else triangulates into overlaps. */
+function holesApart(profile: readonly (readonly [number, number])[], holes: readonly (readonly (readonly [number, number])[])[]): boolean {
+  const outer = edgesOf(profile);
+  return holes.every((hole, i) => {
+    const own = edgesOf(hole);
+    if (!hole.every((point) => inside(point, profile)) || own.some((edge) => outer.some((other) => meet(edge, other)))) return false;
+    return holes.slice(i + 1).every((next) => !own.some((edge) => edgesOf(next).some((other) => meet(edge, other))) && !inside(next[0] ?? [0, 0], hole) && !inside(hole[0] ?? [0, 0], next));
+  });
+}
+
 const pathPoints = z.array(vec3).min(2).max(256);
 
 /**
@@ -82,6 +113,12 @@ export type ObjectPath = z.output<typeof pathSchema>;
 
 /** How many pieces a shape along `path` is built from: one per edge of a polyline, `segments` of a spline. */
 export const pathSteps = (path: ObjectPath): number => (path.kind === "catmull-rom" ? path.segments : path.points.length - (path.closed ? 0 : 1));
+
+/** The most characters one `text` shape holds. */
+export const MAX_TEXT_LENGTH = 64;
+
+/** Triangles of the round cap or join on a stroke: a sphere of `radial` sides and half as many rings. */
+export const capTriangles = (radial: number): number => 2 * radial * (Math.max(2, Math.ceil(radial / 2)) - 1);
 
 const versionOneShapes = [
   z.object({ type: z.literal("primitive"), id: primitiveId }),
@@ -138,11 +175,38 @@ const shapeSchema = z.discriminatedUnion("type", [
       depth: length,
       bevel: z.object({ thickness: length, size: length, segments: segments(1, 8, 3) }).optional(),
     })
-    .refine((shape) => shape.holes.reduce((total, hole) => total + hole.length, shape.profile.length) <= 1024, "an extrude has at most 1024 outline points"),
+    .refine((shape) => shape.holes.reduce((total, hole) => total + hole.length, shape.profile.length) <= 1024, "an extrude has at most 1024 outline points")
+    .refine((shape) => holesApart(shape.profile, shape.holes), "every hole lies inside the profile, apart from it and from the other holes"),
   /** A closed `profile` carried along an open `path`, its ends capped. The profile's x and y run across the path. */
   z.object({ type: z.literal("sweep"), profile: outline(128), path: pathSchema }).refine((shape) => !shape.path.closed, "a sweep runs along an open path (a closed loop is a tube)"),
   /** A circle of `radius` carried along a `path`: open at the ends of an open path. */
   z.object({ type: z.literal("tube"), path: pathSchema, radius: length, radialSegments: segments(3, 64, 12) }),
+  /**
+   * One line of `text` in stroke glyphs, drawn as round-ended tubes in the XY plane: `size` is the capital height, the baseline is y = 0
+   * and `align` places the line about x = 0. `radius` is the stroke's (a twentieth of the size unless given), `spacing` adds to each
+   * advance in units of the size. Every character is printable ASCII (32 to 126).
+   */
+  z
+    .object({
+      type: z.literal("text"),
+      text: z
+        .string()
+        .min(1)
+        .max(MAX_TEXT_LENGTH)
+        .superRefine((text, ctx) => {
+          Array.from(text).forEach((char, i) => {
+            const code = char.codePointAt(0) ?? 0;
+            if (code < 32 || code > 126) ctx.addIssue({ code: "custom", message: `character ${JSON.stringify(char)} at ${String(i)} is not printable ASCII (32 to 126)` });
+          });
+          if (text.trim() === "") ctx.addIssue({ code: "custom", message: "text of only spaces draws nothing" });
+        }),
+      size: length.default(0.2),
+      radius: length.optional(),
+      radialSegments: segments(3, 12, 6),
+      spacing: z.number().min(-0.5).max(2).default(0),
+      align: z.enum(["left", "center", "right"]).default("left"),
+    })
+    .refine((shape) => shape.radius === undefined || shape.radius <= shape.size / 4, "a stroke radius is at most a quarter of the size"),
 ]);
 
 export type ObjectShape = z.output<typeof shapeSchema>;
@@ -173,6 +237,12 @@ export function shapeTriangles(shape: ObjectShape): number {
       return 2 * (shape.profile.length - 2) + 2 * shape.profile.length * pathSteps(shape.path);
     case "tube":
       return 2 * pathSteps(shape.path) * shape.radialSegments;
+    case "text": {
+      // Each drawn character at most: a tube along every segment, a cap at each end of every stroke and a join at every sharp turn.
+      const { strokes, segments: pieces, joins } = simplexMaxima;
+      const glyph = 2 * shape.radialSegments * pieces + capTriangles(shape.radialSegments) * (2 * strokes + joins);
+      return glyph * shape.text.replaceAll(" ", "").length;
+    }
   }
 }
 
@@ -212,8 +282,6 @@ const partFields = {
   id: slug,
   /** A part declared earlier in `parts`. Without one, the part hangs from the root. */
   parent: slug.optional(),
-  /** A key of `materials`. */
-  material: slug,
   ...transform,
   /** The shape's offset inside the pivot. */
   shapePosition: vec3.default([0, 0, 0]),
@@ -223,8 +291,33 @@ const partFields = {
   scale: z.tuple([length, length, length]).default([1, 1, 1]),
 };
 
-const partSchemaV1 = z.object({ ...partFields, shape: shapeSchemaV1, repeat: z.custom<undefined>((value) => value === undefined, "repeat needs version 2").optional() });
-const partSchema = z.object({ ...partFields, shape: shapeSchema, repeat: repeatSchema.optional() });
+const partSchemaV1 = z.object({
+  ...partFields,
+  /** A key of `materials`. */
+  material: slug,
+  shape: shapeSchemaV1,
+  repeat: z.custom<undefined>((value) => value === undefined, "repeat needs version 2").optional(),
+  shader: z.custom<undefined>((value) => value === undefined, "shader needs version 2").optional(),
+});
+
+/**
+ * A surface shader of `@hedronite/lts-shaders` for one part, by id, with its parameters. The ids and parameters are checked against
+ * the shader's own schema when the part is built, where the shaders load (`@hedronite/lts-objects/shaders`), not here.
+ */
+const shaderSchema = z.object({ id: slug, params: z.record(z.string().max(64), z.unknown()).default({}) });
+
+export type ObjectShader = z.output<typeof shaderSchema>;
+
+const partSchema = z
+  .object({
+    ...partFields,
+    /** A key of `materials`; or, instead, `shader`. */
+    material: slug.optional(),
+    shader: shaderSchema.optional(),
+    shape: shapeSchema,
+    repeat: repeatSchema.optional(),
+  })
+  .refine((part) => (part.material === undefined) !== (part.shader === undefined), "a part takes a material or a shader, exactly one");
 
 /** A named attachment point: where something else (a strap, a light, a label) can be mounted. */
 const socketSchema = z.object({ id: slug, parent: slug.optional(), ...transform });
@@ -239,7 +332,7 @@ const specFields = {
 
 interface Checked {
   readonly materials: Readonly<Record<string, unknown>>;
-  readonly parts: readonly { readonly id: string; readonly parent?: string | undefined; readonly material: string }[];
+  readonly parts: readonly { readonly id: string; readonly parent?: string | undefined; readonly material?: string | undefined }[];
   readonly sockets: readonly { readonly id: string; readonly parent?: string | undefined }[];
 }
 
@@ -252,9 +345,11 @@ function references(spec: Checked, ctx: z.RefinementCtx): void {
     if (part.parent !== undefined && !declared.has(part.parent)) {
       ctx.addIssue({ code: "custom", message: `parent "${part.parent}" must be a part declared before "${part.id}"`, path: ["parts", i, "parent"] });
     }
-    if (!Object.hasOwn(spec.materials, part.material)) ctx.addIssue({ code: "custom", message: `unknown material "${part.material}"`, path: ["parts", i, "material"] });
+    if (part.material !== undefined) {
+      if (!Object.hasOwn(spec.materials, part.material)) ctx.addIssue({ code: "custom", message: `unknown material "${part.material}"`, path: ["parts", i, "material"] });
+      used.add(part.material);
+    }
     declared.add(part.id);
-    used.add(part.material);
   });
   for (const key of Object.keys(spec.materials)) {
     if (!used.has(key)) ctx.addIssue({ code: "custom", message: `material "${key}" is not used by any part`, path: ["materials", key] });
@@ -267,7 +362,7 @@ function references(spec: Checked, ctx: z.RefinementCtx): void {
   });
 }
 
-const isOperation = (shape: ObjectShape): boolean => shape.type === "extrude" || shape.type === "sweep" || shape.type === "tube";
+const isOperation = (shape: ObjectShape): boolean => shape.type === "extrude" || shape.type === "sweep" || shape.type === "tube" || shape.type === "text";
 
 /** The version 1 spec, as strict as it always was: no operations and no `repeat`. */
 export const objectSpecV1Schema = z
