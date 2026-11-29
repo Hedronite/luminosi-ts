@@ -1,5 +1,7 @@
 import { rendererReadout, whenDrawn } from "@hedronite/lts-adapters/webgpu";
 import { parseObjectSpec } from "@hedronite/lts-objects";
+import { specOps } from "@hedronite/lts-objects/ops";
+import { specShaders } from "@hedronite/lts-objects/shaders";
 import { createObjectFromSpec, usesOps, usesShaders } from "@hedronite/lts-objects/three";
 import { disposeObject } from "@hedronite/lts-primitives/three";
 import { presets } from "@hedronite/lts-tokens";
@@ -83,12 +85,9 @@ async function draw(): Promise<EmbedState> {
   key.position.set(1, 2, 3);
   scene.add(key);
 
-  // A spec with geometry operations or shader parts loads them first, each only when it uses them.
-  const [ops, shaders] = await Promise.all([
-    usesOps(spec) ? import("@hedronite/lts-objects/ops").then((module) => module.specOps) : undefined,
-    usesShaders(spec) ? import("@hedronite/lts-objects/shaders").then((module) => module.specShaders()) : undefined,
-  ]);
-  const object = createObjectFromSpec(spec, { palette: look.scene, ...(ops === undefined ? {} : { ops }), ...(shaders === undefined ? {} : { shaders }) });
+  // A spec with geometry operations or shader parts builds with them. They are imported with the page, not on demand: a dynamic
+  // import here would make the bundler share its preload helper between this page and the gallery, and grow the gallery's shell.
+  const object = createObjectFromSpec(spec, { palette: look.scene, ...(usesOps(spec) ? { ops: specOps } : {}), ...(usesShaders(spec) ? { shaders: specShaders() } : {}) });
   scene.add(object);
 
   // Orbit the camera, not the object, so the object's own frame stays the spec's.

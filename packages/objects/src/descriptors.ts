@@ -8,6 +8,7 @@ import { libraryObjects, objectSpecById } from "./library.js";
 import { showcase } from "./showcase.js";
 import type { ObjectSpec } from "./spec.js";
 import { dressWatchSpec } from "./specs/dressWatch.js";
+import { neonSignSpec } from "./specs/neonSign.js";
 import type { Group } from "three";
 import type { loadGltf } from "./gltf.js";
 import type { createCrystalCluster, createLattice } from "./meshes.js";
@@ -182,10 +183,7 @@ export const procedural: readonly AssetDescriptor<ObjectBuilt, ScenePalette>[] =
       },
     ],
     vars: ({ text }) => ({ text: JSON.stringify(text) }),
-    build: async (params, palette) => {
-      const { neonSignSpec } = await import("./specs/neonSign.js");
-      return buildSpec(neonSignSpec(params), palette);
-    },
+    build: (params, palette) => buildSpec(neonSignSpec(params), palette),
   }),
 
   describe({ id: "crystal-cluster-glb", name: "Crystal cluster (glTF)", tags: ["gltf", "meshopt", "pipeline"], added: "2026-11-15", thumbnail: { shape: "bipyramid", sides: 5, radius: 0.4, height: 2 } }, {
