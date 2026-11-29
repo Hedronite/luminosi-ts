@@ -1,28 +1,74 @@
 {
   "models": {
-    "crystal-cluster-glb": { "triangles": 174, "drawCalls": 1, "brotliBytes": 4900 }
+    "crystal-cluster-glb": {
+      "triangles": 174,
+      "drawCalls": 1,
+      "brotliBytes": 4900
+    }
   },
   "bundles": {
-    "catalog-gallery": { "gzipBytes": 126300 },
-    "catalog-embed": { "gzipBytes": 322000 },
-    "catalog-3d": { "gzipBytes": 486100 },
-    "catalog-panel": { "gzipBytes": 3200 },
-    "catalog-playground": { "gzipBytes": 471300 },
-    "catalog-export": { "gzipBytes": 2900 },
-    "site-island": { "gzipBytes": 2900 },
-    "scene-element": { "gzipBytes": 3100 },
-    "scene-element-3d": { "gzipBytes": 342200 }
+    "catalog-gallery": {
+      "gzipBytes": 126300
+    },
+    "catalog-embed": {
+      "gzipBytes": 322000
+    },
+    "catalog-3d": {
+      "gzipBytes": 490285
+    },
+    "catalog-panel": {
+      "gzipBytes": 3200
+    },
+    "catalog-playground": {
+      "gzipBytes": 466754
+    },
+    "catalog-export": {
+      "gzipBytes": 13342
+    },
+    "site-island": {
+      "gzipBytes": 2900
+    },
+    "scene-element": {
+      "gzipBytes": 3100
+    },
+    "scene-element-3d": {
+      "gzipBytes": 345439
+    }
   },
-  "posters": { "perPosterBytes": 4096, "totalBytes": 80000 },
+  "posters": {
+    "perPosterBytes": 4096,
+    "totalBytes": 80000
+  },
   "objects": {
-    "crystal-cluster": { "drawCalls": 14, "triangles": 174 },
-    "framed-solid": { "drawCalls": 3, "triangles": 4836 },
-    "instanced-lattice": { "drawCalls": 1, "triangles": 1728 },
-    "dress-watch": { "drawCalls": 185, "triangles": 18428 },
-    "dress-watch-merged": { "drawCalls": 8, "triangles": 18428 },
-    "your-desk-lamp": { "drawCalls": 8, "triangles": 4224 }
+    "crystal-cluster": {
+      "drawCalls": 14,
+      "triangles": 174
+    },
+    "framed-solid": {
+      "drawCalls": 3,
+      "triangles": 4836
+    },
+    "instanced-lattice": {
+      "drawCalls": 1,
+      "triangles": 1728
+    },
+    "dress-watch": {
+      "drawCalls": 185,
+      "triangles": 18428
+    },
+    "dress-watch-merged": {
+      "drawCalls": 8,
+      "triangles": 18428
+    },
+    "your-desk-lamp": {
+      "drawCalls": 8,
+      "triangles": 4224
+    }
   },
   "goldens": {
-    "e2e-golden": { "bytes": 4700000, "perImageBytes": 560000 }
+    "e2e-golden": {
+      "bytes": 4700000,
+      "perImageBytes": 560000
+    }
   }
 }

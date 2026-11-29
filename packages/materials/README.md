@@ -8,3 +8,13 @@ import { hedronite } from "@hedronite/lts-tokens";
 const glass = createMaterial("glass");                    // neutral colors
 const branded = createMaterial("metal", hedronite.scene); // you own it: material.dispose()
 ```
+
+## Finishes
+
+Finish metadata and schemas live on subpaths (not the root export):
+
+```ts
+import { finishList, finishSchemas, isFinishId } from "@hedronite/lts-materials/finishes/info";
+import { finishIds } from "@hedronite/lts-materials/finishes/ids";
+import { createFinishedMaterial } from "@hedronite/lts-materials/finished";
+```

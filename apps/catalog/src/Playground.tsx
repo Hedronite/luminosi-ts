@@ -1,43 +1,37 @@
-import { EffectClockProvider, Scene } from "@hedronite/lts-adapters";
-import { WebGPUCanvas } from "@hedronite/lts-adapters/webgpu";
 import { Close } from "@hedronite/lts-icons/react";
 import { isMaterialId, materialIds, materialPreset, type MaterialId } from "@hedronite/lts-materials";
 import { isScreenEffectId, screenEffectIds, screenEffectInfo } from "@hedronite/lts-postfx";
 import { isPrimitiveId, primitiveIds, primitiveInfo, type PrimitiveId } from "@hedronite/lts-primitives";
-import { addNode, canRedo, canUndo, createHistory, encodeScene, endGesture, push, redo, removeNode, ringLayout, setEffects, setEnvironment, setInk, setLights, setStage, setTransform, SHARE_LIMITS, undo, type InkMode, type Scene as SceneDocument, type SceneHistory, type SceneIssue, type SceneNode, type SceneResult } from "@hedronite/lts-scene";
-import { toCanonicalJson, toTsx, toVanilla } from "@hedronite/lts-scene/emit";
+import { addNode, canRedo, canUndo, createHistory, encodeScene, endGesture, push, redo, removeNode, ringLayout, setEffects, setEnvironment, setInk, setLights, setStage, setSurface, setTransform, SHARE_LIMITS, undo, type InkMode, type Scene as SceneDocument, type SceneEnvironment, type SceneHistory, type SceneIssue, type SceneNode, type SceneResult, type SceneSurface, type SceneStage } from "@hedronite/lts-scene";
+import { toCanonicalJson } from "@hedronite/lts-scene/emit/json";
 import { effectIds, effectInfo, isEffectId, type EffectId } from "@hedronite/lts-shaders";
 import { presets } from "@hedronite/lts-tokens";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useThree } from "@react-three/fiber";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+
 import type { Object3D } from "three";
-import { noteEffectTargets } from "./builds";
 import { CopyButton } from "./CopyButton";
 import { usePreset } from "./look";
 import { MaterialLineup } from "./MaterialLineup";
-import { stageFrameloop, useStageShown, WakeOnShow } from "./onscreen";
+import { useStageShown } from "./onscreen";
 import { usePlaceable, type Placeable } from "./placeable";
-import { Controls, GpuCounts, StageClock, StageFrame, StageHold, useMotion } from "./scene";
+import { StageFrame, useMotion } from "./scene";
 import { describeIssue, fileNameFor, linkFor, openFile, openLink, sceneParam, stemOf, type Opened } from "./sceneFile";
 import { useShaderClock } from "./shaderClock";
-import { StageControls } from "./StageControls";
+import { FinishControls } from "./FinishControls";
+import { finishChoiceFromSurface, finishForNode } from "./finishApply.js";
 import { TrackPanel } from "./tracks/TrackPanel";
 import { TransformPanel } from "./TransformPanel";
 import { useCredits } from "./useCredits";
+
+import PlaygroundStage from "./PlaygroundStage.js";
+const StageControls = lazy(() => import("./StageControls.js").then((m) => ({ default: m.StageControls })));
 
 const field = "rounded-lg border border-line bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-accent";
 
 /** The most things the playground holds at once. */
 
-function RedrawOnLook({ lookId }: { readonly lookId: string }) {
-  const invalidate = useThree((state) => state.invalidate);
-  useEffect(() => {
-    invalidate();
-  }, [lookId, invalidate]);
-  return null;
-}
-
 const MAX_NODES = 8;
+
 
 /** One thing to add: a primitive in a material or a surface shader, a framed solid (its faces in either), or a library object. */
 type Item =
@@ -195,13 +189,30 @@ export function Playground() {
   // The code carries the credits of the work it uses (the same list `lumin scene credits` gives). They load in a chunk of their own when this view opens, and
   // the React and vanilla code is not shown before they are here: code shown without them would leave out what it owes, and so would a copy of it.
   const credits = useCredits();
-  const exports = useMemo<readonly { readonly label: string; readonly code: string | undefined }[]>(() => {
-    const options = credits.status === "ready" ? { credits: credits.creditsOf(shown) } : undefined;
-    return [
+  const [emitCodes, setEmitCodes] = useState<{ readonly react?: string; readonly vanilla?: string }>({});
+  const exports = useMemo(
+    () => [
       { label: "JSON export", code: json },
-      { label: "React export", code: options === undefined ? undefined : toTsx(shown, options) },
-      { label: "Vanilla export", code: options === undefined ? undefined : toVanilla(shown, options) },
-    ];
+      { label: "React export", code: credits.status === "ready" ? emitCodes.react : undefined },
+      { label: "Vanilla export", code: credits.status === "ready" ? emitCodes.vanilla : undefined },
+    ],
+    [json, credits.status, emitCodes],
+  );
+  useEffect(() => {
+    let current = true;
+    if (credits.status !== "ready") {
+      return () => {
+        current = false;
+      };
+    }
+    const options = { credits: credits.creditsOf(shown) };
+    void import("@hedronite/lts-scene/emit").then((emit) => {
+      if (!current) return;
+      setEmitCodes({ react: emit.toTsx(shown, options), vanilla: emit.toVanilla(shown, options) });
+    });
+    return () => {
+      current = false;
+    };
   }, [json, shown, credits]);
   // The link for what the exports show, made for exactly that text (a link made for an earlier edit is never offered); null when it would be too long for a link.
   const [shared, setShared] = useState<{ readonly json: string; readonly link: string | null } | undefined>(undefined);
@@ -279,7 +290,7 @@ export function Playground() {
     }, 1000);
   };
   // The graph the scene draws on the WebGPU renderer is its own, so the counters are given it.
-  const built = useRef<Object3D | undefined>(undefined);
+  const builtRef = useRef<Object3D | undefined>(undefined);
   const takesShader = kind === "primitive" || kind === "framed";
   // Of the objects, the ones whose descriptor has a material take one; the rest bring their own.
   const objectTakesMaterial = objects.find((option) => option.id === object)?.takesMaterial === true;
@@ -539,6 +550,33 @@ export function Playground() {
             }}
           />
 
+          {selectedNode?.surface !== undefined && "material" in selectedNode.surface ? (
+            <FinishControls
+                material={isMaterialId(selectedNode.surface.material) ? selectedNode.surface.material : "satin"}
+                value={finishChoiceFromSurface(selectedNode.surface)}
+                onChange={(choice) => {
+                  if (selectedNode.surface === undefined || !("material" in selectedNode.surface)) return;
+                  const material = isMaterialId(selectedNode.surface.material) ? selectedNode.surface.material : "satin";
+                  const applied = finishForNode(material, choice);
+                  const nextSurface: Extract<SceneSurface, { material: string }> =
+                    applied.finish === undefined
+                      ? {
+                          material: applied.material,
+                          ...(selectedNode.surface.params === undefined ? {} : { params: selectedNode.surface.params }),
+                        }
+                      : {
+                          material: applied.material,
+                          finish: { id: applied.finish.id, params: { ...applied.finish.params } },
+                          ...(selectedNode.surface.params === undefined ? {} : { params: selectedNode.surface.params }),
+                        };
+                  commit(
+                    setSurface(doc, selectedNode.id, nextSurface),
+                    applied.finish === undefined ? "surface.finish" : `surface.finish.${applied.finish.id}`,
+                  );
+                }}
+              />
+          ) : null}
+
           <fieldset className="flex flex-col gap-1.5">
             <legend className="mb-1 text-sm font-medium">Screen effects</legend>
             {screenEffectIds.map((id) => (
@@ -600,21 +638,21 @@ export function Playground() {
             />
           </label>
 
-          <StageControls
+          <Suspense fallback={null}><StageControls
             environment={doc.environment}
             stage={doc.stage}
             palette={preset.scene}
             distance={Math.hypot(...doc.camera.position.map((at, axis) => at - (doc.camera.target[axis] ?? 0)))}
-            onEnvironment={(environment) => {
+            onEnvironment={(environment: SceneEnvironment) => {
               commit(setEnvironment(doc, environment));
             }}
-            onStage={(stage, gesture) => {
+            onStage={(stage: SceneStage | undefined, gesture?: string) => {
               commit(setStage(doc, stage), gesture);
             }}
             onGestureEnd={() => {
               setHistory(endGesture);
             }}
-          />
+          /></Suspense>
 
           <TrackPanel doc={doc} commit={commit} />
         </div>
@@ -630,27 +668,19 @@ export function Playground() {
             >
               {/* Screen effects and some shaders animate, so the scene renders every frame while any are on. */}
               {/* The WebGPU renderer (WebGL 2 where WebGPU is missing) runs surface shaders and screen effects together; the scene brings its own lights, environment and effects. */}
-              <WebGPUCanvas frameloop={stageFrameloop(onscreen, !animated || motion.still)} dpr={[1, 2]} camera={{ position: [0, 2.2, 5.5], fov: 40 }}>
-                <WakeOnShow shown={onscreen} />
-                <RedrawOnLook lookId={preset.id} />
-                <Controls keys={host} />
-                <StageHold holdRef={motion.holdRef} />
-                <StageClock clockRef={clock} running={animated && !motion.still} writeShaderTime={writeShaderTime} />
-                <EffectClockProvider clock={shaderClock}>
-                  <Scene
-                    doc={shown}
-                    palette={preset.scene}
-                    paused={motion.paused}
-                    onRoot={(root) => {
-                      built.current = root;
-                    }}
-                    onEffectTargets={(ids) => {
-                      noteEffectTargets(host.current, ids);
-                    }}
-                  />
-                </EffectClockProvider>
-                <GpuCounts target={host} clockRef={clock} shaderClock={shaderClock} watch={built} screenEffects holdRef={motion.holdRef} />
-              </WebGPUCanvas>
+                <PlaygroundStage
+                  shown={shown}
+                  palette={preset.scene}
+                  lookId={preset.id}
+                  motion={motion}
+                  animated={animated}
+                  onscreen={onscreen}
+                  host={host}
+                  builtRef={builtRef}
+                  clockRef={clock}
+                  shaderClock={shaderClock}
+                  writeShaderTime={writeShaderTime}
+                />
             </StageFrame>
           </div>
           {exports.map((snippet) => (

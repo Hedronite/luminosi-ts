@@ -28,6 +28,16 @@ import {
   type SceneTrackKeyframe,
 } from "./schema.js";
 
+/** Test catalog only — scene-root must not import materials (see scene-root-is-pure-data). */
+const finishTestSchemas = {
+  brushed: z.object({ scale: z.number().min(0.5).max(40).default(8), strength: z.number().min(0).max(1).default(0.5), direction: z.number().min(0).max(360).default(0) }),
+  weave: z.object({ scale: z.number().min(0.5).max(40).default(16), strength: z.number().min(0).max(1).default(0.78), direction: z.number().min(0).max(360).default(0) }),
+  grain: z.object({ scale: z.number().min(0.5).max(40).default(12), strength: z.number().min(0).max(1).default(0.85), direction: z.number().min(0).max(360).default(0) }),
+  "orange-peel": z.object({ scale: z.number().min(0.5).max(40).default(12), strength: z.number().min(0).max(1).default(0.75) }),
+  frost: z.object({ scale: z.number().min(0.5).max(40).default(8), strength: z.number().min(0).max(1).default(0.5) }),
+} as const;
+const finishTestIds = ["brushed", "weave", "grain", "orange-peel", "frost"] as const;
+
 const none = z.object({});
 
 const schemas: Readonly<Record<RefKind, ReadonlyMap<string, z.ZodObject>>> = {
@@ -43,6 +53,7 @@ const schemas: Readonly<Record<RefKind, ReadonlyMap<string, z.ZodObject>>> = {
     ["metal", none],
     ["glass", none],
   ]),
+  finish: new Map(finishTestIds.map((id) => [id, finishTestSchemas[id]])),
   shader: new Map<string, z.ZodObject>([["toon", z.object({ bands: z.number().int().min(2).max(8).default(3) })]]),
   effect: new Map<string, z.ZodObject>([
     ["dither", z.object({ cell: z.number().min(2).max(12).default(3) })],
@@ -72,7 +83,12 @@ export function acceptAll(scene: Scene): Resolve {
   for (const { asset, surface } of scene.nodes) {
     note(asset.kind === "object" ? "object" : "primitive", asset.id, asset.params);
     if (asset.kind === "framed") note("material", asset.edges.material, undefined);
-    if (surface !== undefined) note("material" in surface ? "material" : "shader", "material" in surface ? surface.material : surface.shader, surface.params);
+    if (surface !== undefined) {
+      if ("material" in surface) {
+        note("material", surface.material, surface.params);
+        if (surface.finish !== undefined) note("finish", surface.finish.id, surface.finish.params);
+      } else note("shader", surface.shader, surface.params);
+    }
   }
   for (const effect of scene.effects) note("effect", effect.id, effect.params);
   // A track names a parameter of a node's surface or of an effect; the resolver takes the names the document uses, whoever names them.

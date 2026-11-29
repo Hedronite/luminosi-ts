@@ -1,16 +1,33 @@
 /// <reference types="node" />
 import { readdirSync, readFileSync } from "node:fs";
 import { materialPreset } from "@hedronite/lts-materials";
+import type * as Finished from "@hedronite/lts-materials/finished";
+import type { FinishHandle } from "@hedronite/lts-materials/finished";
 import { loadDescriptors } from "@hedronite/lts-registry";
 import { hedronite, neutral, presets, type ScenePalette } from "@hedronite/lts-tokens";
 import { BufferGeometry, Color, DataTexture, Euler, InstancedMesh, Light, Matrix4, Quaternion, Vector3, Mesh, MeshPhysicalMaterial, Texture, type Material, type Object3D, type Scene as ThreeScene } from "three";
 import fc from "fast-check";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkRefs, parseScene, setEffects, setInk, setTransform, type Scene as SceneDocument, type SceneNode } from "./index.js";
 import type { WebGPURenderer } from "three/webgpu";
 import type * as WebgpuTypes from "three/webgpu";
 import type * as ThreeEntry from "./three.js";
 import { createRoom, createScene, type HdriLoader } from "./three.js";
+
+/** Every finished material the scene asks for, in order: a new one is a new build of the surface. The real engine runs. */
+const made = vi.hoisted((): { handles: FinishHandle[] } => ({ handles: [] }));
+
+vi.mock("@hedronite/lts-materials/finished", async (importOriginal) => {
+  const actual = await importOriginal<typeof Finished>();
+  return {
+    ...actual,
+    createFinishedMaterial: (...args: Parameters<typeof actual.createFinishedMaterial>): FinishHandle => {
+      const handle = actual.createFinishedMaterial(...args);
+      made.handles.push(handle);
+      return handle;
+    },
+  };
+});
 
 const node = (id: string, over: Partial<SceneNode> = {}): SceneNode => ({
   id,
@@ -1207,5 +1224,65 @@ describe("environment swaps that overtake one another", () => {
       expect(handle.effectTargets?.()).toEqual(initialTargets);
       handle.dispose();
     });
+  });
+});
+
+describe("a finish's parameters move in place", () => {
+  const frost = (strength: number): NonNullable<SceneNode["surface"]> => ({ material: "glass", finish: { id: "frost", params: { scale: 8, strength } } });
+  const plain: NonNullable<SceneNode["surface"]> = { material: "glass" };
+  const doc = (surface: NonNullable<SceneNode["surface"]>): SceneDocument => scene([node("ball", { asset: { kind: "primitive", id: "platonic-icosahedron" }, surface })]);
+  const materialsOf = (root: Object3D): Material[] => meshesOf(root).flatMap((mesh): Material[] => (Array.isArray(mesh.material) ? mesh.material : [mesh.material]));
+
+  beforeEach(() => {
+    made.handles.length = 0;
+  });
+
+  it("writes a new strength onto the built finish: the same mesh and material, the new value, no new material", async () => {
+    const built = createScene(doc(frost(0.5)), { palette: neutral.scene });
+    await built.ready;
+    const before = identities(built.root);
+    await built.update(doc(frost(0.8)));
+    expect(identities(built.root)).toEqual(before);
+    expect(made.handles).toHaveLength(1);
+    expect(made.handles[0]?.uniforms["strength"]?.value).toBe(0.8);
+    built.dispose();
+  });
+
+  it("sets a parameter taken out of the document back to its default, in place", async () => {
+    const built = createScene(doc({ material: "glass", finish: { id: "frost", params: { scale: 12, strength: 0.8 } } }), { palette: neutral.scene });
+    await built.ready;
+    const before = identities(built.root);
+    await built.update(doc({ material: "glass", finish: { id: "frost", params: { strength: 0.8 } } }));
+    expect(identities(built.root)).toEqual(before);
+    expect(made.handles).toHaveLength(1);
+    expect(made.handles[0]?.uniforms["scale"]?.value).toBe(8);
+    built.dispose();
+  });
+
+  it("puts each strength written while the chosen finish is still building onto that build, and builds nothing more", async () => {
+    const built = createScene(doc(plain), { palette: neutral.scene });
+    await built.ready;
+    const picked = built.update(doc(frost(0.5)));
+    const steps = [0.55, 0.6, 0.65, 0.7, 0.75].map((strength) => built.update(doc(frost(strength))));
+    await Promise.all([picked, ...steps]);
+    expect(made.handles).toHaveLength(1);
+    const [handle] = made.handles;
+    expect(handle?.uniforms["strength"]?.value).toBe(0.75);
+    expect(materialsOf(built.root)).toEqual([handle?.material]);
+    built.dispose();
+  });
+
+  it("leaves no finish when it is taken away while its build is under way, and a strength written meanwhile builds nothing", async () => {
+    const built = createScene(doc(plain), { palette: neutral.scene });
+    await built.ready;
+    const picked = built.update(doc(frost(0.5)));
+    const step = built.update(doc(frost(0.7)));
+    const none = built.update(doc(plain));
+    await Promise.all([picked, step, none]);
+    expect(made.handles).toHaveLength(1);
+    const shown = materialsOf(built.root);
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).not.toBe(made.handles[0]?.material);
+    built.dispose();
   });
 });

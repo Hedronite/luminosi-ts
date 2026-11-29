@@ -1,5 +1,8 @@
 import type { AssetDescriptor, DescriptorRegistry } from "@hedronite/lts-core";
 import { isMaterialId, materialPreset, type MaterialId } from "@hedronite/lts-materials";
+import { isFinishId, type FinishId, finishDefaultParams } from "@hedronite/lts-materials/finishes/ids";
+import { finishSchemas } from "@hedronite/lts-materials/finishes/info";
+import type { FinishHandle } from "@hedronite/lts-materials/finished";
 import { applyPalette as paintMaterials, createMaterial } from "@hedronite/lts-materials/three";
 import { createFramedSolid } from "@hedronite/lts-objects/three";
 import { screenEffectSchemas, type ScreenEffectConfig } from "@hedronite/lts-postfx";
@@ -259,6 +262,7 @@ export interface SceneHandle {
 interface Built {
   readonly object: Object3D;
   readonly shader: EffectHandle | undefined;
+  readonly finish: FinishHandle | undefined;
   readonly recolor: (palette: ScenePalette) => void;
   readonly dispose: () => void;
 }
@@ -344,8 +348,24 @@ const isObject = (value: unknown): value is Object3D => value instanceof Object3
 
 const hasShader = (surface: SceneSurface | undefined): surface is Extract<SceneSurface, { shader: string }> => surface !== undefined && "shader" in surface;
 
-/** The parts of a node that cannot be written in place: its asset (a framed solid's edges included) and its surface, apart from a shader's parameters. */
-const buildKey = ({ asset, surface }: SceneNode): string => JSON.stringify([stable(asset), surface === undefined ? null : hasShader(surface) ? ["shader", surface.shader] : stable(surface)]);
+type MaterialSurface = Extract<SceneSurface, { material: string }>;
+
+/** A finish's parameters over its defaults, checked. */
+const finishParams = (finish: { readonly id: FinishId; readonly params?: Readonly<Record<string, unknown>> }): Readonly<Record<string, unknown>> =>
+  finishSchemas[finish.id].parse({ ...finishDefaultParams[finish.id], ...finish.params });
+
+const hasFinish = (surface: SceneSurface | undefined): surface is MaterialSurface & { readonly finish: { readonly id: FinishId; readonly params?: Readonly<Record<string, unknown>> } } =>
+  surface !== undefined && "material" in surface && surface.finish !== undefined;
+
+/** What must rebuild a node versus what may move in place (shader params, finish params). */
+const surfaceKey = (surface: SceneSurface): unknown => {
+  if (hasShader(surface)) return ["shader", surface.shader];
+  if (hasFinish(surface)) return ["material", surface.material, "finish", surface.finish.id, stable(surface.params ?? {})];
+  return stable(surface);
+};
+
+/** The parts of a node that cannot be written in place: its asset (a framed solid's edges included) and its surface, apart from a shader's or finish's parameters. */
+const buildKey = ({ asset, surface }: SceneNode): string => JSON.stringify([stable(asset), surface === undefined ? null : surfaceKey(surface)]);
 
 /** `value` with every object's keys in order, so two equal values give one text. */
 function stable(value: unknown): unknown {
@@ -381,6 +401,7 @@ function descriptorOf(registry: DescriptorRegistry, id: string): AssetDescriptor
 interface Surface {
   readonly material: Material;
   readonly shader: EffectHandle | undefined;
+  readonly finish: FinishHandle | undefined;
   readonly recolor: (palette: ScenePalette) => void;
   readonly dispose: () => void;
 }
@@ -391,11 +412,20 @@ async function makeSurface(surface: SceneSurface, palette: ScenePalette, clock: 
     if (!isEffectId(surface.shader)) throw new RangeError(`no surface shader "${surface.shader}"`);
     const { createEffect, applyPalette } = await import("@hedronite/lts-shaders/three");
     const effect = createEffect(surface.shader, surface.params ?? {}, palette, clock === undefined ? {} : { clock });
-    return { material: effect.material, shader: effect, recolor: (look) => { applyPalette(effect, look); }, dispose: () => { effect.dispose(); } };
+    return { material: effect.material, shader: effect, finish: undefined, recolor: (look) => { applyPalette(effect, look); }, dispose: () => { effect.dispose(); } };
   }
   if (!isMaterialId(surface.material)) throw new RangeError(`no material "${surface.material}"`);
+  if (hasFinish(surface)) {
+    const rawFinishId: string = surface.finish.id;
+    if (!isFinishId(rawFinishId)) throw new RangeError(`no finish "${rawFinishId}"`);
+    const finishId = rawFinishId;
+    const { createFinishedMaterial, applyFinishPalette } = await import("@hedronite/lts-materials/finished");
+    const parsedParams = finishSchemas[finishId].parse(surface.finish.params ?? {});
+    const handle = createFinishedMaterial(surface.material, finishId, parsedParams, palette);
+    return { material: handle.material, shader: undefined, finish: handle, recolor: (look) => { applyFinishPalette(handle, look); }, dispose: () => { handle.dispose(); } };
+  }
   const material = createMaterial(surface.material, palette);
-  return { material, shader: undefined, recolor: (look) => { paintMaterials(material, look); }, dispose: () => { material.dispose(); } };
+  return { material, shader: undefined, finish: undefined, recolor: (look) => { paintMaterials(material, look); }, dispose: () => { material.dispose(); } };
 }
 
 /** Builds one node's object. Whatever it made is freed again if a later step fails or `signal` aborts. */
@@ -404,6 +434,7 @@ async function buildNode(node: SceneNode, palette: ScenePalette, registry: Descr
   const freed: (() => void)[] = [];
   const recolors: ((palette: ScenePalette) => void)[] = [];
   let shader: EffectHandle | undefined;
+  let finish: FinishHandle | undefined;
   try {
     let object: Object3D;
     if (asset.kind === "object") {
@@ -418,6 +449,7 @@ async function buildNode(node: SceneNode, palette: ScenePalette, registry: Descr
       const made = await makeSurface(surface ?? { material: "satin" }, palette, clock);
       freed.push(made.dispose);
       shader = made.shader;
+      finish = made.finish;
       recolors.push(made.recolor);
       object = new Mesh(geometry, made.material);
     } else {
@@ -427,6 +459,7 @@ async function buildNode(node: SceneNode, palette: ScenePalette, registry: Descr
       const faces = await makeSurface(surface ?? { material: "glass" }, palette, clock);
       freed.push(faces.dispose);
       shader = faces.shader;
+      finish = faces.finish;
       const edgesId = asset.edges.material;
       if (!isMaterialId(edgesId)) throw new RangeError(`no material "${edgesId}"`);
       const edges = createMaterial(edgesId, palette, (look) => accented(look, edgesId));
@@ -441,6 +474,7 @@ async function buildNode(node: SceneNode, palette: ScenePalette, registry: Descr
     return {
       object: built,
       shader,
+      finish,
       recolor: (look) => { for (const recolor of recolors) recolor(look); },
       dispose: () => {
         // The object's own geometry, materials and textures first; what was made beside it (a shader's handle) after.
@@ -676,7 +710,10 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
     slot.built = undefined;
   }
 
-  /** Builds the slot's node again; the old object stays on show until the new one is ready, then it is freed. */
+  /**
+   * Builds the slot's node again; the old object stays on show until the new one is ready, then it is freed. Finish parameters
+   * written while it was under way are set on the new handle as it lands: the build key held, so only they can differ.
+   */
   async function rebuild(slot: Slot): Promise<void> {
     slot.controller?.abort();
     const controller = new AbortController();
@@ -691,6 +728,7 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
       const previous = slot.built;
       setMeshShadows(built.object, shadowsActive);
       slot.built = built;
+      if (built.finish !== undefined && hasFinish(slot.spec.surface)) built.finish.set(finishParams(slot.spec.surface.finish));
       slot.group.add(built.object);
       if (previous !== undefined) {
         slot.group.remove(previous.object);
@@ -699,6 +737,9 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
     } catch (error) {
       if (controller.signal.aborted) return;
       throw new Error(`could not build node "${spec.id}"`, { cause: error });
+    } finally {
+      // No build is under way once this one has ended, unless a later one took its place.
+      if (slot.controller === controller) slot.controller = undefined;
     }
   }
 
@@ -714,6 +755,19 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
     // A parameter taken out with no default to fall back to cannot be unset in place.
     const dropped = Object.keys(previous.surface.params ?? {}).some((key) => !(key in given) && !(key in defaults));
     if (!dropped && handle.set({ ...defaults, ...given })) return true;
+    await rebuild(slot);
+    return false;
+  }
+
+  /**
+   * Finish parameters, written in place on the same node material. `apply` calls this only while the build key holds, so the
+   * material and the finish are the built ones; every parameter has a default, so one taken out is set back to it in place.
+   */
+  async function writeFinish(slot: Slot, next: SceneNode): Promise<boolean> {
+    // A build under way (a finish just chosen) takes them as it lands; building again would give it up, once per slider step.
+    if (slot.controller !== undefined) return true;
+    const handle = slot.built?.finish;
+    if (handle !== undefined && hasFinish(next.surface) && handle.set(finishParams(next.surface.finish))) return true;
     await rebuild(slot);
     return false;
   }
@@ -750,7 +804,13 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
       const previous = slot.spec;
       slot.spec = node;
       if (buildKey(previous) !== buildKey(node)) work.push(rebuild(slot));
-      else if (hasShader(node.surface) && !sameValues(hasShader(previous.surface) ? previous.surface.params : undefined, node.surface.params)) work.push(writeShader(slot, previous, node).then(() => undefined));
+      else if (
+        hasFinish(node.surface) &&
+        hasFinish(previous.surface) &&
+        !sameValues(previous.surface.finish.params, node.surface.finish.params)
+      ) {
+        work.push(writeFinish(slot, node).then(() => undefined));
+      } else if (hasShader(node.surface) && !sameValues(hasShader(previous.surface) ? previous.surface.params : undefined, node.surface.params)) work.push(writeShader(slot, previous, node).then(() => undefined));
     }
     link(next);
 
