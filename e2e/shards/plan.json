@@ -196,7 +196,7 @@
         "e2e/a11y.spec.ts:426",
         "e2e/a11y.spec.ts:459",
         "e2e/finishes.spec.ts:24",
-        "e2e/finishes.spec.ts:57"
+        "e2e/finishes.spec.ts:63"
       ]
     },
     {
@@ -236,7 +236,7 @@
         "e2e/catalog.spec.ts:620",
         "e2e/motion.spec.ts:152",
         "e2e/motion.spec.ts:83",
-        "e2e/finishes.spec.ts:75"
+        "e2e/finishes.spec.ts:81"
       ]
     }
   ]

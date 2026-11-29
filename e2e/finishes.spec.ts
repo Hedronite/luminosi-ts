@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, expectRenderer, test } from "./fixtures.js";
+import { builds, expect, expectRenderer, settledBuilds, test } from "./fixtures.js";
 
 const STAGE_WAIT = 20_000;
 const FIXTURE = join(import.meta.dirname, "..", "packages", "scene", "fixtures", "finish-glass.json");
@@ -41,16 +41,22 @@ test("a finish strength change on the playground stays flat on data-builds", asy
   await expect(page.getByText(/Opened finish-glass/)).toBeVisible({ timeout: STAGE_WAIT });
   await page.getByRole("button", { name: /Edit transform of/i }).first().click();
   await expect(host).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: STAGE_WAIT });
-  const before = Number(await host.getAttribute("data-builds"));
+  const before = await settledBuilds(host);
   await page.getByLabel("Finish").selectOption("frost");
+  // The slider itself is named Strength (its label points at it by `for`), so these steps move it, not the <output> beside it.
+  const strength = page.getByRole("slider", { name: /^Strength/ });
+  const steps = (times: number): Promise<void> =>
+    Array.from({ length: times }).reduce<Promise<void>>((prev) => prev.then(() => strength.press("ArrowRight")), Promise.resolve());
+  // Straight after the pick, while the finish may still be building (packages/scene finish.test.ts holds that these start no build).
+  await steps(5);
+  await expect(strength).toHaveValue("0.75");
+  await expect.poll(() => builds(host), { message: "choosing a finish builds the node", timeout: STAGE_WAIT }).toBeGreaterThan(before);
+  const afterPick = await settledBuilds(host);
+  // Once it has built, every step is a uniform written in place.
+  await steps(5);
+  await expect(strength).toHaveValue("1");
   await expect(host).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: STAGE_WAIT });
-  const afterPick = Number(await host.getAttribute("data-builds"));
-  const finish = page.getByLabel("Strength");
-  await finish.focus();
-  await [0, 1, 2, 3, 4].reduce<Promise<void>>((prev) => prev.then(() => page.keyboard.press("ArrowRight")), Promise.resolve());
-  await expect(host).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: STAGE_WAIT });
-  const afterStrength = Number(await host.getAttribute("data-builds"));
-  expect(afterPick, "choosing a finish may rebuild once").toBeGreaterThanOrEqual(before);
+  const afterStrength = await settledBuilds(host);
   expect(afterStrength, "strength moves in place").toBe(afterPick);
 });
 

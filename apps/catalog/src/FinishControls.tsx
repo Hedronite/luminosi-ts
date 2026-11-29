@@ -66,11 +66,13 @@ export function FinishControls({ material, value, hint, onChange }: FinishContro
         )}
       </div>
       {value === undefined ? null : (
-        <label className="flex flex-col gap-1">
-          <span>
-            Strength <output>{Number(value.params.strength ?? 0.5).toFixed(2)}</output>
-          </span>
+        <div className="flex flex-col gap-1">
+          {/* The label names the slider by `htmlFor`: wrapped, it would name the <output> (a labelable element) instead. */}
+          <label htmlFor={`${id}-strength`}>
+            Strength <output htmlFor={`${id}-strength`}>{Number(value.params.strength ?? 0.5).toFixed(2)}</output>
+          </label>
           <input
+            id={`${id}-strength`}
             type="range"
             className="min-h-6 accent-accent"
             min={0}
@@ -81,7 +83,7 @@ export function FinishControls({ material, value, hint, onChange }: FinishContro
               onChange({ ...value, params: { ...value.params, strength: Number(event.target.value) } });
             }}
           />
-        </label>
+        </div>
       )}
     </div>
   );

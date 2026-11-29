@@ -350,6 +350,10 @@ const hasShader = (surface: SceneSurface | undefined): surface is Extract<SceneS
 
 type MaterialSurface = Extract<SceneSurface, { material: string }>;
 
+/** A finish's parameters over its defaults, checked. */
+const finishParams = (finish: { readonly id: FinishId; readonly params?: Readonly<Record<string, unknown>> }): Readonly<Record<string, unknown>> =>
+  finishSchemas[finish.id].parse({ ...finishDefaultParams[finish.id], ...finish.params });
+
 const hasFinish = (surface: SceneSurface | undefined): surface is MaterialSurface & { readonly finish: { readonly id: FinishId; readonly params?: Readonly<Record<string, unknown>> } } =>
   surface !== undefined && "material" in surface && surface.finish !== undefined;
 
@@ -706,7 +710,10 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
     slot.built = undefined;
   }
 
-  /** Builds the slot's node again; the old object stays on show until the new one is ready, then it is freed. */
+  /**
+   * Builds the slot's node again; the old object stays on show until the new one is ready, then it is freed. Finish parameters
+   * written while it was under way are set on the new handle as it lands: the build key held, so only they can differ.
+   */
   async function rebuild(slot: Slot): Promise<void> {
     slot.controller?.abort();
     const controller = new AbortController();
@@ -721,6 +728,7 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
       const previous = slot.built;
       setMeshShadows(built.object, shadowsActive);
       slot.built = built;
+      if (built.finish !== undefined && hasFinish(slot.spec.surface)) built.finish.set(finishParams(slot.spec.surface.finish));
       slot.group.add(built.object);
       if (previous !== undefined) {
         slot.group.remove(previous.object);
@@ -729,6 +737,9 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
     } catch (error) {
       if (controller.signal.aborted) return;
       throw new Error(`could not build node "${spec.id}"`, { cause: error });
+    } finally {
+      // No build is under way once this one has ended, unless a later one took its place.
+      if (slot.controller === controller) slot.controller = undefined;
     }
   }
 
@@ -748,24 +759,15 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
     return false;
   }
 
-  /** Finish parameters, written in place on the same node material where the finish allows. */
-  async function writeFinish(slot: Slot, previous: SceneNode, next: SceneNode): Promise<boolean> {
+  /**
+   * Finish parameters, written in place on the same node material. `apply` calls this only while the build key holds, so the
+   * material and the finish are the built ones; every parameter has a default, so one taken out is set back to it in place.
+   */
+  async function writeFinish(slot: Slot, next: SceneNode): Promise<boolean> {
+    // A build under way (a finish just chosen) takes them as it lands; building again would give it up, once per slider step.
+    if (slot.controller !== undefined) return true;
     const handle = slot.built?.finish;
-    if (handle === undefined || !hasFinish(next.surface) || !hasFinish(previous.surface)) {
-      await rebuild(slot);
-      return false;
-    }
-    if (next.surface.material !== previous.surface.material || next.surface.finish.id !== previous.surface.finish.id) {
-      await rebuild(slot);
-      return false;
-    }
-    const defaults = finishDefaultParams[next.surface.finish.id];
-    const given = next.surface.finish.params ?? {};
-    const dropped = Object.keys(previous.surface.finish.params ?? {}).some((key) => !(key in given) && !(key in defaults));
-    const finishId = next.surface.finish.id;
-    const merged = { ...defaults, ...given };
-    const parsed = finishSchemas[finishId].parse(merged);
-    if (!dropped && handle.set(parsed)) return true;
+    if (handle !== undefined && hasFinish(next.surface) && handle.set(finishParams(next.surface.finish))) return true;
     await rebuild(slot);
     return false;
   }
@@ -807,7 +809,7 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
         hasFinish(previous.surface) &&
         !sameValues(previous.surface.finish.params, node.surface.finish.params)
       ) {
-        work.push(writeFinish(slot, previous, node).then(() => undefined));
+        work.push(writeFinish(slot, node).then(() => undefined));
       } else if (hasShader(node.surface) && !sameValues(hasShader(previous.surface) ? previous.surface.params : undefined, node.surface.params)) work.push(writeShader(slot, previous, node).then(() => undefined));
     }
     link(next);
