@@ -1,0 +1,40 @@
+{
+  "format": "lts-scene",
+  "version": 2,
+  "look": "neutral",
+  "seed": 0,
+  "nodes": [
+    {
+      "id": "sign",
+      "parent": null,
+      "position": [0, -0.3, 0],
+      "rotation": [0, 0.35, 0],
+      "scale": [1.6, 1.6, 1.6],
+      "asset": {
+        "kind": "object",
+        "id": "your-neon-sign",
+        "params": {
+          "text": "Hi there",
+          "glow": 2
+        }
+      }
+    }
+  ],
+  "lights": {
+    "rig": "studio",
+    "intensity": 1
+  },
+  "environment": {
+    "kind": "studio"
+  },
+  "camera": {
+    "target": [0, 0.2, 0],
+    "position": [0, 0.8, 4.2],
+    "fov": 40
+  },
+  "effects": [],
+  "ink": "look",
+  "tracks": [],
+  "clips": [],
+  "rest": {}
+}

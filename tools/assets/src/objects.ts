@@ -1,7 +1,9 @@
 // Draw calls and triangles of every object the catalog shows, built the way the catalog builds it
 // (apps/catalog/src/subjects.ts): the same settings (`showcase` in @hedronite/lts-objects, which the catalog builds from too), the default look. Needs `bun run build` first, for the packages' `./three` entries.
 import { createMaterial } from "@hedronite/lts-materials/three";
-import { crystalCluster, dressWatchSpec, latticePoints, libraryObjects, objectSpecById, showcase } from "@hedronite/lts-objects";
+import { crystalCluster, dressWatchSpec, latticePoints, libraryObjects, neonSignSpec, objectSpecById, showcase } from "@hedronite/lts-objects";
+import { specOps as ops } from "@hedronite/lts-objects/ops";
+import { specShaders } from "@hedronite/lts-objects/shaders";
 import { createCrystalCluster, createFramedSolid, createLattice, createObjectFromSpec } from "@hedronite/lts-objects/three";
 import { platonic } from "@hedronite/lts-primitives";
 import { neutral } from "@hedronite/lts-tokens";
@@ -43,7 +45,8 @@ function objectBuilders(): Readonly<Record<string, () => Object3D>> {
       () => {
         const spec = objectSpecById(object.id);
         if (spec === undefined) throw new Error(`${object.id}: listed as a library object but has no spec`);
-        return createObjectFromSpec(spec, { palette });
+        // A stored spec may use geometry operations or shader parts: built with both, as the catalog builds it.
+        return createObjectFromSpec(spec, { palette, ops, shaders: specShaders() });
       },
     ]),
   );
@@ -53,6 +56,8 @@ function objectBuilders(): Readonly<Record<string, () => Object3D>> {
     "instanced-lattice": () => createLattice(latticePoints({ size: showcase.lattice.size, spacing: showcase.lattice.spacing }), createMaterial("metal", palette), { scale: showcase.lattice.scale }),
     "dress-watch": () => createObjectFromSpec(dressWatchSpec(showcase.watch), { palette }),
     "dress-watch-merged": () => createObjectFromSpec(dressWatchSpec(showcase.watch), { palette, merge: "material" }),
+    // The ObjectSpec v2 showcase, at its defaults, built unmerged with its operations and its glow shader, as the catalog shows it.
+    "your-neon-sign": () => createObjectFromSpec(neonSignSpec(), { palette, ops, shaders: specShaders() }),
     ...stored,
   };
 }

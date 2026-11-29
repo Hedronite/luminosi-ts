@@ -1,6 +1,6 @@
 import { rendererReadout, whenDrawn } from "@hedronite/lts-adapters/webgpu";
 import { parseObjectSpec } from "@hedronite/lts-objects";
-import { createObjectFromSpec } from "@hedronite/lts-objects/three";
+import { createObjectFromSpec, usesOps, usesShaders } from "@hedronite/lts-objects/three";
 import { disposeObject } from "@hedronite/lts-primitives/three";
 import { presets } from "@hedronite/lts-tokens";
 import { ACESFilmicToneMapping, Color, CustomBlending, DirectionalLight, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, PMREMGenerator, Scene, Vector3, WebGPURenderer, ZeroFactor, type Object3D } from "three/webgpu";
@@ -83,7 +83,12 @@ async function draw(): Promise<EmbedState> {
   key.position.set(1, 2, 3);
   scene.add(key);
 
-  const object = createObjectFromSpec(spec, { palette: look.scene });
+  // A spec with geometry operations or shader parts loads them first, each only when it uses them.
+  const [ops, shaders] = await Promise.all([
+    usesOps(spec) ? import("@hedronite/lts-objects/ops").then((module) => module.specOps) : undefined,
+    usesShaders(spec) ? import("@hedronite/lts-objects/shaders").then((module) => module.specShaders()) : undefined,
+  ]);
+  const object = createObjectFromSpec(spec, { palette: look.scene, ...(ops === undefined ? {} : { ops }), ...(shaders === undefined ? {} : { shaders }) });
   scene.add(object);
 
   // Orbit the camera, not the object, so the object's own frame stays the spec's.

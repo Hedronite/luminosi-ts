@@ -2,7 +2,7 @@ import type { AssetMeta } from "@hedronite/lts-core";
 import { isMaterialId } from "@hedronite/lts-materials";
 import { finishSchemas } from "@hedronite/lts-materials/finishes/info";
 import { ScreenEffectsPass, WebGPUCanvas, WebGPUEnvironment, WebGPUStage } from "@hedronite/lts-adapters/webgpu";
-import { applyPalette } from "@hedronite/lts-materials/three";
+import { recolorObject } from "@hedronite/lts-objects/three";
 import { hasStagePostfx } from "@hedronite/lts-postfx";
 import { createStudioLights, disposeObject } from "@hedronite/lts-primitives/three";
 import type { SceneEnvironment, SceneStage } from "@hedronite/lts-scene";
@@ -94,7 +94,8 @@ function Subject({
   useEffect(() => {
     if (object === undefined) return undefined;
     if (!isKit) {
-      applyPalette(object, palette);
+      // The preset materials, and the parts an object draws with a surface shader: their colour uniforms follow the look too.
+      recolorObject(object, palette);
       invalidate();
       return undefined;
     }
