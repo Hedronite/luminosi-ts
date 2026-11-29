@@ -16,6 +16,10 @@ export interface PolicyEntry {
 export const POLICY: Readonly<Record<string, PolicyEntry>> = {
   "CC0-1.0": { class: "adopt", reason: "a public-domain dedication: no condition on copying" },
   "LicenseRef-PublicDomain": { class: "adopt", reason: "a work in the public domain (a US government work, or one whose term has run out): no condition on copying" },
+  "LicenseRef-HersheyFonts": {
+    class: "adopt-with-attribution",
+    reason: "the Hershey stroke glyphs (a U.S. National Bureau of Standards work) as distributed with the Hershey Fonts use notice: any use, provided its two acknowledgements travel with the font data and it is not converted to the NTIS format",
+  },
   MIT: { class: "adopt-with-attribution", reason: "permissive: the copyright and permission notice must travel with every copy" },
   ISC: { class: "adopt-with-attribution", reason: "permissive: the copyright and permission notice must travel with every copy" },
   "Apache-2.0": { class: "adopt-with-attribution", reason: "permissive: keeps the notice and states the changes made" },

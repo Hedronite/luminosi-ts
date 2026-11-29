@@ -13,6 +13,7 @@ export {
   type ObjectPart,
   type ObjectPath,
   type ObjectRepeat,
+  type ObjectShader,
   type ObjectShape,
   type ObjectSpec,
   type ObjectSpecV1,

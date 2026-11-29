@@ -20,11 +20,14 @@ const materials = () => import("@hedronite/lts-materials/three");
 
 const withPalette = (palette: ScenePalette | undefined): { readonly palette?: ScenePalette } => (palette === undefined ? {} : { palette });
 
-/** Builds a spec, loading the geometry operations first only when it uses one. */
+/** Builds a spec, loading the geometry operations and the surface shaders first, each only when it uses them. */
 async function buildSpec(spec: ObjectSpec, palette: ScenePalette | undefined): Promise<Group> {
-  const { createObjectFromSpec, usesOps } = await import("./fromSpec.js");
-  const ops = usesOps(spec) ? (await import("./ops.js")).specOps : undefined;
-  return createObjectFromSpec(spec, { ...withPalette(palette), ...(ops === undefined ? {} : { ops }) });
+  const { createObjectFromSpec, usesOps, usesShaders } = await import("./fromSpec.js");
+  const [ops, shaders] = await Promise.all([
+    usesOps(spec) ? import("./ops.js").then((module) => module.specOps) : undefined,
+    usesShaders(spec) ? import("./shaded.js").then((module) => module.specShaders()) : undefined,
+  ]);
+  return createObjectFromSpec(spec, { ...withPalette(palette), ...(ops === undefined ? {} : { ops }), ...(shaders === undefined ? {} : { shaders }) });
 }
 
 /** What is particular to one object: the rest of its descriptor, its metadata, comes from the ObjectInfo given beside it. */

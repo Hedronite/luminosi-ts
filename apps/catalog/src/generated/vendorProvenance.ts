@@ -201,6 +201,41 @@ export const vendorProvenance: Readonly<Record<string, VendorProvenance>> = {
     "vendoredOn": "2026-11-24",
     "reviewer": "VirtualMachinist"
   },
+  "hershey-fonts": {
+    "license": "LicenseRef-HersheyFonts",
+    "licenseIds": [
+      "LicenseRef-HersheyFonts"
+    ],
+    "policies": [
+      {
+        "class": "adopt-with-attribution",
+        "spdx": "LicenseRef-HersheyFonts",
+        "files": [],
+        "fileCount": 2
+      }
+    ],
+    "totalFiles": 2,
+    "fetched": true,
+    "transformations": [
+      {
+        "kind": "include",
+        "paths": [
+          "hershey-fonts/rowmans.jhf",
+          "hershey-fonts/hershey.txt",
+          "COPYING"
+        ],
+        "reason": "A subset of upstream: the Roman Simplex glyph file, the distribution's original notice and the repository's license file (its Hershey section is the notice; its GPL-2.0 covers only the C library, which is not vendored). The other glyph sets and the C library and its tools are not vendored."
+      }
+    ],
+    "sources": [
+      {
+        "repo": "https://github.com/kamalmostafa/hershey-fonts",
+        "commit": "1356bf2f83d380fcef68c887e88675eb9d445d86"
+      }
+    ],
+    "vendoredOn": "2026-11-28",
+    "reviewer": "VirtualMachinist"
+  },
   "isocons": {
     "license": "CC-BY-4.0",
     "licenseIds": [

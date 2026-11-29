@@ -4,7 +4,7 @@ import { isFinishId, type FinishId, finishDefaultParams } from "@hedronite/lts-m
 import { finishSchemas } from "@hedronite/lts-materials/finishes/info";
 import type { FinishHandle } from "@hedronite/lts-materials/finished";
 import { applyPalette as paintMaterials, createMaterial } from "@hedronite/lts-materials/three";
-import { createFramedSolid } from "@hedronite/lts-objects/three";
+import { createFramedSolid, recolorObject } from "@hedronite/lts-objects/three";
 import { screenEffectSchemas, type ScreenEffectConfig } from "@hedronite/lts-postfx";
 import type * as Postfx from "@hedronite/lts-postfx/three";
 import { isPrimitiveId, primitive } from "@hedronite/lts-primitives";
@@ -441,7 +441,7 @@ async function buildNode(node: SceneNode, palette: ScenePalette, registry: Descr
       const built = await descriptorOf(registry, asset.id).build(asset.params, palette, { signal });
       if (!isObject(built)) throw new TypeError(`${asset.id} does not build an object`);
       object = built;
-      recolors.push((look) => { paintMaterials(built, look); });
+      recolors.push((look) => { recolorObject(built, look); });
     } else if (asset.kind === "primitive") {
       const geometry = await descriptorOf(registry, asset.id).build(asset.params, palette, { signal });
       if (!(geometry instanceof BufferGeometry)) throw new TypeError(`${asset.id} does not build a geometry`);

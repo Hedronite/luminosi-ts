@@ -4,8 +4,10 @@ import { neutral } from "@hedronite/lts-tokens";
 import { Box3, Mesh, Vector3, type BufferGeometry, type Material, type Object3D } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { createObjectFromSpec, usesOps } from "./fromSpec.js";
-import { specOps } from "./ops.js";
-import { MAX_PART_TRIANGLES, PRIMITIVE_TRIANGLES, parseObjectSpec, shapeTriangles, type ObjectShape, type ObjectSpec } from "./spec.js";
+import { simplexGlyphs } from "./generated/glyphs.js";
+import { simplexMaxima } from "./generated/glyphMaxima.js";
+import { decodeGlyph, specOps } from "./ops.js";
+import { MAX_PART_TRIANGLES, PRIMITIVE_TRIANGLES, capTriangles, parseObjectSpec, shapeTriangles, type ObjectShape, type ObjectSpec } from "./spec.js";
 
 type Raw = Record<string, unknown>;
 type Point2 = readonly [number, number];
@@ -63,6 +65,7 @@ const build = (shape: ObjectShape): BufferGeometry => {
   if (shape.type === "extrude") return specOps.extrude(shape);
   if (shape.type === "sweep") return specOps.sweep(shape);
   if (shape.type === "tube") return specOps.tube(shape);
+  if (shape.type === "text") return specOps.text(shape);
   throw new Error(`${shape.type} is not an operation`);
 };
 
@@ -247,5 +250,125 @@ describe("createObjectFromSpec with operations and repeats", () => {
     const built = createObjectFromSpec(specOf([{ shape: tube }]), { ops: specOps, palette: neutral.scene });
     expect(new Box3().setFromObject(built).isEmpty()).toBe(false);
     disposeObject(built);
+  });
+});
+
+describe("text", () => {
+  const textShape = (fields: Raw) => {
+    const shape = shapeOf({ type: "text", text: "A", ...fields });
+    if (shape.type !== "text") throw new Error("not text");
+    return shape;
+  };
+  const glyphOf = (char: string) => decodeGlyph(simplexGlyphs[char.charCodeAt(0) - 32] ?? "");
+  const turnsOf = (char: string): number =>
+    glyphOf(char).strokes.reduce((total, stroke) => {
+      const points = stroke.map(([x, y]) => new Vector3(x, y, 0));
+      return total + points.filter((point, i) => i > 0 && i < points.length - 1 && new Vector3().subVectors(point, points[i - 1] ?? point).angleTo(new Vector3().subVectors(points[i + 1] ?? point, point)) > (simplexMaxima.sharpTurnDegrees * Math.PI) / 180).length;
+    }, 0);
+  /** What one character draws: a tube along each segment, a round at each stroke end and at each sharp turn. */
+  const expected = (char: string, radial: number): number => {
+    const { strokes } = glyphOf(char);
+    const segments = strokes.reduce((total, stroke) => total + stroke.length - 1, 0);
+    return 2 * radial * segments + capTriangles(radial) * (2 * strokes.length + turnsOf(char));
+  };
+
+  it("decodes the glyphs it holds: space draws nothing, A is three strokes, ~ two", () => {
+    expect(simplexGlyphs).toHaveLength(95);
+    expect(glyphOf(" ")).toEqual({ left: -8, right: 8, strokes: [] });
+    expect(glyphOf("A")).toEqual({
+      left: -9,
+      right: 9,
+      strokes: [
+        [
+          [0, -12],
+          [-8, 9],
+        ],
+        [
+          [0, -12],
+          [8, 9],
+        ],
+        [
+          [-5, 2],
+          [5, 2],
+        ],
+      ],
+    });
+    expect(glyphOf("~").strokes).toHaveLength(2);
+  });
+
+  it("holds maxima that are the glyphs' own: the most strokes, segments and sharp turns of any one", () => {
+    const chars = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i));
+    expect(Math.max(...chars.map((char) => glyphOf(char).strokes.length))).toBe(simplexMaxima.strokes);
+    expect(Math.max(...chars.map((char) => glyphOf(char).strokes.reduce((total, stroke) => total + stroke.length - 1, 0)))).toBe(simplexMaxima.segments);
+    expect(Math.max(...chars.map(turnsOf))).toBe(simplexMaxima.joins);
+  });
+
+  it("builds every printable character into finite geometry with exactly its strokes, caps and joins, within the bound", () => {
+    const wrong: string[] = [];
+    for (let code = 33; code <= 126; code += 1) {
+      const char = String.fromCharCode(code);
+      for (const radialSegments of [3, 6, 12]) {
+        const shape = textShape({ text: char, radialSegments });
+        const geometry = build(shape);
+        const drawn = triangles(geometry);
+        if (!finite(geometry) || drawn !== expected(char, radialSegments) || drawn > shapeTriangles(shape)) wrong.push(`${char} at ${String(radialSegments)} sides: ${String(drawn)}`);
+        geometry.dispose();
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it("builds a whole line within its bound, and a space adds nothing but its advance", () => {
+    const line = textShape({ text: "Hello, World ~ 0123456789 @&#" });
+    const geometry = build(line);
+    expect(finite(geometry)).toBe(true);
+    expect(triangles(geometry)).toBeLessThanOrEqual(shapeTriangles(line));
+    const tight = build(textShape({ text: "AB" }));
+    const spaced = build(textShape({ text: "A B" }));
+    expect(triangles(spaced)).toBe(triangles(tight));
+    expect(boundsOf(spaced).max.x - boundsOf(tight).max.x).toBeCloseTo((16 / 21) * 0.2, 6);
+    for (const each of [geometry, tight, spaced]) each.dispose();
+  });
+
+  it("stands on the baseline at its size: a capital from y = 0 to the size, plus the stroke's radius", () => {
+    const geometry = build(textShape({ text: "A", size: 1, radius: 0.05 }));
+    const box = boundsOf(geometry);
+    expect(box.min.y).toBeCloseTo(-0.05, 5);
+    expect(box.max.y).toBeCloseTo(1.05, 5);
+    expect(box.min.z).toBeCloseTo(-0.05, 5);
+    expect(box.max.z).toBeCloseTo(0.05, 5);
+    geometry.dispose();
+  });
+
+  it("aligns about x = 0, and spacing widens each gap by its share of the size", () => {
+    const at = (fields: Raw) => {
+      const geometry = build(textShape({ text: "AVA", size: 1, ...fields }));
+      const box = boundsOf(geometry);
+      geometry.dispose();
+      return box;
+    };
+    const left = at({ align: "left" });
+    const center = at({ align: "center" });
+    const right = at({ align: "right" });
+    const width = (18 + 18 + 18) / 21;
+    expect(center.min.x).toBeCloseTo(left.min.x - width / 2, 5);
+    expect(right.max.x).toBeCloseTo(left.max.x - width, 5);
+    expect(center.min.x + center.max.x).toBeCloseTo(0, 5);
+    const spaced = at({ align: "left", spacing: 0.5 });
+    expect(spaced.max.x - left.max.x).toBeCloseTo(2 * 0.5, 5);
+  });
+
+  it("merges with the other parts of its material, repeated or not", () => {
+    const spec = specOf([
+      { shape: { type: "text", text: "LTS", size: 0.2 }, repeat: { kind: "linear", count: 3, offset: [0, -0.3, 0] } },
+      { shape: { type: "box", size: [1, 0.05, 0.05] } },
+    ]);
+    const parts = createObjectFromSpec(spec, { ops: specOps });
+    const merged = createObjectFromSpec(spec, { ops: specOps, merge: "material" });
+    expect(meshes(merged).map((mesh) => mesh.name)).toEqual(["material:body"]);
+    const sum = (root: Object3D): number => meshes(root).reduce((total, mesh) => total + triangles(mesh.geometry), 0);
+    expect(sum(merged)).toBe(sum(parts));
+    disposeObject(parts);
+    disposeObject(merged);
   });
 });

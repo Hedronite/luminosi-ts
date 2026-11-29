@@ -40,6 +40,13 @@ export const vendorCredits: Readonly<Record<string, VendorCredit>> = {
     "license": "Apache-2.0",
     "credit": "Google (Google Gemini) — inspired by"
   },
+  "hershey-fonts": {
+    "work": "The Hershey Simplex stroke font (Roman Simplex, `rowmans.jhf`): ASCII 32 to 126 as pen strokes, and the distribution's notice",
+    "source": "https://github.com/kamalmostafa/hershey-fonts",
+    "pin": "1356bf2f83d380fcef68c887e88675eb9d445d86",
+    "license": "The Hershey Fonts use notice (below): the glyphs are a U.S. National Bureau of Standards work, used here with its two acknowledgements kept",
+    "credit": "Dr. A. V. Hershey (U.S. National Bureau of Standards); the font data format by James Hurt (Cognition, Inc.); the distribution by Kamal Mostafa"
+  },
   "isocons": {
     "work": "Isometric Icons: isometric SVG icons, six edge variants each, with `catalog.json`",
     "source": "https://www.isocons.app/",
@@ -170,6 +177,20 @@ export const vendorCreditRecords: Readonly<Record<string, VendorCreditRecord>> =
       }
     ],
     "licenseId": "Apache-2.0"
+  },
+  "hershey-fonts": {
+    "work": "The Hershey Simplex stroke font (Roman Simplex, `rowmans.jhf`): ASCII 32 to 126 as pen strokes, and the distribution's notice",
+    "source": "https://github.com/kamalmostafa/hershey-fonts",
+    "pin": "1356bf2f83d380fcef68c887e88675eb9d445d86",
+    "license": "The Hershey Fonts use notice (below): the glyphs are a U.S. National Bureau of Standards work, used here with its two acknowledgements kept",
+    "credit": "Dr. A. V. Hershey (U.S. National Bureau of Standards); the font data format by James Hurt (Cognition, Inc.); the distribution by Kamal Mostafa",
+    "sources": [
+      {
+        "repo": "https://github.com/kamalmostafa/hershey-fonts",
+        "commit": "1356bf2f83d380fcef68c887e88675eb9d445d86"
+      }
+    ],
+    "licenseId": "LicenseRef-HersheyFonts"
   },
   "isocons": {
     "work": "Isometric Icons: isometric SVG icons, six edge variants each, with `catalog.json`",

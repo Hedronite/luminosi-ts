@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { materialPreset } from "@hedronite/lts-materials";
 import type * as Finished from "@hedronite/lts-materials/finished";
 import type { FinishHandle } from "@hedronite/lts-materials/finished";
+import type * as ObjectsThree from "@hedronite/lts-objects/three";
 import { loadDescriptors } from "@hedronite/lts-registry";
 import { hedronite, neutral, presets, type ScenePalette } from "@hedronite/lts-tokens";
 import { BufferGeometry, Color, DataTexture, Euler, InstancedMesh, Light, Matrix4, Quaternion, Vector3, Mesh, MeshPhysicalMaterial, Texture, type Material, type Object3D, type Scene as ThreeScene } from "three";
@@ -25,6 +26,20 @@ vi.mock("@hedronite/lts-materials/finished", async (importOriginal) => {
       const handle = actual.createFinishedMaterial(...args);
       made.handles.push(handle);
       return handle;
+    },
+  };
+});
+
+/** Every look the scene hands an object asset's recolour, with the object: the real recolour still runs. */
+const looks = vi.hoisted((): { calls: { root: unknown; palette: unknown }[] } => ({ calls: [] }));
+
+vi.mock("@hedronite/lts-objects/three", async (importOriginal) => {
+  const actual = await importOriginal<typeof ObjectsThree>();
+  return {
+    ...actual,
+    recolorObject: (...args: Parameters<typeof actual.recolorObject>): void => {
+      looks.calls.push({ root: args[0], palette: args[1] });
+      actual.recolorObject(...args);
     },
   };
 });
@@ -213,6 +228,17 @@ describe("setLook", () => {
       .map((mesh) => mesh.material)
       .find((each) => each instanceof MeshPhysicalMaterial && each.color.getHexString() === new Color(hedronite.scene.accent).getHexString());
     expect(edges).toBeDefined();
+    built.dispose();
+  });
+
+  it("recolours an object asset through recolorObject, which reaches the parts drawn with a surface shader", async () => {
+    const built = createScene(scene([node("o", { asset: { kind: "object", id: "dress-watch" } })]), { palette: neutral.scene });
+    await built.ready;
+    looks.calls.length = 0;
+    built.setLook(hedronite.scene);
+    const object = built.root.getObjectByName("o")?.children[0];
+    expect(object).toBeDefined();
+    expect(looks.calls).toEqual([{ root: object, palette: hedronite.scene }]);
     built.dispose();
   });
 
