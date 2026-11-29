@@ -11,19 +11,19 @@
       "gzipBytes": 126300
     },
     "catalog-embed": {
-      "gzipBytes": 323083
+      "gzipBytes": 324298
     },
     "catalog-3d": {
-      "gzipBytes": 492575
+      "gzipBytes": 496405
     },
     "catalog-panel": {
       "gzipBytes": 3200
     },
     "catalog-playground": {
-      "gzipBytes": 466754
+      "gzipBytes": 467021
     },
     "catalog-export": {
-      "gzipBytes": 13342
+      "gzipBytes": 13616
     },
     "site-island": {
       "gzipBytes": 2900
@@ -32,7 +32,7 @@
       "gzipBytes": 3100
     },
     "scene-element-3d": {
-      "gzipBytes": 356723
+      "gzipBytes": 360559
     }
   },
   "posters": {
