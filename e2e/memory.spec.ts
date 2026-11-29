@@ -28,6 +28,8 @@ const fixtures = join(import.meta.dirname, "..", "packages", "scene", "fixtures"
 const FIXTURE_A = join(fixtures, "primitives-in-materials.json");
 const FIXTURE_B = join(fixtures, "object-effects-ink.json");
 const FIXTURE_GLASS = join(fixtures, "v1.json");
+/** The ObjectSpec v2 showcase on its own: text and a spline tube drawn with shader parts, an extruded plate, a swept bracket and repeats. */
+const FIXTURE_SIGN = join(fixtures, "neon-sign.json");
 
 /** A scene document to open: a file on disk, or a file made in memory. */
 type Source = string | { readonly name: string; readonly mimeType: string; readonly buffer: Buffer };
@@ -158,6 +160,7 @@ interface Round {
 const rounds: readonly Round[] = [
   { title: "the playground holds the same GPU memory after every cycle of open, undo, redo and remove", build: fixture(FIXTURE_B) },
   { title: "the playground holds the same GPU memory after every cycle with transmission glass under screen effects", build: glassUnderEffects },
+  { title: "the playground holds the same GPU memory after every cycle with the neon sign: text, a spline tube and shader parts", build: fixture(FIXTURE_SIGN) },
   {
     title: "the playground holds the same GPU memory after every cycle with shadows, a catcher, bloom and depth of field",
     opening: () => staged(fixture(FIXTURE_A), everything),
@@ -198,24 +201,28 @@ rounds.forEach(({ title, opening: first_, build }) => {
       await page.getByRole("button", { name: "Redo" }).click();
       // eslint-disable-next-line no-await-in-loop -- see above
       await expect(page.getByRole("list", { name: "Scene" }).getByRole("listitem")).toHaveCount(b);
+      // The frame count before each step is the one a reading must pass: a stage that goes idle draws the step's frame and then none,
+      // so a count taken after the step could wait for a frame that never comes (the neon sign's document has nothing that animates).
+      // eslint-disable-next-line no-await-in-loop -- see above
+      const beforeRemoval = await framesOf(stage);
       // eslint-disable-next-line no-await-in-loop -- see above
       await removeAll(page);
-      // The empty scene, after the same frame: what the stage holds with nothing of the document built.
+      // The empty scene, after a frame drawn since the removal: what the stage holds with nothing of the document built.
       // eslint-disable-next-line no-await-in-loop -- see above
-      const empty = await settledMemory(stage, await framesOf(stage));
+      const empty = await settledMemory(stage, beforeRemoval);
       empties.push(empty);
       // Each removal is a step of its own, so one undo brings back one node: undo them all, which rebuilds every node that was removed.
+      // eslint-disable-next-line no-await-in-loop -- see above
+      const beforeUndo = await framesOf(stage);
       for (let back = 1; back <= b; back += 1) {
         // eslint-disable-next-line no-await-in-loop -- one undo at a time, each read from the scene list before the next
         await page.getByRole("button", { name: "Undo" }).click();
         // eslint-disable-next-line no-await-in-loop -- see above
         await expect(page.getByRole("list", { name: "Scene" }).getByRole("listitem")).toHaveCount(back);
       }
-      // After a frame: the stage draws once more, and the counts are read once they hold still.
+      // After a frame drawn since the undos, and with more built than the empty scene held: the counts are read once they hold still.
       // eslint-disable-next-line no-await-in-loop -- see above
-      const frames = await framesOf(stage);
-      // eslint-disable-next-line no-await-in-loop -- see above
-      readings.push(await settledMemory(stage, frames, empty["data-geometries"]));
+      readings.push(await settledMemory(stage, beforeUndo, empty["data-geometries"]));
     }
 
     // The reading after each cycle goes into the report, so a failure and a pass both show what the GPU held.

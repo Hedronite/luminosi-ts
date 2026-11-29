@@ -1,6 +1,8 @@
 import { rendererReadout, whenDrawn } from "@hedronite/lts-adapters/webgpu";
 import { parseObjectSpec } from "@hedronite/lts-objects";
-import { createObjectFromSpec } from "@hedronite/lts-objects/three";
+import { specOps } from "@hedronite/lts-objects/ops";
+import { specShaders } from "@hedronite/lts-objects/shaders";
+import { createObjectFromSpec, usesOps, usesShaders } from "@hedronite/lts-objects/three";
 import { disposeObject } from "@hedronite/lts-primitives/three";
 import { presets } from "@hedronite/lts-tokens";
 import { ACESFilmicToneMapping, Color, CustomBlending, DirectionalLight, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, PMREMGenerator, Scene, Vector3, WebGPURenderer, ZeroFactor, type Object3D } from "three/webgpu";
@@ -83,7 +85,9 @@ async function draw(): Promise<EmbedState> {
   key.position.set(1, 2, 3);
   scene.add(key);
 
-  const object = createObjectFromSpec(spec, { palette: look.scene });
+  // A spec with geometry operations or shader parts builds with them. They are imported with the page, not on demand: a dynamic
+  // import here would make the bundler share its preload helper between this page and the gallery, and grow the gallery's shell.
+  const object = createObjectFromSpec(spec, { palette: look.scene, ...(usesOps(spec) ? { ops: specOps } : {}), ...(usesShaders(spec) ? { shaders: specShaders() } : {}) });
   scene.add(object);
 
   // Orbit the camera, not the object, so the object's own frame stays the spec's.

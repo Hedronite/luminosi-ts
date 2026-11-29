@@ -8,6 +8,7 @@ import { libraryObjects, objectSpecById } from "./library.js";
 import { showcase } from "./showcase.js";
 import type { ObjectSpec } from "./spec.js";
 import { dressWatchSpec } from "./specs/dressWatch.js";
+import { neonSignSpec } from "./specs/neonSign.js";
 import type { Group } from "three";
 import type { loadGltf } from "./gltf.js";
 import type { createCrystalCluster, createLattice } from "./meshes.js";
@@ -69,7 +70,7 @@ const stored = (info: ObjectInfo) =>
     templates: [
       {
         label: "TypeScript",
-        code: `import { objectSpecById } from "@hedronite/lts-objects";\nimport { createObjectFromSpec } from "@hedronite/lts-objects/three";\nimport { disposeObject } from "@hedronite/lts-primitives/three";\n\n// Stored as data in assets/src/objects; the palette picks the colors.\nconst spec = objectSpecById("{{id}}");\nif (spec !== undefined) {\n  const object = createObjectFromSpec(spec);\n  // Later: disposeObject(object);\n}`,
+        code: `import { objectSpecById } from "@hedronite/lts-objects";\nimport { createObjectFromSpec, usesOps, usesShaders } from "@hedronite/lts-objects/three";\nimport { disposeObject } from "@hedronite/lts-primitives/three";\n\n// Stored as data in assets/src/objects; the palette picks the colors.\nconst spec = objectSpecById("{{id}}");\nif (spec !== undefined) {\n  // A spec with geometry operations (extrude, sweep, tube, text) or shader parts builds with them, each loaded only when needed.\n  const ops = usesOps(spec) ? (await import("@hedronite/lts-objects/ops")).specOps : undefined;\n  const shaders = usesShaders(spec) ? (await import("@hedronite/lts-objects/shaders")).specShaders() : undefined;\n  const object = createObjectFromSpec(spec, { ...(ops === undefined ? {} : { ops }), ...(shaders === undefined ? {} : { shaders }) });\n  // Later: disposeObject(object);\n}`,
       },
     ],
     build: async (_params, palette) => {
@@ -161,6 +162,28 @@ export const procedural: readonly AssetDescriptor<ObjectBuilt, ScenePalette>[] =
       },
     ],
     build: (params, palette) => buildSpec(dressWatchSpec(params), palette),
+  }),
+
+  describe({ id: "your-neon-sign", name: "Your neon sign", tags: ["object-spec", "showcase", "text", "shader"], added: "2026-11-29" }, {
+    parameters: z.object({
+      text: z
+        .string()
+        .min(1)
+        .max(12)
+        .regex(/^[ -~]+$/, "printable ASCII")
+        .refine((text) => text.trim() !== "", "not only spaces")
+        .default("OPEN"),
+      glow: z.number().min(0).max(10).default(1.6),
+    }),
+    hints: { text: { label: "Text", group: "Sign" }, glow: { label: "Glow", group: "Sign", step: 0.1 } },
+    templates: [
+      {
+        label: "TypeScript",
+        code: `import { disposeObject } from "@hedronite/lts-primitives/three";\nimport { loadDescriptors } from "@hedronite/lts-registry";\n\n// A version 2 spec: an extruded plate, text and a spline tube drawn with a glow shader, a swept bracket and repeated links\n// and screws. The geometry operations and the shader load on demand.\nconst registry = await loadDescriptors();\nconst sign = await registry.get("your-neon-sign")?.build({ text: {{text}}, glow: {{param.glow}} });\n// Later: disposeObject(sign);`,
+      },
+    ],
+    vars: ({ text }) => ({ text: JSON.stringify(text) }),
+    build: (params, palette) => buildSpec(neonSignSpec(params), palette),
   }),
 
   describe({ id: "crystal-cluster-glb", name: "Crystal cluster (glTF)", tags: ["gltf", "meshopt", "pipeline"], added: "2026-11-15", thumbnail: { shape: "bipyramid", sides: 5, radius: 0.4, height: 2 } }, {

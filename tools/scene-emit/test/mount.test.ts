@@ -81,6 +81,36 @@ describe("the emitted React code, mounted", () => {
     // Three times the largest reading is 16,383 ms, rounded up to the next 5 s.
   }, 20_000);
 
+  it("mounts emitted React code for the ObjectSpec v2 showcase: the neon sign builds with its operations and its shader parts", async () => {
+    const result = migrate(readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "neon-sign.json"), "utf8"));
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, "neon-sign.tsx");
+    writeFileSync(file, toTsx(result.scene));
+    const loaded: unknown = await import(/* @vite-ignore */ file);
+    const Scene: unknown = typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;
+    if (!isComponent(Scene)) throw new Error("the emitted module has no Scene");
+    const renderer = await ReactThreeTestRenderer.create(createElement(Scene));
+    // The library object builds on its own time, through its descriptor: the geometry operations and the shaders load on demand.
+    const sign = await vi.waitFor(
+      () => {
+        const found = named(renderer.scene.instance, "your-neon-sign");
+        const meshes: Mesh[] = [];
+        found.traverse((object) => {
+          if (isMesh(object)) meshes.push(object);
+        });
+        if (meshes.length !== 15) throw new Error(`${String(meshes.length)} meshes so far`);
+        return meshes;
+      },
+      { timeout: 15_000, interval: 50 },
+    );
+    const shaded = sign.flatMap((mesh) => (Array.isArray(mesh.material) ? mesh.material : [mesh.material])).map((material) => material.name).filter((name) => name.startsWith("shader:"));
+    expect(shaded.sort()).toEqual(["shader:border", "shader:word"]);
+    // The document's own text, not the default, reached the build.
+    expect(toTsx(result.scene)).toContain('object="your-neon-sign" params={{ glow: 2, text: "Hi there" }}');
+    await renderer.unmount();
+  }, 30_000);
+
   it("mounts emitted React code for a non-studio room with intensity, rotation, and CC0 HDRI", async () => {
     const result = migrate(readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "framed-solid-shader.json"), "utf8"));
     if (!result.ok) throw new Error(JSON.stringify(result.issues));

@@ -11,10 +11,10 @@
       "gzipBytes": 126300
     },
     "catalog-embed": {
-      "gzipBytes": 324298
+      "gzipBytes": 331069
     },
     "catalog-3d": {
-      "gzipBytes": 496405
+      "gzipBytes": 497817
     },
     "catalog-panel": {
       "gzipBytes": 3200
@@ -32,7 +32,7 @@
       "gzipBytes": 3100
     },
     "scene-element-3d": {
-      "gzipBytes": 360559
+      "gzipBytes": 361826
     }
   },
   "posters": {
@@ -63,6 +63,10 @@
     "your-desk-lamp": {
       "drawCalls": 8,
       "triangles": 4224
+    },
+    "your-neon-sign": {
+      "drawCalls": 15,
+      "triangles": 5504
     }
   },
   "goldens": {

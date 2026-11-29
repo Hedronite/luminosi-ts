@@ -368,5 +368,10 @@
     "path": "assets/posters/your-desk-lamp.webp",
     "size": 112,
     "hash": "c95fcc0a3e71c3c8"
+  },
+  "your-neon-sign": {
+    "path": "assets/posters/your-neon-sign.webp",
+    "size": 112,
+    "hash": "60b5b8410ae20bdf"
   }
 }

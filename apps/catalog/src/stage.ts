@@ -1,5 +1,6 @@
 import { isMaterialId, type MaterialId } from "@hedronite/lts-materials";
-import { applyPalette, createMaterial } from "@hedronite/lts-materials/three";
+import { createMaterial } from "@hedronite/lts-materials/three";
+import { recolorObject } from "@hedronite/lts-objects/three";
 import { createFramedSolid } from "@hedronite/lts-objects/three";
 import { isPrimitiveId, primitive, type PrimitiveId } from "@hedronite/lts-primitives";
 import { createPolyhedronGeometry } from "@hedronite/lts-primitives/three";
@@ -80,9 +81,9 @@ async function surfaceMaterial(surface: StageSurface, palette: ScenePalette, sha
   };
 }
 
-/** Recolors a built stage from a look in place: its materials, and its surface shader if it has one. No geometry or program is rebuilt. */
+/** Recolors a built stage from a look in place: its materials, an object's shader parts, and its surface shader if it has one. No geometry or program is rebuilt. */
 export function repaintStage(object: Object3D, palette: ScenePalette): void {
-  applyPalette(object, palette);
+  recolorObject(object, palette);
   shaderRecolor.get(object)?.(palette);
 }
 
