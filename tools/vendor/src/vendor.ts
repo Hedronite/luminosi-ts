@@ -1,11 +1,13 @@
 // The vendor tool: assets/vendor → the catalog's Open source view.
-//   bun run vendor          regenerate apps/catalog/src/generated/vendor.ts, the preview images it names, and packages/core/src/generated/vendorCredits.ts
+//   bun run vendor          regenerate apps/catalog/src/generated/vendor.ts, the preview images it names, packages/core/src/generated/vendorCredits.ts,
+//                           and the Hershey glyph data in packages/objects/src/generated (hershey.ts, hersheyMaxima.ts)
 //   bun run vendor:check    fail if any is stale
 // Every folder under assets/vendor must be listed in `folders` below, with its CREDIT.md, and the CREDIT.md source line must pin it:
 // an upstream commit, or a release version with the sha256 of the folder as vendored (checked here).
 import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { verifyFolder } from "./fetch.js";
+import { hersheyModules } from "./hershey.js";
 import { firstUrl, humanize, parseCredit, parseDemoReadme, parseFrontMatter, sourcePins, vendorCreditLine, type Credit } from "./parse.js";
 import { digestOf, filesUnder, hashed, matchesGlob, provenanceOf, readPin, type Pin } from "./pin.js";
 import { classify } from "./policy.js";
@@ -61,6 +63,7 @@ const folders: Readonly<Record<string, Folder>> = {
   "jakubkrehel-skills": { name: "Interface skills", kind: "skills" },
   "mengto-skills": { name: "MengTo agent skills", kind: "skills", skillsRoot: "agent-skills" },
   "gemini-demolab": { name: "Google Gemini frontend design", kind: "skills" },
+  "hershey-fonts": { name: "Hershey Simplex", kind: "components" },
 };
 
 const KIND_ORDER: readonly Kind[] = ["icons", "components", "demos", "engines", "skills"];
@@ -419,6 +422,7 @@ function renderAll(
     [provenanceFile, renderProvenance(provenance)],
     [creditsFile, renderCredits(credits)],
     ...all.filter((entry) => pagesOf(entry).length > 0).map((entry): [string, string] => [join(pagesDir, `${entry.id}.ts`), renderPages(entry)]),
+    ...hersheyModules(rawOf("hershey-fonts").dir, root),
   ]);
 }
 
@@ -452,7 +456,7 @@ if (command === "generate" || command === "check") {
     await Promise.all(previews().map(async ([from, to]) => copyFile(from, to)));
     await Promise.all(leftover.map(async (path) => rm(path)));
     await Promise.all([...files].map(async ([path, content]) => writeFile(path, content)));
-    console.log(`vendor: wrote ${relative(root, outFile)}, ${relative(root, creditsFile)} and ${String(files.size - 2)} page modules`);
+    console.log(`vendor: wrote ${relative(root, outFile)}, ${relative(root, creditsFile)}, the Hershey glyph data and ${String([...files.keys()].filter((path) => path.startsWith(pagesDir)).length)} page modules`);
   }
 } else {
   console.error("usage: bun src/vendor.ts generate | check");

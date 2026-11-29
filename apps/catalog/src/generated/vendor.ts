@@ -95,6 +95,21 @@ export const vendored: readonly VendorEntry[] = [
     "items": []
   },
   {
+    "id": "hershey-fonts",
+    "name": "Hershey Simplex",
+    "kind": "components",
+    "what": "The Hershey Simplex stroke font (Roman Simplex, `rowmans.jhf`): ASCII 32 to 126 as pen strokes, and the distribution's notice",
+    "source": "https://github.com/kamalmostafa/hershey-fonts (`1356bf2f83d380fcef68c887e88675eb9d445d86`)",
+    "license": "The Hershey Fonts use notice (below): the glyphs are a U.S. National Bureau of Standards work, used here with its two acknowledgements kept",
+    "credit": "Dr. A. V. Hershey (U.S. National Bureau of Standards); the font data format by James Hurt (Cognition, Inc.); the distribution by Kamal Mostafa",
+    "pulled": "2026-11-28",
+    "sourceUrl": "https://github.com/kamalmostafa/hershey-fonts",
+    "repo": "https://github.com/kamalmostafa/hershey-fonts",
+    "files": 4,
+    "bytes": 30846,
+    "items": []
+  },
+  {
     "id": "threeui",
     "name": "ThreeUI Community",
     "kind": "components",

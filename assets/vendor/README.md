@@ -23,6 +23,7 @@ A ported asset carries `origin` (`{ vendor, path, note }`), so the catalog credi
 | [`threert`](threert/) | ThreeRT: hardware ray-traced three.js, Rust + wgpu engine and TypeScript packages | https://github.com/meshy-dev/ThreeRT (`8cb4e9b1`) | MIT (`LICENSE`); see `CREDIT.md` for the parts under other licenses | Meshy LLC | 2026-11-16, without `site/` (Valve map media) or the six Khronos showroom models |
 | [`ai-design-skills`](ai-design-skills/) | The landing-page-design agent skill | https://github.com/elayadesign/ai-design-skills (`456d9e0d`) | MIT (`LICENSE`) | Elaya | 2026-11-15 |
 | [`jakubkrehel-skills`](jakubkrehel-skills/) | Interface agent skills (better-ui, better-typography, better-colors, interface-review and more) | https://github.com/jakubkrehel/skills (`267330e1`) | MIT (`LICENSE`) | Jakub Krehel (jakub.kr, interfaces.dev) | 2026-08 |
+| [`hershey-fonts`](hershey-fonts/) | The Hershey Simplex stroke font (Roman Simplex, ASCII 32 to 126) and the distribution's notice | https://github.com/kamalmostafa/hershey-fonts (`1356bf2f`) | The Hershey Fonts use notice (`COPYING`, Hershey section; `LicenseRef-HersheyFonts`) | Dr. A. V. Hershey (U.S. National Bureau of Standards); James Hurt (Cognition, Inc.) | 2026-11-28, only `rowmans.jhf`, `hershey.txt` and `COPYING`; the GPL-2.0 C library is not vendored |
 
 ## Fetching
 A folder's raw upstream is not in this repository: it is fetched at the pin into a cache. Run
