@@ -106,7 +106,7 @@ export const vendored: readonly VendorEntry[] = [
     "sourceUrl": "https://github.com/kamalmostafa/hershey-fonts",
     "repo": "https://github.com/kamalmostafa/hershey-fonts",
     "files": 4,
-    "bytes": 30846,
+    "bytes": 30845,
     "items": []
   },
   {

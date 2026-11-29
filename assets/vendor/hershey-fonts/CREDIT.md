@@ -10,7 +10,7 @@ Vendored into LuminosiTS as published. The notice below applies to this folder, 
 
 Kept as published: only `hershey-fonts/rowmans.jhf`, `hershey-fonts/hershey.txt` and `COPYING`.
 
-`COPYING` stays in this folder as the repository's license file: its Hershey section is the notice below, and its GPL-2.0 covers only the C library and tools, which are not vendored, nor are the other glyph sets. Nothing else is kept in the tree: the glyphs are generated into `packages/objects/src/generated/hershey.ts`, which carries the acknowledgements.
+`COPYING` stays in this folder as the repository's license file: its Hershey section is the notice below, and its GPL-2.0 covers only the C library and tools, which are not vendored, nor are the other glyph sets. Nothing else is kept in the tree: the glyphs are generated into `packages/objects/src/generated/glyphs.ts`, which carries the acknowledgements.
 
 The notice, verbatim from `hershey-fonts/hershey.txt`:
 

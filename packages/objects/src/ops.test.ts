@@ -4,8 +4,8 @@ import { neutral } from "@hedronite/lts-tokens";
 import { Box3, Mesh, Vector3, type BufferGeometry, type Material, type Object3D } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { createObjectFromSpec, usesOps } from "./fromSpec.js";
-import { simplexGlyphs } from "./generated/hershey.js";
-import { simplexMaxima } from "./generated/hersheyMaxima.js";
+import { simplexGlyphs } from "./generated/glyphs.js";
+import { simplexMaxima } from "./generated/glyphMaxima.js";
 import { decodeGlyph, specOps } from "./ops.js";
 import { MAX_PART_TRIANGLES, PRIMITIVE_TRIANGLES, capTriangles, parseObjectSpec, shapeTriangles, type ObjectShape, type ObjectSpec } from "./spec.js";
 

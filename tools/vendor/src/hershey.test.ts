@@ -3,8 +3,8 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { simplexGlyphs as generated } from "../../../packages/objects/src/generated/hershey.js";
-import { simplexMaxima } from "../../../packages/objects/src/generated/hersheyMaxima.js";
+import { simplexGlyphs as generated } from "../../../packages/objects/src/generated/glyphs.js";
+import { simplexMaxima } from "../../../packages/objects/src/generated/glyphMaxima.js";
 import { hersheyModules, maximaOf, parseJhf, simplexGlyphs, strokesOf } from "./hershey.js";
 import { resolveVendor } from "./resolve.js";
 

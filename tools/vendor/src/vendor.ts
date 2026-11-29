@@ -1,6 +1,6 @@
 // The vendor tool: assets/vendor → the catalog's Open source view.
 //   bun run vendor          regenerate apps/catalog/src/generated/vendor.ts, the preview images it names, packages/core/src/generated/vendorCredits.ts,
-//                           and the Hershey glyph data in packages/objects/src/generated (hershey.ts, hersheyMaxima.ts)
+//                           and the Hershey glyph data in packages/objects/src/generated (glyphs.ts, glyphMaxima.ts)
 //   bun run vendor:check    fail if any is stale
 // Every folder under assets/vendor must be listed in `folders` below, with its CREDIT.md, and the CREDIT.md source line must pin it:
 // an upstream commit, or a release version with the sha256 of the folder as vendored (checked here).

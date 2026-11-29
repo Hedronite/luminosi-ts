@@ -2,7 +2,7 @@ import { isMaterialId, type MaterialId } from "@hedronite/lts-materials";
 import { isPrimitiveId, type PrimitiveId } from "@hedronite/lts-primitives";
 import { parseHex, type Hex, type ScenePalette } from "@hedronite/lts-tokens";
 import { z } from "zod";
-import { simplexMaxima } from "./generated/hersheyMaxima.js";
+import { simplexMaxima } from "./generated/glyphMaxima.js";
 
 /**
  * An object described as data: parts (shapes with transforms and a parent), the materials they use

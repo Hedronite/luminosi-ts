@@ -130,7 +130,7 @@ export function hersheyModules(rawDir: string, root: string): ReadonlyMap<string
     "",
   ].join("\n");
   return new Map([
-    [join(root, "packages/objects/src/generated/hershey.ts"), data],
-    [join(root, "packages/objects/src/generated/hersheyMaxima.ts"), maxima],
+    [join(root, "packages/objects/src/generated/glyphs.ts"), data],
+    [join(root, "packages/objects/src/generated/glyphMaxima.ts"), maxima],
   ]);
 }

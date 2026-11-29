@@ -2,8 +2,8 @@
 // `createObjectFromSpec` takes them as `{ ops: specOps }`; the descriptors load them when a spec needs them.
 import { BufferGeometry, CatmullRomCurve3, Curve, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, SphereGeometry, TubeGeometry, Vector2, Vector3 } from "three";
 import type { SpecOps } from "./fromSpec.js";
-import { simplexGlyphs } from "./generated/hershey.js";
-import { simplexMaxima } from "./generated/hersheyMaxima.js";
+import { simplexGlyphs } from "./generated/glyphs.js";
+import { simplexMaxima } from "./generated/glyphMaxima.js";
 import { pathSteps, type ObjectPath, type ObjectShape } from "./spec.js";
 
 /**
@@ -44,11 +44,11 @@ function curveOf(path: ObjectPath): Curve<Vector3> {
 
 const flat = (points: readonly (readonly [number, number])[]): Vector2[] => points.map(([x, y]) => new Vector2(x, y));
 
-/** Hershey Simplex units from the top of a capital to the baseline: what `size` is. The baseline is at y = 9, y running down. */
+/** Glyph units from the top of a capital to the baseline: what `size` is. The baseline is at y = 9, y running down. */
 const CAP_HEIGHT = 21;
 const BASELINE = 9;
 
-/** A glyph's left and right bearing and its strokes, as Hershey units, from its pairs (offsets from "R"; " R" lifts the pen). */
+/** A glyph's left and right bearing and its strokes, in glyph units, from its pairs (offsets from "R"; " R" lifts the pen). */
 export function decodeGlyph(body: string): { readonly left: number; readonly right: number; readonly strokes: readonly (readonly (readonly [number, number])[])[] } {
   const strokes: [number, number][][] = [];
   let current: [number, number][] = [];
@@ -83,7 +83,7 @@ function concat(pieces: readonly BufferGeometry[]): BufferGeometry {
   return merged;
 }
 
-/** A line of text in Hershey Simplex strokes: a tube along each stroke, round at its ends and at its sharp turns. */
+/** A line of text in the stroke font: a tube along each stroke, round at its ends and at its sharp turns. */
 function text(shape: Extract<ObjectShape, { readonly type: "text" }>): BufferGeometry {
   const scale = shape.size / CAP_HEIGHT;
   const radius = shape.radius ?? shape.size / 20;
