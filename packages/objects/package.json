@@ -21,6 +21,10 @@
     "./descriptors": {
       "types": "./dist/descriptors.d.ts",
       "import": "./dist/descriptors.js"
+    },
+    "./ops": {
+      "types": "./dist/ops.d.ts",
+      "import": "./dist/ops.js"
     }
   },
   "files": [

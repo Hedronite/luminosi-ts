@@ -11,10 +11,10 @@
       "gzipBytes": 126300
     },
     "catalog-embed": {
-      "gzipBytes": 322000
+      "gzipBytes": 323083
     },
     "catalog-3d": {
-      "gzipBytes": 490285
+      "gzipBytes": 492575
     },
     "catalog-panel": {
       "gzipBytes": 3200
@@ -32,7 +32,7 @@
       "gzipBytes": 3100
     },
     "scene-element-3d": {
-      "gzipBytes": 345439
+      "gzipBytes": 356723
     }
   },
   "posters": {

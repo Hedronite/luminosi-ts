@@ -6,7 +6,9 @@ import { z } from "zod";
 import { crystalCluster, latticePoints } from "./cluster.js";
 import { libraryObjects, objectSpecById } from "./library.js";
 import { showcase } from "./showcase.js";
+import type { ObjectSpec } from "./spec.js";
 import { dressWatchSpec } from "./specs/dressWatch.js";
+import type { Group } from "three";
 import type { loadGltf } from "./gltf.js";
 import type { createCrystalCluster, createLattice } from "./meshes.js";
 
@@ -17,6 +19,13 @@ export type ObjectBuilt = Awaited<ReturnType<typeof createCrystalCluster> | Retu
 const materials = () => import("@hedronite/lts-materials/three");
 
 const withPalette = (palette: ScenePalette | undefined): { readonly palette?: ScenePalette } => (palette === undefined ? {} : { palette });
+
+/** Builds a spec, loading the geometry operations first only when it uses one. */
+async function buildSpec(spec: ObjectSpec, palette: ScenePalette | undefined): Promise<Group> {
+  const { createObjectFromSpec, usesOps } = await import("./fromSpec.js");
+  const ops = usesOps(spec) ? (await import("./ops.js")).specOps : undefined;
+  return createObjectFromSpec(spec, { ...withPalette(palette), ...(ops === undefined ? {} : { ops }) });
+}
 
 /** What is particular to one object: the rest of its descriptor, its metadata, comes from the ObjectInfo given beside it. */
 interface Entry<Shape extends z.ZodRawShape> {
@@ -61,10 +70,9 @@ const stored = (info: ObjectInfo) =>
       },
     ],
     build: async (_params, palette) => {
-      const { createObjectFromSpec } = await import("./fromSpec.js");
       const spec = objectSpecById(info.id);
       if (spec === undefined) throw new RangeError(`${info.id} is listed as an object stored as data but has no spec`);
-      return createObjectFromSpec(spec, withPalette(palette));
+      return buildSpec(spec, palette);
     },
   });
 
@@ -149,10 +157,7 @@ export const procedural: readonly AssetDescriptor<ObjectBuilt, ScenePalette>[] =
         code: `import { dressWatchSpec } from "@hedronite/lts-objects";\nimport { createObjectFromSpec } from "@hedronite/lts-objects/three";\nimport { hedronite } from "@hedronite/lts-tokens";\n\n// The spec is plain JSON: store it, diff it, review it. The palette picks the metal and strap.\nconst spec = dressWatchSpec({ hours: {{param.hours}}, minutes: {{param.minutes}}, seconds: {{param.seconds}} });\nconst watch = createObjectFromSpec(spec, { palette: hedronite.scene });\n// Later: disposeObject(watch) from @hedronite/lts-primitives.`,
       },
     ],
-    build: async (params, palette) => {
-      const { createObjectFromSpec } = await import("./fromSpec.js");
-      return createObjectFromSpec(dressWatchSpec(params), withPalette(palette));
-    },
+    build: (params, palette) => buildSpec(dressWatchSpec(params), palette),
   }),
 
   describe({ id: "crystal-cluster-glb", name: "Crystal cluster (glTF)", tags: ["gltf", "meshopt", "pipeline"], added: "2026-11-15", thumbnail: { shape: "bipyramid", sides: 5, radius: 0.4, height: 2 } }, {
