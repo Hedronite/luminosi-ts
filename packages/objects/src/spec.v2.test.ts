@@ -207,9 +207,13 @@ describe("version 2 bounds", () => {
   const extrude = (fields: Raw): Raw => specOf(2, [{ shape: { type: "extrude", profile: ring(4, 1), depth: 1, ...fields } }]);
   const sweep = (fields: Raw): Raw => specOf(2, [{ shape: { type: "sweep", profile: ring(4, 0.1), path: { kind: "polyline", points: line(3) }, ...fields } }]);
   const tube = (path: Raw, fields: Raw = {}): Raw => specOf(2, [{ shape: { type: "tube", path, radius: 0.1, ...fields } }]);
-  const repeated = (count: number): Raw => specOf(2, [{ shape: { type: "box", size: [1, 1, 1] }, repeat: { kind: "radial", count, axis: "y" } }]);
+  const repeats = {
+    linear: (count: number): Raw => ({ kind: "linear", count, offset: [1, 0, 0] }),
+    radial: (count: number): Raw => ({ kind: "radial", count, axis: "y" }),
+  };
 
-  it("bounds repeat at 2 to 64 copies a part", () => {
+  it.each(["linear", "radial"] as const)("bounds %s repeat at 2 to 64 copies a part", (kind) => {
+    const repeated = (count: number): Raw => specOf(2, [{ shape: { type: "box", size: [1, 1, 1] }, repeat: repeats[kind](count) }]);
     expect(accepts(repeated(64))).toBe(true);
     expect(accepts(repeated(65))).toBe(false);
     expect(accepts(repeated(2))).toBe(true);
