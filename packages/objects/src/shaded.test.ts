@@ -154,6 +154,32 @@ describe("parts drawn with a surface shader", () => {
     disposeObject(root);
   });
 
+  it("makes one shader per shader part and frees every one it made, merged or not", () => {
+    for (const merge of [undefined, "material"] as const) {
+      const shaders = specShaders();
+      const made: Material[] = [];
+      const root = createObjectFromSpec(sign(), {
+        ops: specOps,
+        shaders: {
+          create: (id, params, palette) => {
+            const part = shaders.create(id, params, palette);
+            made.push(part.material);
+            return part;
+          },
+        },
+        ...(merge === undefined ? {} : { merge }),
+      });
+      expect(made).toHaveLength(2);
+      const spies = made.map((material) => {
+        const spy = vi.fn();
+        material.addEventListener("dispose", spy);
+        return spy;
+      });
+      disposeObject(root);
+      for (const spy of spies) expect(spy).toHaveBeenCalledOnce();
+    }
+  });
+
   it("is fully freed by disposeObject, each geometry and material once, the shader materials included, merged or not", () => {
     for (const merge of [undefined, "material"] as const) {
       const root = build(sign(), merge);
