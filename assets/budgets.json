@@ -20,7 +20,7 @@
       "gzipBytes": 3200
     },
     "catalog-playground": {
-      "gzipBytes": 467211
+      "gzipBytes": 467314
     },
     "catalog-export": {
       "gzipBytes": 13616
@@ -29,7 +29,7 @@
       "gzipBytes": 2900
     },
     "catalog-still": {
-      "gzipBytes": 316378
+      "gzipBytes": 316511
     },
     "catalog-probe": {
       "gzipBytes": 283794
