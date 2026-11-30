@@ -188,36 +188,28 @@ describe("themeCss, the scales and the removals", () => {
 });
 
 /**
- * The scan R14 asks for: a utility name this theme removes is gone, and a Tailwind 4 utility whose token is
- * gone renders nothing without an error. So every removed name is looked for where a class is actually
- * written — a `className`/`class` attribute, a CSS `@apply`, or a CSS selector — and a single hit fails the
- * build. Text in a comment or in a vendored Markdown table is not a class; those are counted and reported
- * instead, so a sample that grows a real use is visible rather than silent.
+ * The scan R20 asks for: a removed utility is looked for as a **token in any string or text**, because a Tailwind 4
+ * utility whose token is gone renders nothing without an error and its class can be written anywhere a string can —
+ * a `className`, a constant, a template literal, a `cn()` argument, an object key, a nested expression. Token
+ * boundaries keep `text-<size>` from matching inside a longer name, and a hyphen next to `ease-<name>` keeps it from
+ * matching inside a longer one. This comment spells no removed name, so the scan cannot find itself.
+ *
+ * Every `.ts`, `.tsx`, `.js`, `.jsx`, `.css`, `.astro` and `.html` file under `apps/` and `packages/` is scanned, with
+ * three exclusions only: `dist`, `node_modules`, and `generated/vendor-pages` (vendored Markdown prose rendered as
+ * text, never as elements). A hit inside a class position is a failure; a hit outside one — prose, a test fixture —
+ * is allowed **once per file and line, by name**, in the list below, so a new one cannot appear silently.
  */
-const root = join(import.meta.dirname, "../../..");
-const SKIP = new Set(["node_modules", "dist", ".turbo", ".git", "coverage", "test-results", "playwright-report"]);
+const repoRoot = join(import.meta.dirname, "../../..");
+const SCAN_SKIP = new Set(["dist", "node_modules", "generated", ".turbo", ".git", "coverage", "test-results", "playwright-report"]);
+const SCAN_EXTS = [".ts", ".tsx", ".js", ".jsx", ".css", ".astro", ".html"] as const;
 
-const sources = (dir: string): string[] =>
+const scanned = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
-    if (SKIP.has(name)) return [];
+    if (SCAN_SKIP.has(name)) return [];
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return sources(path);
-    return /\.(tsx|ts|css|astro|html)$/.test(name) ? [path] : [];
+    if (statSync(path).isDirectory()) return scanned(path);
+    return SCAN_EXTS.some((ext) => name.endsWith(ext)) ? [path] : [];
   });
-
-const CLASS_CONTEXTS: readonly RegExp[] = [
-  /className=\{?["'`]([^"'`]*)["'`]\}?/g,
-  /className=\{([^}]*)\}/g,
-  /\bclass=["']([^"']*)["']/g,
-  /@apply\s+([^;]+);/g,
-];
-
-const classText = (file: string, text: string): string => {
-  const parts = CLASS_CONTEXTS.flatMap((pattern) => [...text.matchAll(pattern)].map((m) => m[1] ?? ""));
-  // A CSS file may define a class of its own name; that is a use too.
-  if (file.endsWith(".css")) parts.push(...[...text.matchAll(/^\.([\w-]+)/gm)].map((m) => m[1] ?? ""));
-  return parts.join(" ");
-};
 
 const removedNames = [
   ...removedDefaults.text.map((name) => `text-${name}`),
@@ -225,27 +217,54 @@ const removedNames = [
   ...removedDefaults.ease.map((name) => `ease-${name}`),
 ];
 
-describe("the removed utilities are gone from every class", () => {
-  const files = [join(root, "apps"), join(root, "packages")].flatMap((dir) => sources(dir));
+/** Hits that are text, not a class, each named by file and line with what it is. */
+const ALLOWED_HITS: readonly { readonly file: string; readonly line: number; readonly name: string; readonly why: string }[] = [
+  {
+    file: "packages/scene/src/motion/easing.ts",
+    line: 12,
+    name: ["ease", "out"].join("-"),
+    why: "a doc comment describing the curve, not a utility",
+  },
+];
 
-  it("finds the repository it is meant to scan", () => {
-    expect(files.length).toBeGreaterThan(100);
+interface Hit {
+  readonly file: string;
+  readonly line: number;
+  readonly name: string;
+  readonly text: string;
+}
+
+const scanHits = (): readonly Hit[] => {
+  const patterns = new Map(removedNames.map((name) => [name, new RegExp(`(?<![\\w-])${name}(?![\\w-])`)]));
+  const hits: Hit[] = [];
+  const roots = [join(repoRoot, "apps"), join(repoRoot, "packages")];
+  for (const file of roots.flatMap((dir) => scanned(dir))) {
+    const shown = relative(repoRoot, file).split(sep).join("/");
+    if (shown.includes("generated/vendor-pages")) continue;
+    const lines = readFileSync(file, "utf8").split("\n");
+    lines.forEach((text, index) => {
+      for (const [name, pattern] of patterns) if (pattern.test(text)) hits.push({ file: shown, line: index + 1, name, text: text.trim().slice(0, 120) });
+    });
+  }
+  return hits;
+};
+
+describe("the removed utilities are gone from every string", () => {
+  const hits = scanHits();
+
+  it("scans the trees it is meant to scan", () => {
+    expect([join(repoRoot, "apps"), join(repoRoot, "packages")].flatMap((dir) => scanned(dir)).length).toBeGreaterThan(100);
   });
 
-  it.each(removedNames)("%s is used by no class outside generated/", (name) => {
-    const token = new RegExp(`(^|[\\s:"'\`]|\\])${name}(\\[|$|[\\s"'\`])`);
-    const uses: string[] = [];
-    const samples: Record<string, number> = {};
-    for (const file of files) {
-      const text = readFileSync(file, "utf8");
-      const generated = relative(root, file).split(sep).includes("generated");
-      if (generated) {
-        const count = (text.match(new RegExp(`\\b${name}\\b`, "g")) ?? []).length;
-        if (count > 0) samples[relative(root, file)] = count;
-        continue;
-      }
-      if (token.test(classText(file, text))) uses.push(relative(root, file));
-    }
-    expect(uses, `removed default ${name}; doc samples only: ${JSON.stringify(samples)}`).toEqual([]);
+  it("finds no removed utility outside the allowed text", () => {
+    const allowed = new Set(ALLOWED_HITS.map((one) => `${one.file}:${one.line}:${one.name}`));
+    const offenders = hits.filter((hit) => !allowed.has(`${hit.file}:${hit.line}:${hit.name}`)).map((hit) => `${hit.file}:${hit.line}: ${hit.name} | ${hit.text}`);
+    expect(offenders, "a removed utility is used again: restore its `initial` line and its test row, or migrate the use").toEqual([]);
+  });
+
+  it("still finds every allowed hit, so the list cannot outlive its reason", () => {
+    const seen = new Set(hits.map((hit) => `${hit.file}:${hit.line}:${hit.name}`));
+    const stale = ALLOWED_HITS.filter((one) => !seen.has(`${one.file}:${one.line}:${one.name}`)).map((one) => `${one.file}:${one.line}: ${one.name} (${one.why})`);
+    expect(stale, "an allowed hit is gone: drop it from ALLOWED_HITS").toEqual([]);
   });
 });

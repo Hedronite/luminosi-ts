@@ -42,6 +42,13 @@ def base-tokens [e: record] { tokens $e | where {|t| not ($t | str contains ":")
 const INTERACTIVE = [button a input select textarea summary]
 const STATIC_TAGS = [div span li section article p td tr img]
 # A Tailwind palette color on any color utility, with any variants: bg-blue-500, hover:text-white, ring-zinc-300/40.
+# The G1 scales, as the values a rule accepts: a step of the spacing grid, the eight type steps, the four elevation
+# levels, plus the two allowances a rule must not flag (a reset, and no arbitrary value is allowed yet).
+const SPACE_STEPS = ["1" "2" "3" "4" "5" "6" "8" "10" "12"]
+const SPACE_ALLOWANCE: list<string> = []
+const TYPE_STEPS = ["xs" "sm" "base" "lg" "xl" "2xl" "3xl" "4xl"]
+const ELEVATION_STEPS = ["raised" "overlay" "popover" "sheet" "none"]
+const EASING_STEPS = ["standard" "enter" "exit" "emphasized"]
 const PRIMITIVE_COLOR = '^([a-z-]+:)*(bg|text|border|ring|outline|fill|stroke|from|to|via|divide|decoration|shadow|caret)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black|white)(-[0-9]{2,3})?(/[0-9]+)?$'
 
 def element-rules [] {
@@ -119,10 +126,6 @@ def element-rules [] {
           let n = ($px | first | get n | into float)
           (if ($px | first | get u) == "rem" { $n * 16 } else { $n }) < 12
         } } } }
-    { id: "type.off-scale", area: type, severity: low, trigger: false,
-      what: "an arbitrary font size or pixel line height off the scale"
-      fix: "a step of the type scale; unitless leading"
-      test: {|e| tokens $e | any {|t| $t =~ '(^|:)(text-\[[0-9.]+(px|rem)\]|leading-\[[0-9.]+px\])$' } } }
     { id: "type.truncated-unreachable", area: type, severity: medium, trigger: false,
       what: "text cut off with no way to read the rest"
       fix: "a title with the full text, a tooltip, or an expand path"
@@ -143,20 +146,41 @@ def element-rules [] {
       what: "will-change held permanently"
       fix: "set it only while animating, or drop it"
       test: {|e| tokens $e | any {|t| $t =~ '(^|:)will-change-' } } }
-    # The scales the token package states: space on a 4 px grid, four levels of lift, four curves. An arbitrary value
-    # is not wrong by itself; it is the case a review should hear about, because nothing can group or count it.
+    # The scales the token package states. A rule here flags any value that is not a step of its own scale: a half
+    # step, a multiplier the grid does not have, a value above the top step, or an arbitrary value outside a named
+    # allowance. Those are the cases a review should hear about even when Tailwind renders them happily.
     { id: "space.off-scale", area: layout, severity: low, trigger: false,
-      what: "an arbitrary padding, margin or gap in px or rem, off the 4 px grid"
-      fix: "a step of the spacing scale: p-4 (16px), gap-2 (8px), mt-6 (24px)"
-      test: {|e| tokens $e | any {|t| $t =~ '(^|:)-?(p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|gap-x|gap-y|space-x|space-y)-\[[0-9.]+(px|rem)\]$' } } }
+      what: "a padding, margin, gap, space or inset that is not a step of the spacing scale"
+      fix: "a step of the spacing scale: p-4 (16px), gap-2 (8px), mt-6 (24px); 12 is the top step"
+      test: {|e| tokens $e | any {|t|
+        let parsed = ($t | parse --regex '^(?:[a-z-]+:)*-?(?:px|py|pt|pb|pl|pr|ps|pe|p|mx|my|mt|mb|ml|mr|ms|me|m|gap-x|gap-y|gap|space-x|space-y|inset-x|inset-y|inset|top|right|bottom|left|start|end)-(?P<v>.+)$')
+        if ($parsed | is-empty) { false } else {
+          let v = ($parsed | first | get v)
+          if ($v in ["auto" "full" "px"]) { false } else {
+            if ($v =~ '^\[.+\]$') { not ($v in $SPACE_ALLOWANCE) } else { not ($v in $SPACE_STEPS) }
+          }
+        } } } }
     { id: "elevation.off-scale", area: ui, severity: low, trigger: false,
-      what: "an arbitrary shadow instead of a level of the elevation scale"
-      fix: "a level: shadow-raised, shadow-overlay, shadow-popover, shadow-sheet"
-      test: {|e| tokens $e | any {|t| $t =~ '(^|:)-?(shadow|drop-shadow)-\[.+\]$' } } }
+      what: "a shadow that is not a level of the elevation scale"
+      fix: "a level: shadow-raised, shadow-overlay, shadow-popover, shadow-sheet (shadow-none is the reset)"
+      test: {|e| tokens $e | any {|t|
+        let parsed = ($t | parse --regex '^(?:[a-z-]+:)*(?:-)?(?:shadow|drop-shadow)-(?P<v>.+)$')
+        if ($parsed | is-empty) { false } else { not (($parsed | first | get v) in $ELEVATION_STEPS) } } } }
     { id: "easing.off-scale", area: motion, severity: low, trigger: false,
-      what: "an arbitrary easing curve, or one of the defaults the token package removes"
-      fix: "a curve of the easing scale: ease-standard, ease-enter, ease-exit, ease-emphasized"
-      test: {|e| tokens $e | any {|t| ($t =~ '(^|:)ease-\[.+\]$') or ($t =~ '(^|:)ease-(in|out|in-out|linear)$') } } }
+      what: "an easing that is not a curve of the easing scale"
+      fix: "a curve: ease-standard, ease-enter, ease-exit, ease-emphasized"
+      test: {|e| tokens $e | any {|t|
+        let parsed = ($t | parse --regex '^(?:[a-z-]+:)*ease-(?P<v>.+)$')
+        if ($parsed | is-empty) { false } else {
+          let v = ($parsed | first | get v)
+          if ($v =~ '^\[.+\]$') { true } else { not ($v in $EASING_STEPS) }
+        } } } }
+    { id: "type.off-scale", area: type, severity: low, trigger: false,
+      what: "a text size that is not a step of the type scale, or a pixel line height"
+      fix: "a step of the type scale: text-xs (12px) to text-4xl (36px); unitless leading"
+      test: {|e| tokens $e | any {|t|
+        let named = ($t | parse --regex '^(?:[a-z-]+:)*text-(?P<v>xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)$')
+        if ($named | is-empty) { $t =~ '(^|:)(text-\[[0-9.]+(px|rem)\]|leading-\[[0-9.]+px\])$' } else { not (($named | first | get v) in $TYPE_STEPS) } } } }
     { id: "copy.vague-action", area: copy, severity: medium, trigger: false,
       what: "an action label that does not say what happens"
       fix: "name the result: \"Delete look\", \"Copy snippet\""

@@ -300,8 +300,8 @@ describe.runIf(hasNu)("skills through Nushell", () => {
       const fired = fixture(
         "ScaleFires.tsx",
         `export const Fires = ({ label }: { label: string }) => (
-  <section className="p-[13px] gap-[0.7rem]">
-    <div className="shadow-[0_2px_3px_rgba(0,0,0,0.2)] drop-shadow-[0_1px_2px_#000]">{label}</div>
+  <section className="p-[13px] gap-[0.7rem] p-1.5 p-7 gap-16 mt-0.5 m-9 inset-y-0.5 shadow-[0_2px_3px_rgba(0,0,0,0.2)] drop-shadow-[0_1px_2px_#000] shadow-sm shadow-2xl text-5xl text-7xl">
+    <div className="space-y-2.5">{label}</div>
     <button className="ease-[cubic-bezier(0.1,0.9,0.2,1)] transition-colors">Copy snippet</button>
     <a className="ease-out transition-colors" href="/a">Away</a>
   </section>
@@ -310,8 +310,9 @@ describe.runIf(hasNu)("skills through Nushell", () => {
       const clean = fixture(
         "ScaleClean.tsx",
         `export const Clean = ({ label }: { label: string }) => (
-  <section className="p-4 gap-2">
-    <div className="shadow-raised">{label}</div>
+  <section className="p-4 gap-2 py-6 mt-12 inset-y-3 m-auto">
+    <div className="space-y-3 shadow-raised shadow-overlay shadow-none">{label}</div>
+    <p className="text-xs text-lg text-4xl">A line at a step.</p>
     <button className="ease-standard transition-colors">Copy snippet</button>
   </section>
 );`,
@@ -319,10 +320,10 @@ describe.runIf(hasNu)("skills through Nushell", () => {
       const scans = (path: string): readonly string[] => rulesOf(runSkill("lumin-ui", ["scan", path]).envelope.data);
       const firedIds = scans(fired);
       const cleanIds = scans(clean);
-      it.each(SCALES)("%s fires on an arbitrary value", (id) => {
+      it.each(SCALES)("%s fires on a value that is not a step of its scale", (id) => {
         expect(firedIds).toContain(id);
       });
-      it.each(SCALES)("%s stays quiet on a step, a level or a named curve", (id) => {
+      it.each(SCALES)("%s stays quiet on a step, a level and a named curve", (id) => {
         expect(cleanIds).not.toContain(id);
       });
       it("lists each rule in its own area", () => {
@@ -378,7 +379,7 @@ export const Broken = () => (
       );
       const { code, envelope } = runSkill("lumin-ui", ["scan", broken]);
       expect(code).toBe(0);
-      expect(rulesOf(envelope.data).sort()).toEqual(
+      expect([...new Set(rulesOf(envelope.data))].sort()).toEqual(
         ["a11y.focus-hidden", "a11y.img-alt", "a11y.pointer-only", "a11y.unnamed-control", "color.primitive", "copy.vague-action", "motion.no-reduce", "type.off-scale", "type.tiny-text", "type.truncated-unreachable", "ui.transition-all"].sort(),
       );
       const clean = fixture(
