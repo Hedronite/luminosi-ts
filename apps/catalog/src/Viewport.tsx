@@ -146,12 +146,19 @@ export function Viewport({ meta, palette, params }: { readonly meta: AssetMeta; 
   const postfx = stage !== undefined && hasStagePostfx(stage);
   // The pass's own settle: bump `built` per pipeline, and `drawn` when that build has drawn a pass. The counters publish
   // it as data-stage-effects, so a stage without a scene handle still reports when its effects are ready.
+  // No reset effect: a child's effects run before its parent's, so a reset here could clear a build the pass has already
+  // reported. The pass bumps `built` on every pipeline and `drawn` when that build has drawn, which is the whole state.
   const effectsPass = useRef({ built: 0, drawn: -1 });
-  useEffect(() => {
-    effectsPass.current = { built: 0, drawn: -1 };
-  }, [postfx]);
   const noteTargets = useCallback((ids: readonly string[]) => {
     noteEffectTargets(group.current, ids);
+  }, []);
+  // Stable, so the pass's pipeline effect (keyed on the runner and this callback) does not fire on a re-render.
+  const notePipeline = useCallback((ids: readonly string[]) => {
+    noteTargets(ids);
+    effectsPass.current = { built: effectsPass.current.built + 1, drawn: effectsPass.current.drawn };
+  }, [noteTargets]);
+  const noteFirstPass = useCallback(() => {
+    effectsPass.current = { ...effectsPass.current, drawn: effectsPass.current.built };
   }, []);
   // May shrink: the box around it is a grid that clips, and the canvas's own width would otherwise hold it wider than a narrow screen.
   return (
@@ -166,13 +173,8 @@ export function Viewport({ meta, palette, params }: { readonly meta: AssetMeta; 
           {postfx ? <ScreenEffectsPass
             stage={stage}
             palette={palette}
-            onPipeline={(targets) => {
-              noteTargets(targets);
-              effectsPass.current = { built: effectsPass.current.built + 1, drawn: effectsPass.current.drawn };
-            }}
-            onFirstPass={() => {
-              effectsPass.current = { ...effectsPass.current, drawn: effectsPass.current.built };
-            }}
+            onPipeline={notePipeline}
+            onFirstPass={noteFirstPass}
           /> : null}
           <GpuCounts target={group} screenEffects={postfx} effectsPass={effectsPass} />
         </WebGPUCanvas>
