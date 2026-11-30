@@ -149,6 +149,11 @@ const backendOf = (gl: object): "webgpu" | "webgl" => {
  * runs screen effects says so with `screenEffects`, and also gets `data-effect-builds`: how many distinct render-target textures its
  * effect pipeline has ever held (see `effectBuildsOf`), never lowered.
  */
+/** The stage's own view state, as the attribute a test can wait on. */
+function publishShown(element: HTMLDivElement, shown: boolean): void {
+  element.dataset["stageShown"] = shown ? "true" : "false";
+}
+
 export function GpuCounts({
   target,
   clockRef,
@@ -208,6 +213,13 @@ export function GpuCounts({
     noteBuilds(scene, seen);
     if (watch?.current !== undefined) noteBuilds(watch.current, seen);
   });
+  // The stage's own view state, written on the commit that changes it: a timer that reports it starves under load,
+  // and a guard that waits on the timer would then be waiting on the load. The tick below keeps it fresh as well.
+  useEffect(() => {
+    const element = target.current;
+    if (element === null || shown === undefined) return;
+    publishShown(element, shown);
+  }, [shown, target]);
   useEffect(() => {
     const timer = setInterval(() => {
       const element = target.current;
@@ -234,7 +246,7 @@ export function GpuCounts({
       const fromPass = effectsPass?.current;
       const settled = fromScene ?? (fromPass !== undefined && fromPass.built > 0 && fromPass.drawn === fromPass.built);
       element.dataset["stageEffects"] = !screenEffects ? "none" : settled ? "settled" : "pending";
-      if (shown !== undefined) element.dataset["stageShown"] = shown ? "true" : "false";
+      if (shown !== undefined) publishShown(element, shown);
       element.dataset["azimuth"] = MathUtils.radToDeg(Math.atan2(x, z)).toFixed(1);
       element.dataset["polar"] = MathUtils.radToDeg(Math.acos(MathUtils.clamp(y / distance, -1, 1))).toFixed(1);
       element.dataset["distance"] = distance.toFixed(2);
