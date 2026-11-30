@@ -40,6 +40,8 @@ export interface SceneProps {
    * has begun, aborted ones included, for a counter that must see work `onRoot` cannot.
    */
   readonly onBuildStarts?: (read: (() => number) | undefined) => void;
+  /** Handed the scene's effect-stack settle reader: false until the pipeline is built and has drawn a pass. */
+  readonly onEffectsSettled?: (read: (() => boolean) | undefined) => void;
 }
 
 /** Where the pointer is for the document's tracks: -1 to 1 on each axis, and whether it is over the stage. The lens keeps a 0-to-1 copy of its own. */
@@ -57,7 +59,7 @@ const isWebGPURenderer = (gl: unknown): gl is WebGPURenderer => typeof gl === "o
  * makes the document's camera the canvas's. On another renderer it adds the nodes and lights to the canvas's scene and
  * leaves the environment, the effects and any surface shader (which need WebGPU) out. Frees everything it built on unmount.
  */
-export function Scene({ doc, palette, reducedMotion, paused = false, onRoot, onEffectTargets, onBuildStarts }: SceneProps) {
+export function Scene({ doc, palette, reducedMotion, paused = false, onRoot, onEffectTargets, onBuildStarts, onEffectsSettled }: SceneProps) {
   const gl: unknown = useThree((state) => state.gl);
   const renderer = isWebGPURenderer(gl) ? gl : undefined;
   const invalidate = useThree((state) => state.invalidate);
@@ -74,9 +76,9 @@ export function Scene({ doc, palette, reducedMotion, paused = false, onRoot, onE
   // of them reaches a scene a rebuild just freed.
   const [handle, setHandle] = useState<SceneHandle | undefined>(undefined);
   const live = useRef<SceneHandle | undefined>(undefined);
-  const latest = useRef({ doc, palette, onRoot, onEffectTargets, onBuildStarts });
+  const latest = useRef({ doc, palette, onRoot, onEffectTargets, onBuildStarts, onEffectsSettled });
   useEffect(() => {
-    latest.current = { doc, palette, onRoot, onEffectTargets, onBuildStarts };
+    latest.current = { doc, palette, onRoot, onEffectTargets, onBuildStarts, onEffectsSettled };
   });
   /** Tells what the scene's pipelines have held, unless the scene was freed or built again meanwhile. */
   const reportTargets = (from: SceneHandle): void => {
@@ -91,6 +93,7 @@ export function Scene({ doc, palette, reducedMotion, paused = false, onRoot, onE
     live.current = made;
     latest.current.onRoot?.(made.root);
     latest.current.onBuildStarts?.(made.buildStarts);
+    latest.current.onEffectsSettled?.(made.effectsSettled);
     setHandle(made);
     made.ready.then(
       () => {
@@ -106,6 +109,7 @@ export function Scene({ doc, palette, reducedMotion, paused = false, onRoot, onE
       live.current = undefined;
       latest.current.onRoot?.(undefined);
       latest.current.onBuildStarts?.(undefined);
+      latest.current.onEffectsSettled?.(undefined);
       made.dispose();
     };
   }, [renderer, clock, still, invalidate]);

@@ -252,6 +252,11 @@ export interface SceneHandle {
    */
   readonly buildStarts: () => number;
   /**
+   * The screen-effect stack: `true` once every pipeline the document asks for is built and has drawn a pass since it was
+   * built (or the document asks for none). A first pass that lands late reads `false` until it has drawn.
+   */
+  readonly effectsSettled: () => boolean;
+  /**
    * One step of the document's motion, given the seconds since the last step and what the drivers read. It writes the transforms and the
    * camera; a parameter track is G6's. Returns whether anything moved — false when the document has no tracks, and false under reduced
    * motion — so a stage drawing on demand knows whether it needs a frame.
@@ -540,6 +545,8 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
   /** The render-target textures every pipeline this scene built held, by `uuid`: kept when a pipeline is freed (see `effectTargets`). */
   const effectTargets = new Set<string>();
   let buildStarts = 0;
+  /** A pass has been drawn since the effect pipeline was last built, and the pipeline it drew. */
+  let effectsDrawn = false;
 
   const stackOf = (d: SceneDocument): readonly ScreenEffectConfig[] => stackEntries.parse(d.effects);
   const monochrome = (d: SceneDocument, palette: ScenePalette) => (d.ink === "look" ? undefined : palette[d.ink]);
@@ -693,6 +700,7 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
         ...(doc.stage === undefined ? {} : { stage: doc.stage }),
       });
       stage.structure = structure;
+      effectsDrawn = false;
       for (const id of stage.effects.targetIds) effectTargets.add(id);
       stage.effects.setPointer(stage.pointer);
     }
@@ -903,6 +911,9 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
     camera,
     ready,
     buildStarts: () => buildStarts,
+    effectsSettled: () =>
+      (stackOf(doc).length === 0 && !stagePostfxActive(doc.stage)) ||
+      (stage?.effects !== undefined && effectsDrawn),
     async set(nodeId, params) {
       const slot = slots.get(nodeId);
       if (slot === undefined) throw new RangeError(`no node "${nodeId}"`);
@@ -974,6 +985,7 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
             else {
               stage.effects.setSize();
               stage.effects.render(delta);
+              effectsDrawn = true;
             }
           },
           setPointer: (pointer: ScenePointer) => {

@@ -49,6 +49,7 @@ export default function PlaygroundStage({
 }: PlaygroundStageProps) {
   // The scene's build-start reader, kept across scenes: the stage hands a new one whenever the scene is made.
   const buildStarts = useRef<(() => number) | undefined>(undefined);
+  const effectsSettled = useRef<(() => boolean) | undefined>(undefined);
   return (
     <WebGPUCanvas frameloop={stageFrameloop(onscreen, !animated || motion.still)} dpr={[1, 2]} camera={{ position: [0, 2.2, 5.5], fov: 40 }}>
       <WakeOnShow shown={onscreen} />
@@ -70,9 +71,12 @@ export default function PlaygroundStage({
           onBuildStarts={(read) => {
             buildStarts.current = read;
           }}
+          onEffectsSettled={(read) => {
+            effectsSettled.current = read;
+          }}
         />
       </EffectClockProvider>
-      <GpuCounts target={host} clockRef={clockRef} shaderClock={shaderClock} watch={builtRef} screenEffects holdRef={motion.holdRef} buildStarts={buildStarts} />
+      <GpuCounts target={host} clockRef={clockRef} shaderClock={shaderClock} watch={builtRef} screenEffects holdRef={motion.holdRef} buildStarts={buildStarts} effectsSettled={effectsSettled} />
     </WebGPUCanvas>
   );
 }

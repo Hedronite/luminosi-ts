@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { builds, expect, expectRenderer, settledBuilds, test } from "./fixtures.js";
+import { builds, counted, expect, expectRenderer, settledBuilds, test } from "./fixtures.js";
 
 // The stage controls (room, quality, shadows, bloom, depth of field, tone mapping, exposure) write to a stage that is already built:
 // nothing is built again. Each switch below must also show that it did something (the scene graph, the render targets or the picture),
@@ -268,25 +268,37 @@ async function everything(page: Page): Promise<void> {
  * returns its frame count. The stage publishes that itself, so the wait follows a real quiet state rather than a gap
  * between two readings; a stage that keeps drawing never claims it, so the poll fails on its timeout instead of passing.
  */
+/**
+ * The frame count of a stage that has settled, held for one strict window.
+ *
+ * The named signal first: `data-stage-effects` is `settled` once the effect pipeline the document asks for is built and has
+ * drawn a pass since (`none` when it asks for none), and `data-stage-idle` is the ms since the stage last drew. Then one
+ * window with no retry: a frame or a build start inside it is red.
+ */
 async function held(host: Locator, quiet = 1500): Promise<number> {
-  // A settled stage, not merely an idle claim: the frame count must hold across a whole quiet window, and the poll retries
-  // a stage that draws one late frame, so a single wake after the settle is waited out instead of read as drawing on.
-  let settled = -1;
-  await expect
-    .poll(
-      async () => {
-        if ((await number(host, "data-stage-idle")) < quiet) return -1;
-        const before = await number(host, "data-frames");
-        await host.page().waitForTimeout(quiet);
-        const after = await number(host, "data-frames");
-        if (after !== before) return -1;
-        settled = after;
-        return after;
-      },
-      { message: "the stage holds still for a whole quiet window", timeout: 45_000, intervals: [100] },
-    )
-    .toBeGreaterThanOrEqual(0);
-  return settled;
+  const hold = async (ready: () => Promise<boolean>, message: string): Promise<void> => {
+    for (let waited = 0; waited < 30_000; waited += 100) {
+      // eslint-disable-next-line no-await-in-loop -- one poll at a time, in order
+      if (await ready()) return;
+      // eslint-disable-next-line no-await-in-loop -- the wait between polls
+      await host.page().waitForTimeout(100);
+    }
+    throw new Error(message);
+  };
+  await hold(
+    async () => ((await host.getAttribute("data-stage-effects")) ?? "none") !== "pending",
+    "the stage never reported its effect pipeline settled",
+  );
+  await hold(
+    async () => (await number(host, "data-stage-idle")) >= quiet,
+    "the stage never reported a settled idle",
+  );
+  const frames = await number(host, "data-frames");
+  const starts = await counted(host, "data-build-starts");
+  await host.page().waitForTimeout(quiet);
+  expect(await number(host, "data-frames"), "no frame in the held window").toBe(frames);
+  expect(await counted(host, "data-build-starts"), "no build starts in the held window").toBe(starts);
+  return frames;
 }
 
 test("an animated playground with every stage feature draws nothing out of view, and resumes when it returns", async ({ page }) => {

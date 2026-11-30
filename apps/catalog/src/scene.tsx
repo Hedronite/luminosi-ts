@@ -157,6 +157,7 @@ export function GpuCounts({
   screenEffects = false,
   holdRef,
   buildStarts,
+  effectsSettled,
 }: {
   readonly target: RefObject<HTMLDivElement | null>;
   readonly clockRef?: RefObject<number>;
@@ -169,6 +170,8 @@ export function GpuCounts({
   readonly holdRef?: RefObject<(() => void) | null>;
   /** The scene's own build-start reader (`SceneHandle.buildStarts`): node builds begun, aborted ones included. */
   readonly buildStarts?: RefObject<(() => number) | undefined>;
+  /** The scene's effect-stack settle reader (`SceneHandle.effectsSettled`). */
+  readonly effectsSettled?: RefObject<(() => boolean) | undefined>;
 }) {
   const gl = useThree((state) => state.gl);
   const camera = useThree((state) => state.camera);
@@ -220,6 +223,9 @@ export function GpuCounts({
       element.dataset["programs"] = String(programsOf(gl));
       element.dataset["builds"] = String(seen.size);
       if (buildStarts?.current !== undefined) element.dataset["buildStarts"] = String(buildStarts.current());
+      // The scene's own effect settle: false while a pipeline is building or has not drawn its first pass.
+      const settled = effectsSettled?.current?.();
+      element.dataset["effects"] = settled === undefined ? "none" : settled ? "settled" : "pending";
       element.dataset["azimuth"] = MathUtils.radToDeg(Math.atan2(x, z)).toFixed(1);
       element.dataset["polar"] = MathUtils.radToDeg(Math.acos(MathUtils.clamp(y / distance, -1, 1))).toFixed(1);
       element.dataset["distance"] = distance.toFixed(2);
@@ -229,7 +235,7 @@ export function GpuCounts({
     return () => {
       clearInterval(timer);
     };
-  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, buildStarts]);
+  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, buildStarts, effectsSettled]);
   return null;
 }
 
