@@ -2,7 +2,7 @@ import type { ScreenEffectConfig, StagePostfxConfig } from "@hedronite/lts-postf
 import { applyPalette, ScreenEffects, stackStructure, stackValues } from "@hedronite/lts-postfx/three";
 import { neutral, type Hex, type ScenePalette } from "@hedronite/lts-tokens";
 import { Canvas, useFrame, useThree, type CanvasProps } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useReducedMotion } from "./motion.js";
 import { WebGPURenderer } from "three/webgpu";
 import { rendererReadout } from "@hedronite/lts-scene/renderer";
@@ -53,6 +53,8 @@ export interface ScreenEffectsPassProps {
    * is given counts builds. Read-only: it changes nothing.
    */
   readonly onPipeline?: (targets: readonly string[]) => void;
+  /** Called once after the pipeline has drawn its first pass: the settle a stage reports to a quiet-window test. */
+  readonly onFirstPass?: (targets: readonly string[]) => void;
 }
 
 /**
@@ -60,7 +62,7 @@ export interface ScreenEffectsPassProps {
  * the effects are TSL passes on the WebGPU renderer. It takes over rendering from React Three Fiber, follows the pointer for the lens (a tap opens it for a moment on touch), and frees
  * its passes when the stack's structure changes or it unmounts. Parameters and the look's inks move in place.
  */
-export function ScreenEffectsPass({ effects = [], stage, palette = neutral.scene, monochrome, reducedMotion, onPipeline }: ScreenEffectsPassProps) {
+export function ScreenEffectsPass({ effects = [], stage, palette = neutral.scene, monochrome, reducedMotion, onPipeline, onFirstPass }: ScreenEffectsPassProps) {
   const preferred = useReducedMotion();
   const still = reducedMotion ?? preferred;
   const gl: unknown = useThree((state) => state.gl);
@@ -127,9 +129,15 @@ export function ScreenEffectsPass({ effects = [], stage, palette = neutral.scene
   }, [gl, runner, invalidate]);
 
   // A positive priority takes over rendering from React Three Fiber.
+  const drawn = useRef<ScreenEffects | undefined>(undefined);
   useFrame((_, delta) => {
     // A long gap (a hidden tab, a paused stage) is one short step, not a jump through the intro and the sweep.
     runner.render(Math.min(delta, 0.1));
+    // The first pass of *this* pipeline: a rebuild clears it, because the new stack has not drawn yet.
+    if (drawn.current !== runner && onFirstPass !== undefined) {
+      drawn.current = runner;
+      onFirstPass(runner.targetIds);
+    }
   }, 1);
   return null;
 }

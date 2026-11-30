@@ -271,28 +271,22 @@ async function everything(page: Page): Promise<void> {
 /**
  * The frame count of a stage that has settled, held for one strict window.
  *
- * The named signal first: `data-stage-effects` is `settled` once the effect pipeline the document asks for is built and has
- * drawn a pass since (`none` when it asks for none), and `data-stage-idle` is the ms since the stage last drew. Then one
- * window with no retry: a frame or a build start inside it is red.
+ * The named signal first: `data-stage-effects` is `settled` once the screen-effect pipeline the document asks for is built
+ * and has drawn a pass since (`none` when it asks for none). The attribute must exist and carry one of those two words —
+ * a missing or renamed attribute fails here, never falls through to `none` — then `data-stage-idle` must reach `quiet`,
+ * and one window with no retry: a frame or a build start inside it is red.
  */
 async function held(host: Locator, quiet = 1500): Promise<number> {
-  const hold = async (ready: () => Promise<boolean>, message: string): Promise<void> => {
-    for (let waited = 0; waited < 30_000; waited += 100) {
-      // eslint-disable-next-line no-await-in-loop -- one poll at a time, in order
-      if (await ready()) return;
-      // eslint-disable-next-line no-await-in-loop -- the wait between polls
-      await host.page().waitForTimeout(100);
-    }
-    throw new Error(message);
-  };
-  await hold(
-    async () => ((await host.getAttribute("data-stage-effects")) ?? "none") !== "pending",
-    "the stage never reported its effect pipeline settled",
-  );
-  await hold(
-    async () => (await number(host, "data-stage-idle")) >= quiet,
-    "the stage never reported a settled idle",
-  );
+  await expect(host, "the stage publishes data-stage-effects").toHaveAttribute("data-stage-effects", /^(settled|none|pending)$/);
+  await expect
+    .poll(async () => (await host.getAttribute("data-stage-effects")) ?? "pending", {
+      message: "the stage reports its effect pipeline settled",
+      timeout: 30_000,
+    })
+    .not.toBe("pending");
+  await expect
+    .poll(async () => number(host, "data-stage-idle"), { message: "the stage reports a settled idle", timeout: 30_000 })
+    .toBeGreaterThanOrEqual(quiet);
   const frames = await number(host, "data-frames");
   const starts = await counted(host, "data-build-starts");
   await host.page().waitForTimeout(quiet);

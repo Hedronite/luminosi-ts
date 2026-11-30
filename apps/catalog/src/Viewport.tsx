@@ -144,6 +144,12 @@ export function Viewport({ meta, palette, params }: { readonly meta: AssetMeta; 
   const staged = useMemo(() => (stage === undefined || arrived === undefined ? stage : { ...stage }), [stage, arrived]);
   // The stage runs screen effects only with bloom or depth of field on; only then does it count their pipelines.
   const postfx = stage !== undefined && hasStagePostfx(stage);
+  // The pass's own settle: bump `built` per pipeline, and `drawn` when that build has drawn a pass. The counters publish
+  // it as data-stage-effects, so a stage without a scene handle still reports when its effects are ready.
+  const effectsPass = useRef({ built: 0, drawn: -1 });
+  useEffect(() => {
+    effectsPass.current = { built: 0, drawn: -1 };
+  }, [postfx]);
   const noteTargets = useCallback((ids: readonly string[]) => {
     noteEffectTargets(group.current, ids);
   }, []);
@@ -157,8 +163,18 @@ export function Viewport({ meta, palette, params }: { readonly meta: AssetMeta; 
           <Controls keys={group} />
           <Subject key={meta.id} meta={meta} palette={palette} params={params} finish={meta.kind === "material" ? finish : undefined} onObject={setArrived} />
           <WebGPUStage stage={staged} palette={palette} />
-          {postfx ? <ScreenEffectsPass stage={stage} palette={palette} onPipeline={noteTargets} /> : null}
-          <GpuCounts target={group} screenEffects={postfx} />
+          {postfx ? <ScreenEffectsPass
+            stage={stage}
+            palette={palette}
+            onPipeline={(targets) => {
+              noteTargets(targets);
+              effectsPass.current = { built: effectsPass.current.built + 1, drawn: effectsPass.current.drawn };
+            }}
+            onFirstPass={() => {
+              effectsPass.current = { ...effectsPass.current, drawn: effectsPass.current.built };
+            }}
+          /> : null}
+          <GpuCounts target={group} screenEffects={postfx} effectsPass={effectsPass} />
         </WebGPUCanvas>
       </StageFrame>
       <div className="border-t border-line bg-surface p-4">
