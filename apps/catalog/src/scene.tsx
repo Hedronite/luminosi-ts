@@ -158,6 +158,7 @@ export function GpuCounts({
   holdRef,
   buildStarts,
   effectsSettled,
+  effectsPass,
 }: {
   readonly target: RefObject<HTMLDivElement | null>;
   readonly clockRef?: RefObject<number>;
@@ -172,6 +173,8 @@ export function GpuCounts({
   readonly buildStarts?: RefObject<(() => number) | undefined>;
   /** The scene's effect-stack settle reader (`SceneHandle.effectsSettled`). */
   readonly effectsSettled?: RefObject<(() => boolean) | undefined>;
+  /** For a stage that owns its pass and has no scene handle: pipelines built, and the build that has drawn one. */
+  readonly effectsPass?: RefObject<{ built: number; drawn: number } | undefined>;
 }) {
   const gl = useThree((state) => state.gl);
   const camera = useThree((state) => state.camera);
@@ -224,8 +227,10 @@ export function GpuCounts({
       element.dataset["builds"] = String(seen.size);
       if (buildStarts?.current !== undefined) element.dataset["buildStarts"] = String(buildStarts.current());
       // The scene's own effect settle: false while a pipeline is building or has not drawn its first pass.
-      const settled = effectsSettled?.current?.();
-      element.dataset["effects"] = settled === undefined ? "none" : settled ? "settled" : "pending";
+      const fromScene = effectsSettled?.current?.();
+      const fromPass = effectsPass?.current;
+      const settled = fromScene ?? (fromPass !== undefined && fromPass.built > 0 && fromPass.drawn === fromPass.built);
+      element.dataset["stageEffects"] = !screenEffects ? "none" : settled ? "settled" : "pending";
       element.dataset["azimuth"] = MathUtils.radToDeg(Math.atan2(x, z)).toFixed(1);
       element.dataset["polar"] = MathUtils.radToDeg(Math.acos(MathUtils.clamp(y / distance, -1, 1))).toFixed(1);
       element.dataset["distance"] = distance.toFixed(2);
@@ -235,7 +240,7 @@ export function GpuCounts({
     return () => {
       clearInterval(timer);
     };
-  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, buildStarts, effectsSettled]);
+  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, buildStarts, effectsSettled, effectsPass]);
   return null;
 }
 
