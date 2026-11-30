@@ -155,6 +155,7 @@ export function GpuCounts({
   shaderClock,
   watch,
   screenEffects = false,
+  shown,
   holdRef,
   buildStarts,
   effectsSettled,
@@ -167,6 +168,8 @@ export function GpuCounts({
   readonly watch?: RefObject<Object3D | undefined>;
   /** The stage runs a screen-effect pipeline: report its builds too. */
   readonly screenEffects?: boolean;
+  /** The stage's own view state: publish `data-stage-shown` so a test can wait on the loop's input, not the browser's word. */
+  readonly shown?: boolean;
   /** When set, chains the pause hold so StageHold runs synchronously on the pause click (pause only, not reduced motion). */
   readonly holdRef?: RefObject<(() => void) | null>;
   /** The scene's own build-start reader (`SceneHandle.buildStarts`): node builds begun, aborted ones included. */
@@ -231,6 +234,7 @@ export function GpuCounts({
       const fromPass = effectsPass?.current;
       const settled = fromScene ?? (fromPass !== undefined && fromPass.built > 0 && fromPass.drawn === fromPass.built);
       element.dataset["stageEffects"] = !screenEffects ? "none" : settled ? "settled" : "pending";
+      if (shown !== undefined) element.dataset["stageShown"] = shown ? "true" : "false";
       element.dataset["azimuth"] = MathUtils.radToDeg(Math.atan2(x, z)).toFixed(1);
       element.dataset["polar"] = MathUtils.radToDeg(Math.acos(MathUtils.clamp(y / distance, -1, 1))).toFixed(1);
       element.dataset["distance"] = distance.toFixed(2);
@@ -240,7 +244,7 @@ export function GpuCounts({
     return () => {
       clearInterval(timer);
     };
-  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, buildStarts, effectsSettled, effectsPass]);
+  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, shown, buildStarts, effectsSettled, effectsPass]);
   return null;
 }
 

@@ -76,7 +76,7 @@ export default function PlaygroundStage({
           }}
         />
       </EffectClockProvider>
-      <GpuCounts target={host} clockRef={clockRef} shaderClock={shaderClock} watch={builtRef} screenEffects holdRef={motion.holdRef} buildStarts={buildStarts} effectsSettled={effectsSettled} />
+      <GpuCounts target={host} clockRef={clockRef} shaderClock={shaderClock} watch={builtRef} shown={onscreen} screenEffects holdRef={motion.holdRef} buildStarts={buildStarts} effectsSettled={effectsSettled} />
     </WebGPUCanvas>
   );
 }
