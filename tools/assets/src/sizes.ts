@@ -84,6 +84,8 @@ const bundles: Readonly<Record<string, Bundle>> = {
   "catalog-still": { dist: "apps/catalog/dist", pages: ["still.html"], past: "index.html" },
   "catalog-probe": { dist: "apps/catalog/dist", pages: ["finish-probe.html"] },
   "catalog-docs": { dist: "apps/catalog/dist", pages: ["index.html"], rest: true },
+  // The site's lazy set: what its one page reaches on demand (the three it draws with, the schemas it loads for the lab).
+  "site-lazy": { dist: "apps/site/dist", pages: ["index.html"], rest: true },
   // The scene element: what a page loads for it (the class, its observers and the poster), and the chunk set it imports when it is about to be seen (three, the builder, zod).
   "scene-element": { dist: "apps/catalog/dist", pages: ["element.html"] },
   "scene-element-3d": { dist: "apps/catalog/dist", pages: ["element.html"], carries: ["isObject3D", "isWebGPURenderer"], shell: "element.html" },

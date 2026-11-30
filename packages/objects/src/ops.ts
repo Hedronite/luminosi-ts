@@ -94,7 +94,7 @@ function text(shape: Extract<ObjectShape, { readonly type: "text" }>): BufferGeo
   });
   const width = glyphs.reduce((total, glyph) => total + glyph.right - glyph.left, 0) + spacing * (glyphs.length - 1);
   // A `maxWidth` scales the whole line down until its stroke centres fit it, never up: a short word keeps its size.
-  const drawn = Math.min(shape.size, ((shape.maxWidth ?? shape.size) * CAP_HEIGHT) / width);
+  const drawn = shape.maxWidth === undefined ? shape.size : Math.min(shape.size, (shape.maxWidth * CAP_HEIGHT) / width);
   const scale = drawn / CAP_HEIGHT;
   const radius = shape.radius ?? drawn / 20;
   const radial = shape.radialSegments;

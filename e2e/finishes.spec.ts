@@ -61,8 +61,13 @@ test("a finish strength change on the playground stays flat on data-builds", asy
   await expect(host).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: STAGE_WAIT });
   const afterStrength = await settledBuilds(host);
   expect(afterStrength, "strength moves in place").toBe(afterPick);
-  // Ten steps, five of them while the pick was still building: not one of them started a build.
-  expect(await counted(host, "data-build-starts"), "no strength step starts a build").toBe(startsBefore + 1);
+  // Ten steps, five of them while the pick was still building: not one of them started a build. Read twice, a beat
+  // apart, so a build that was still on its way to the counter is seen rather than missed between two reads.
+  const startsNow = await counted(host, "data-build-starts");
+  await page.waitForTimeout(400);
+  const startsLater = await counted(host, "data-build-starts");
+  expect(startsLater, "the start count has stopped moving").toBe(startsNow);
+  expect(startsNow, "no strength step starts a build").toBe(startsBefore + 1);
 });
 
 test("R8 on the finish probe page uses one bundled renderer", async ({ page }) => {

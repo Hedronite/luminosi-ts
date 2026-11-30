@@ -167,6 +167,8 @@ export function GpuCounts({
   readonly screenEffects?: boolean;
   /** When set, chains the pause hold so StageHold runs synchronously on the pause click (pause only, not reduced motion). */
   readonly holdRef?: RefObject<(() => void) | null>;
+  /** The scene's own build-start reader (`SceneHandle.buildStarts`): node builds begun, aborted ones included. */
+  readonly buildStarts?: RefObject<(() => number) | undefined>;
 }) {
   const gl = useThree((state) => state.gl);
   const camera = useThree((state) => state.camera);
