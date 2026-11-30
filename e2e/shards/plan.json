@@ -82,7 +82,7 @@
         "e2e/memory.spec.ts:246",
         "e2e/objects.spec.ts:122",
         "e2e/objects.spec.ts:88",
-        "e2e/stage-quality.spec.ts:385"
+        "e2e/stage-quality.spec.ts:388"
       ]
     },
     {
@@ -157,7 +157,7 @@
         "e2e/finishes.spec.ts:73",
         "e2e/finishes.spec.ts:91",
         "e2e/stage-quality.spec.ts:298",
-        "e2e/stage-quality.spec.ts:353"
+        "e2e/stage-quality.spec.ts:356"
       ]
     },
     {
@@ -202,7 +202,7 @@
         "e2e/memory.spec.ts:308",
         "e2e/objects.spec.ts:133",
         "e2e/objects.spec.ts:96",
-        "e2e/stage-quality.spec.ts:406"
+        "e2e/stage-quality.spec.ts:409"
       ]
     },
     {
@@ -244,7 +244,7 @@
         "e2e/motion.spec.ts:83",
         "e2e/objects.spec.ts:111",
         "e2e/objects.spec.ts:148",
-        "e2e/stage-quality.spec.ts:327"
+        "e2e/stage-quality.spec.ts:330"
       ]
     }
   ]

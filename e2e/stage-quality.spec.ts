@@ -310,6 +310,9 @@ test("an animated playground with every stage feature draws nothing out of view,
     window.scrollTo(0, document.body.scrollHeight);
   });
   await expect(host).not.toBeInViewport();
+  // The stage's own view state, not the browser's: its frame loop follows `shown`, so the still window is measured only
+  // once the stage has taken itself off screen (an observer callback can lag the scroll by a frame or two).
+  await expect(host, "the stage knows it is away").toHaveAttribute("data-stage-shown", "false");
   const away = await held(host);
   await page.waitForTimeout(1500);
   expect(await number(host, "data-frames"), "no frames out of view").toBe(away);
