@@ -1253,6 +1253,35 @@ describe("environment swaps that overtake one another", () => {
   });
 });
 
+describe("the build-start counter", () => {
+  it("counts a node build when it starts, and an in-place write as no build", async () => {
+    const plain = scene([node("ball", { surface: { material: "glass" } })]);
+    const frosted = (strength: number): SceneDocument =>
+      scene([node("ball", { surface: { material: "glass", finish: { id: "frost", params: { strength } } } })]);
+    const built = createScene(plain, { palette: neutral.scene });
+    await built.ready;
+    const settled = built.buildStarts();
+    expect(settled).toBeGreaterThanOrEqual(1);
+    await built.update(frosted(0.5));
+    expect(built.buildStarts(), "choosing a finish starts one build").toBe(settled + 1);
+    await built.update(frosted(0.9));
+    expect(built.buildStarts(), "a strength write builds nothing").toBe(settled + 1);
+    built.dispose();
+  });
+  it("counts a build that a later one aborts, which the uuid counter cannot", async () => {
+    const finished = (id: "frost" | "grain"): SceneDocument =>
+      scene([node("ball", { surface: { material: "glass", finish: { id, params: { strength: 0.5 } } } })]);
+    const built = createScene(finished("frost"), { palette: neutral.scene });
+    await built.ready;
+    const settled = built.buildStarts();
+    const first = built.update(finished("grain"));
+    const second = built.update(finished("frost"));
+    await Promise.all([first, second]);
+    expect(built.buildStarts(), "both runs start, though only the last is kept").toBe(settled + 2);
+    built.dispose();
+  });
+});
+
 describe("a finish's parameters move in place", () => {
   const frost = (strength: number): NonNullable<SceneNode["surface"]> => ({ material: "glass", finish: { id: "frost", params: { scale: 8, strength } } });
   const plain: NonNullable<SceneNode["surface"]> = { material: "glass" };

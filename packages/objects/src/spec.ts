@@ -201,6 +201,8 @@ const shapeSchema = z.discriminatedUnion("type", [
           if (text.trim() === "") ctx.addIssue({ code: "custom", message: "text of only spaces draws nothing" });
         }),
       size: length.default(0.2),
+      /** The widest the line may draw, stroke centres only: a longer line is scaled down to fit it. */
+      maxWidth: length.optional(),
       radius: length.optional(),
       radialSegments: segments(3, 12, 6),
       spacing: z.number().min(-0.5).max(2).default(0),

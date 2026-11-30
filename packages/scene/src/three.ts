@@ -247,6 +247,11 @@ export interface SceneHandle {
    */
   readonly effectTargets?: () => readonly string[];
   /**
+   * How many node builds this scene has started, ever: a rebuild counts when it begins, not when it lands, so an aborted
+   * build still counts. `data-builds` counts what a stage attached; this counts the work asked for.
+   */
+  readonly buildStarts: () => number;
+  /**
    * One step of the document's motion, given the seconds since the last step and what the drivers read. It writes the transforms and the
    * camera; a parameter track is G6's. Returns whether anything moved — false when the document has no tracks, and false under reduced
    * motion — so a stage drawing on demand knows whether it needs a frame.
@@ -534,6 +539,7 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
   let postfx: typeof Postfx | undefined;
   /** The render-target textures every pipeline this scene built held, by `uuid`: kept when a pipeline is freed (see `effectTargets`). */
   const effectTargets = new Set<string>();
+  let buildStarts = 0;
 
   const stackOf = (d: SceneDocument): readonly ScreenEffectConfig[] => stackEntries.parse(d.effects);
   const monochrome = (d: SceneDocument, palette: ScenePalette) => (d.ink === "look" ? undefined : palette[d.ink]);
@@ -715,6 +721,7 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
    * written while it was under way are set on the new handle as it lands: the build key held, so only they can differ.
    */
   async function rebuild(slot: Slot): Promise<void> {
+    buildStarts += 1;
     slot.controller?.abort();
     const controller = new AbortController();
     slot.controller = controller;
@@ -895,6 +902,7 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
     root,
     camera,
     ready,
+    buildStarts: () => buildStarts,
     async set(nodeId, params) {
       const slot = slots.get(nodeId);
       if (slot === undefined) throw new RangeError(`no node "${nodeId}"`);

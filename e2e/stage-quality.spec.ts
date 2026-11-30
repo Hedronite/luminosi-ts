@@ -263,20 +263,16 @@ async function everything(page: Page): Promise<void> {
 }
 
 /** The frame count, once it has held still for `quiet` ms. A stage that never stops drawing fails here, and says so. */
-async function held(host: Locator, quiet = 900): Promise<number> {
-  let last = -1;
+/**
+ * Waits until the page reports the stage idle for `quiet` ms (`data-stage-idle`, ms since the last frame drawn) and
+ * returns its frame count. The stage publishes that itself, so the wait follows a real quiet state rather than a gap
+ * between two readings; a stage that keeps drawing never claims it, so the poll fails on its timeout instead of passing.
+ */
+async function held(host: Locator, quiet = 1500): Promise<number> {
   await expect
-    .poll(
-      async () => {
-        const before = await number(host, "data-frames");
-        await host.page().waitForTimeout(quiet);
-        last = await number(host, "data-frames");
-        return last - before;
-      },
-      { message: "the stage stops drawing", timeout: 20_000 },
-    )
-    .toBe(0);
-  return last;
+    .poll(async () => number(host, "data-stage-idle"), { message: "the stage reports an idle it can hold", timeout: 20_000 })
+    .toBeGreaterThanOrEqual(quiet);
+  return number(host, "data-frames");
 }
 
 test("an animated playground with every stage feature draws nothing out of view, and resumes when it returns", async ({ page }) => {

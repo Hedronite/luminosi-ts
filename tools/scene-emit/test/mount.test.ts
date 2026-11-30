@@ -1,5 +1,11 @@
 /// <reference types="node" />
 import ReactThreeTestRenderer from "@react-three/test-renderer";
+import { NEON_SIGN_DRAW, neonSignSpec } from "@hedronite/lts-objects";
+import { specOps } from "@hedronite/lts-objects/ops";
+import { specShaders } from "@hedronite/lts-objects/shaders";
+import { createObjectFromSpec } from "@hedronite/lts-objects/three";
+import { disposeObject } from "@hedronite/lts-primitives/three";
+import { neutral } from "@hedronite/lts-tokens";
 import { migrate } from "@hedronite/lts-scene";
 import { toTsx } from "@hedronite/lts-scene/emit";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -99,15 +105,29 @@ describe("the emitted React code, mounted", () => {
         found.traverse((object) => {
           if (isMesh(object)) meshes.push(object);
         });
-        if (meshes.length !== 15) throw new Error(`${String(meshes.length)} meshes so far`);
+        if (meshes.length !== NEON_SIGN_DRAW.draws) throw new Error(`${String(meshes.length)} meshes so far`);
         return meshes;
       },
       { timeout: 15_000, interval: 50 },
     );
     const shaded = sign.flatMap((mesh) => (Array.isArray(mesh.material) ? mesh.material : [mesh.material])).map((material) => material.name).filter((name) => name.startsWith("shader:"));
     expect(shaded.sort()).toEqual(["shader:border", "shader:word"]);
+    // A mesh can be empty and still be a mesh: the triangle total is what says the operations drew something.
+    const trianglesOf = (meshes: readonly Mesh[]): number =>
+      meshes.reduce((total, { geometry }) => total + (geometry.index?.count ?? geometry.getAttribute("position").count) / 3, 0);
+    const mounted = trianglesOf(sign);
+    // The same spec, built directly: the emitted object must draw exactly what its descriptor draws.
+    const direct = createObjectFromSpec(neonSignSpec({ text: "Hi there", glow: 2 }), { palette: neutral.scene, ops: specOps, shaders: specShaders() });
+    const directMeshes: Mesh[] = [];
+    direct.traverse((object) => {
+      if (isMesh(object)) directMeshes.push(object);
+    });
+    expect(mounted).toBe(trianglesOf(directMeshes));
+    // And the default sign's figure is a floor: eight characters draw more than four, never nothing.
+    expect(mounted).toBeGreaterThanOrEqual(NEON_SIGN_DRAW.triangles);
     // The document's own text, not the default, reached the build.
     expect(toTsx(result.scene)).toContain('object="your-neon-sign" params={{ glow: 2, text: "Hi there" }}');
+    disposeObject(direct);
     await renderer.unmount();
   }, 30_000);
 

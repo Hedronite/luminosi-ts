@@ -139,7 +139,8 @@ const backendOf = (gl: object): "webgpu" | "webgl" => {
 };
 
 /**
- * Writes the scene's rendered frame count, the backend that drew it, live GPU resource counts (`data-gpu-geometries`, `data-gpu-textures`, and the same
+ * Writes the scene's rendered frame count and its idle time (`data-stage-idle`, ms since the last frame, so a test can
+ * wait for a stage that is really settled), the backend that drew it, live GPU resource counts (`data-gpu-geometries`, `data-gpu-textures`, and the same
  * three the renderer's memory report gives, `data-geometries`, `data-textures` and `data-targets`) and
  * camera (azimuth and polar in degrees, distance from the origin), the number of shader programs, the builds (how many distinct meshes,
  * geometries and materials the stage has ever attached, by `uuid`, never counting one twice and never going down: a remount raises it,
@@ -155,6 +156,7 @@ export function GpuCounts({
   watch,
   screenEffects = false,
   holdRef,
+  buildStarts,
 }: {
   readonly target: RefObject<HTMLDivElement | null>;
   readonly clockRef?: RefObject<number>;
@@ -171,6 +173,9 @@ export function GpuCounts({
   const scene = useThree((state) => state.scene);
   // useFrame runs once per scene render, so environment baking does not count.
   const frames = useRef(0);
+  // When the last frame was drawn: the page's own idle signal (ms since it), for a test that must wait for a stage to be
+  // actually settled. A stage that keeps drawing never reports an idle it does not have.
+  const lastFrameAt = useRef(performance.now());
   useEffect(() => {
     if (holdRef === undefined) return;
     const previous = holdRef.current;
@@ -183,6 +188,7 @@ export function GpuCounts({
   }, [holdRef]);
   useFrame(() => {
     frames.current += 1;
+    lastFrameAt.current = performance.now();
     // A frame follows every commit that attaches something, so an object that lives for one commit is still seen.
     const host = target.current;
     if (host === null) return;
@@ -200,6 +206,7 @@ export function GpuCounts({
       const { x, y, z } = camera.position;
       const distance = Math.hypot(x, y, z);
       element.dataset["frames"] = String(frames.current);
+      element.dataset["stageIdle"] = String((performance.now() - lastFrameAt.current) | 0);
       element.dataset["backend"] = backendOf(gl);
       const memory = memoryOf(gl);
       element.dataset["gpuGeometries"] = element.dataset["geometries"] = String(memory.geometries);
@@ -209,6 +216,7 @@ export function GpuCounts({
       if (screenEffects) element.dataset["effectBuilds"] = String(effectBuildsOf(element).size);
       element.dataset["programs"] = String(programsOf(gl));
       element.dataset["builds"] = String(seen.size);
+      if (buildStarts?.current !== undefined) element.dataset["buildStarts"] = String(buildStarts.current());
       element.dataset["azimuth"] = MathUtils.radToDeg(Math.atan2(x, z)).toFixed(1);
       element.dataset["polar"] = MathUtils.radToDeg(Math.acos(MathUtils.clamp(y / distance, -1, 1))).toFixed(1);
       element.dataset["distance"] = distance.toFixed(2);
@@ -218,7 +226,7 @@ export function GpuCounts({
     return () => {
       clearInterval(timer);
     };
-  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects]);
+  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, buildStarts]);
   return null;
 }
 
