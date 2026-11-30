@@ -83,8 +83,8 @@ describe("neonSignSpec, the ObjectSpec v2 showcase", () => {
     for (const text of ["O", "OPEN", "Hi there", "WELCOME", "W".repeat(12)]) {
       const measured = wordBox(text);
       // Stroke centres fit the declared width; the bbox adds the stroke radius, still inside the plate.
-      expect(measured.halfWidth, text).toBeLessThanOrEqual(NEON_SIGN_TEXT_WIDTH / 2 + 0.016 + 1e-6);
-      expect(measured.height, text).toBeLessThanOrEqual(open.height + 1e-6);
+      expect(measured.halfWidth).toBeLessThanOrEqual(NEON_SIGN_TEXT_WIDTH / 2 + 0.016 + 1e-6);
+      expect(measured.height).toBeLessThanOrEqual(open.height + 1e-6);
     }
     // Scaling changes no triangle: it is the same strokes, drawn smaller.
     const wide = neonSignSpec({ text: "W".repeat(12) });
