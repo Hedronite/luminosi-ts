@@ -294,6 +294,44 @@ describe.runIf(hasNu)("skills through Nushell", () => {
       });
     });
 
+    describe("scales", () => {
+      // The three scales the token package states, each with the pattern and the same content said with a step.
+      const SCALES = ["space.off-scale", "elevation.off-scale", "easing.off-scale"] as const;
+      const fired = fixture(
+        "ScaleFires.tsx",
+        `export const Fires = ({ label }: { label: string }) => (
+  <section className="p-[13px] gap-[0.7rem]">
+    <div className="shadow-[0_2px_3px_rgba(0,0,0,0.2)] drop-shadow-[0_1px_2px_#000]">{label}</div>
+    <button className="ease-[cubic-bezier(0.1,0.9,0.2,1)] transition-colors">Copy snippet</button>
+    <a className="ease-out transition-colors" href="/a">Away</a>
+  </section>
+);`,
+      );
+      const clean = fixture(
+        "ScaleClean.tsx",
+        `export const Clean = ({ label }: { label: string }) => (
+  <section className="p-4 gap-2">
+    <div className="shadow-raised">{label}</div>
+    <button className="ease-standard transition-colors">Copy snippet</button>
+  </section>
+);`,
+      );
+      const scans = (path: string): readonly string[] => rulesOf(runSkill("lumin-ui", ["scan", path]).envelope.data);
+      const firedIds = scans(fired);
+      const cleanIds = scans(clean);
+      it.each(SCALES)("%s fires on an arbitrary value", (id) => {
+        expect(firedIds).toContain(id);
+      });
+      it.each(SCALES)("%s stays quiet on a step, a level or a named curve", (id) => {
+        expect(cleanIds).not.toContain(id);
+      });
+      it("lists each rule in its own area", () => {
+        expect(ruleIds(runSkill("lumin-ui", ["rules", "--area", "layout"]).envelope.data)).toContain("space.off-scale");
+        expect(ruleIds(runSkill("lumin-ui", ["rules", "--area", "ui"]).envelope.data)).toContain("elevation.off-scale");
+        expect(ruleIds(runSkill("lumin-ui", ["rules", "--area", "motion"]).envelope.data)).toContain("easing.off-scale");
+      });
+    });
+
     it("carries eight fixed prompts, each with the facts its answer needs and a never list", () => {
       const dir = join(canon, "lumin-ui");
       const body = [readFileSync(join(dir, "SKILL.md"), "utf8"), readFileSync(join(dir, "judgment.md"), "utf8")].join("\n").toLowerCase();
@@ -304,7 +342,7 @@ describe.runIf(hasNu)("skills through Nushell", () => {
         typeof parsed === "object" && parsed !== null && "never" in parsed && Array.isArray(parsed.never)
           ? parsed.never.filter((word: unknown): word is string => typeof word === "string")
           : [];
-      expect(cases).toHaveLength(8);
+      expect(cases).toHaveLength(11);
       expect(never.length).toBeGreaterThanOrEqual(4);
       for (const one of cases) {
         expect(one.must.length).toBeGreaterThanOrEqual(3);

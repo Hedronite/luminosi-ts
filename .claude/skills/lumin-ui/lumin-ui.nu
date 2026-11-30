@@ -143,6 +143,20 @@ def element-rules [] {
       what: "will-change held permanently"
       fix: "set it only while animating, or drop it"
       test: {|e| tokens $e | any {|t| $t =~ '(^|:)will-change-' } } }
+    # The scales the token package states: space on a 4 px grid, four levels of lift, four curves. An arbitrary value
+    # is not wrong by itself; it is the case a review should hear about, because nothing can group or count it.
+    { id: "space.off-scale", area: layout, severity: low, trigger: false,
+      what: "an arbitrary padding, margin or gap in px or rem, off the 4 px grid"
+      fix: "a step of the spacing scale: p-4 (16px), gap-2 (8px), mt-6 (24px)"
+      test: {|e| tokens $e | any {|t| $t =~ '(^|:)-?(p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|gap-x|gap-y|space-x|space-y)-\[[0-9.]+(px|rem)\]$' } } }
+    { id: "elevation.off-scale", area: ui, severity: low, trigger: false,
+      what: "an arbitrary shadow instead of a level of the elevation scale"
+      fix: "a level: shadow-raised, shadow-overlay, shadow-popover, shadow-sheet"
+      test: {|e| tokens $e | any {|t| $t =~ '(^|:)-?(shadow|drop-shadow)-\[.+\]$' } } }
+    { id: "easing.off-scale", area: motion, severity: low, trigger: false,
+      what: "an arbitrary easing curve, or one of the defaults the token package removes"
+      fix: "a curve of the easing scale: ease-standard, ease-enter, ease-exit, ease-emphasized"
+      test: {|e| tokens $e | any {|t| ($t =~ '(^|:)ease-\[.+\]$') or ($t =~ '(^|:)ease-(in|out|in-out|linear)$') } } }
     { id: "copy.vague-action", area: copy, severity: medium, trigger: false,
       what: "an action label that does not say what happens"
       fix: "name the result: \"Delete look\", \"Copy snippet\""
@@ -205,7 +219,7 @@ def text-rules [] {
     # Anchored to each shadow layer after splitting at top-level commas: a zero blur is a focus ring, `inset` (leading or trailing) is a
     # border drawn inside, and a 1px layer after an elevation shadow is a hairline. Evaluated multiline/tab-aware in `glow-shadow-findings`.
     { id: "slop.glow-shadow", area: slop, severity: low, trigger: false, pattern: r#'(?:-(?:webkit|moz)-)?box-shadow\s*:(?:[^;}"']*,\s*)?\s*(?i)0(?:px)?\s+0(?:px)?\s+(?:[4-9]|[1-9]\d+)(?:\.\d+)?px'#, unless: '', skip: ''
-      what: "a glow shadow with no offset and 4px or more of blur: light from nowhere, standing in for elevation", fix: "the elevation tokens (shadow-sm, shadow-lg); a glow is an effect, not elevation" }
+      what: "a glow shadow with no offset and 4px or more of blur: light from nowhere, standing in for elevation", fix: "a level of the elevation scale (shadow-raised, shadow-overlay, shadow-sheet); a glow is an effect, not elevation" }
   ]
 }
 
