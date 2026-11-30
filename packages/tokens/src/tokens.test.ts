@@ -200,16 +200,20 @@ describe("themeCss, the scales and the removals", () => {
  * is allowed **once per file and line, by name**, in the list below, so a new one cannot appear silently.
  */
 const repoRoot = join(import.meta.dirname, "../../..");
-const SCAN_SKIP = new Set(["dist", "node_modules", "generated", ".turbo", ".git", "coverage", "test-results", "playwright-report"]);
-const SCAN_EXTS = [".ts", ".tsx", ".js", ".jsx", ".css", ".astro", ".html"] as const;
+const SCAN_SKIP = new Set(["dist", "node_modules", ".turbo", ".git", "coverage", "test-results", "playwright-report"]);
+/** The one prose tree this scan does not read: the vendored Markdown the open-source pages render as text. */
+const SCAN_SKIP_PATH = join("generated", "vendor-pages");
+const SCAN_EXTS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".css", ".astro", ".html", ".md", ".mdx"] as const;
 
-const scanned = (dir: string): string[] =>
-  readdirSync(dir).flatMap((name) => {
+const scanned = (dir: string): string[] => {
+  if (dir.endsWith(SCAN_SKIP_PATH)) return [];
+  return readdirSync(dir).flatMap((name) => {
     if (SCAN_SKIP.has(name)) return [];
     const path = join(dir, name);
     if (statSync(path).isDirectory()) return scanned(path);
     return SCAN_EXTS.some((ext) => name.endsWith(ext)) ? [path] : [];
   });
+};
 
 const removedNames = [
   ...removedDefaults.text.map((name) => `text-${name}`),
@@ -240,7 +244,6 @@ const scanHits = (): readonly Hit[] => {
   const roots = [join(repoRoot, "apps"), join(repoRoot, "packages")];
   for (const file of roots.flatMap((dir) => scanned(dir))) {
     const shown = relative(repoRoot, file).split(sep).join("/");
-    if (shown.includes("generated/vendor-pages")) continue;
     const lines = readFileSync(file, "utf8").split("\n");
     lines.forEach((text, index) => {
       for (const [name, pattern] of patterns) if (pattern.test(text)) hits.push({ file: shown, line: index + 1, name, text: text.trim().slice(0, 120) });

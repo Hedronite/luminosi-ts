@@ -92,16 +92,19 @@ uses it.
 | `emphasized` | `cubic-bezier(0.4, 0, 0.2, 1)` |
 
 Every y control point is inside `[0, 1]`: no curve overshoots or bounces, because a bounce is a motion decision to
-justify, not a token to reach for. `--ease-in`/`out`/`in-out`/`linear` are removed; `ease-linear` is said at the call
-site where it is genuinely meant (a progress bar).
+justify, not a token to reach for. The four defaults (`in`, `out`, `in-out` and the linear one) are removed; a linear
+curve is written at the call site where it is genuinely meant (a progress bar), and the review names it there.
 
 ### The scan that keeps the removals honest
 
-`src/tokens.test.ts` walks every `.tsx`, `.ts`, `.css`, `.astro` and `.html` file under `apps/` and `packages/` and looks
-for each removed utility where a class is actually written: a `className`/`class` attribute, an `@apply`, or a CSS
-selector. One hit fails. Text inside a comment or a vendored Markdown table is not a class; those occurrences are counted
-and named in the failure output instead, so a sample that grows a real use is visible. A plant (`className="text-5xl
-ease-out shadow-sm"` in any app file) fails all three rows.
+`src/tokens.test.ts` reads **every string and text** in every `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.css`,
+`.astro`, `.html`, `.md` and `.mdx` file under `apps/` and `packages/`, and looks for each removed name as a token —
+in a `className`, a constant, a template literal, a `cn()` argument, an object key, a CSS selector, a README. One hit
+fails. Three trees are not read: `dist`, `node_modules`, and `generated/vendor-pages`, the vendored Markdown the
+open-source pages render as text. A hit that is prose rather than a class survives only by being listed in the test by
+**file and line with its reason** — one entry today, the doc comment in `packages/scene/src/motion/easing.ts` — and a
+second test fails if an allowed hit disappears, so the list cannot outlive its reason. A plant — one removed size, one
+removed shadow and one removed curve on a single element, in any app file — fails all three rows.
 
 ```ts
 import { easing, elevation, spacing, type } from "@hedronite/lts-tokens";
