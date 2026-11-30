@@ -156,7 +156,7 @@ export function GpuCounts({
   watch,
   screenEffects = false,
   holdRef,
-  buildStarts,
+  builds,
 }: {
   readonly target: RefObject<HTMLDivElement | null>;
   readonly clockRef?: RefObject<number>;
@@ -167,8 +167,8 @@ export function GpuCounts({
   readonly screenEffects?: boolean;
   /** When set, chains the pause hold so StageHold runs synchronously on the pause click (pause only, not reduced motion). */
   readonly holdRef?: RefObject<(() => void) | null>;
-  /** The scene's own build-start reader (`SceneHandle.buildStarts`): node builds begun, aborted ones included. */
-  readonly buildStarts?: RefObject<(() => number) | undefined>;
+  /** The scene's own build reader (`SceneHandle.builds`): builds begun, and builds still on their way. */
+  readonly builds?: RefObject<(() => { readonly starts: number; readonly inFlight: number }) | undefined>;
 }) {
   const gl = useThree((state) => state.gl);
   const camera = useThree((state) => state.camera);
@@ -209,7 +209,10 @@ export function GpuCounts({
       const { x, y, z } = camera.position;
       const distance = Math.hypot(x, y, z);
       element.dataset["frames"] = String(frames.current);
-      element.dataset["stageIdle"] = String((performance.now() - lastFrameAt.current) | 0);
+      // The idle, and the builds still on their way (`idle/pending`): a stage with work in flight is not quiet.
+      const read = builds?.current?.();
+      const pending = read === undefined ? 0 : read.inFlight;
+      element.dataset["stageIdle"] = String((performance.now() - lastFrameAt.current) | 0) + "/" + String(pending);
       element.dataset["backend"] = backendOf(gl);
       const memory = memoryOf(gl);
       element.dataset["gpuGeometries"] = element.dataset["geometries"] = String(memory.geometries);
@@ -219,7 +222,7 @@ export function GpuCounts({
       if (screenEffects) element.dataset["effectBuilds"] = String(effectBuildsOf(element).size);
       element.dataset["programs"] = String(programsOf(gl));
       element.dataset["builds"] = String(seen.size);
-      if (buildStarts?.current !== undefined) element.dataset["buildStarts"] = String(buildStarts.current());
+      if (read !== undefined) element.dataset["buildStarts"] = String(read.starts);
       element.dataset["azimuth"] = MathUtils.radToDeg(Math.atan2(x, z)).toFixed(1);
       element.dataset["polar"] = MathUtils.radToDeg(Math.acos(MathUtils.clamp(y / distance, -1, 1))).toFixed(1);
       element.dataset["distance"] = distance.toFixed(2);
@@ -229,7 +232,7 @@ export function GpuCounts({
     return () => {
       clearInterval(timer);
     };
-  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, buildStarts]);
+  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, builds]);
   return null;
 }
 

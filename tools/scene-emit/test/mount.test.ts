@@ -46,6 +46,7 @@ const named = (root: Object3D, name: string): Object3D => {
   return found;
 };
 
+const NEON_SIGN_TEXT_TRIANGLES = 6008;
 describe("the emitted React code, mounted", () => {
   it("draws the document's nodes where it says: a parent's children stand in its group, with its transform", async () => {
     const result = migrate(readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "transform-hierarchy.json"), "utf8"));
@@ -113,8 +114,9 @@ describe("the emitted React code, mounted", () => {
     const shaded = sign.flatMap((mesh) => (Array.isArray(mesh.material) ? mesh.material : [mesh.material])).map((material) => material.name).filter((name) => name.startsWith("shader:"));
     expect(shaded.sort()).toEqual(["shader:border", "shader:word"]);
     // A mesh can be empty and still be a mesh: the triangle total is what says the operations drew something.
+    // Triangles, not vertices or indices: an empty geometry draws none, and a mesh that draws none is never a pass.
     const trianglesOf = (meshes: readonly Mesh[]): number =>
-      meshes.reduce((total, { geometry }) => total + (geometry.index?.count ?? geometry.getAttribute("position").count) / 3, 0);
+      meshes.reduce((total, { geometry }) => total + (geometry.index?.count ?? geometry.getAttribute("position")?.count ?? 0) / 3, 0);
     const mounted = trianglesOf(sign);
     // The same spec, built directly: the emitted object must draw exactly what its descriptor draws.
     const direct = createObjectFromSpec(neonSignSpec({ text: "Hi there", glow: 2 }), { palette: neutral.scene, ops: specOps, shaders: specShaders() });
@@ -123,8 +125,13 @@ describe("the emitted React code, mounted", () => {
       if (isMesh(object)) directMeshes.push(object);
     });
     expect(mounted).toBe(trianglesOf(directMeshes));
-    // And the default sign's figure is a floor: eight characters draw more than four, never nothing.
-    expect(mounted).toBeGreaterThanOrEqual(NEON_SIGN_DRAW.triangles);
+    // Every mesh it reports draws: an empty geometry fails here, on the assertion, rather than crashing the count.
+    for (const [index, mesh] of sign.entries()) {
+      const vertices = mesh.geometry.index?.count ?? mesh.geometry.getAttribute("position")?.count ?? 0;
+      expect(vertices, `mesh ${String(index)} has vertices`).toBeGreaterThan(0);
+    }
+    // The exact figure for this document, pinned: a sweep or merge that draws less is red, not merely smaller.
+    expect(mounted).toBe(NEON_SIGN_TEXT_TRIANGLES);
     // The document's own text, not the default, reached the build.
     expect(toTsx(result.scene)).toContain('object="your-neon-sign" params={{ glow: 2, text: "Hi there" }}');
     disposeObject(direct);

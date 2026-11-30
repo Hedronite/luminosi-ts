@@ -1260,12 +1260,12 @@ describe("the build-start counter", () => {
       scene([node("ball", { surface: { material: "glass", finish: { id: "frost", params: { strength } } } })]);
     const built = createScene(plain, { palette: neutral.scene });
     await built.ready;
-    const settled = built.buildStarts();
+    const settled = built.builds().starts;
     expect(settled).toBeGreaterThanOrEqual(1);
     await built.update(frosted(0.5));
-    expect(built.buildStarts(), "choosing a finish starts one build").toBe(settled + 1);
+    expect(built.builds().starts, "choosing a finish starts one build").toBe(settled + 1);
     await built.update(frosted(0.9));
-    expect(built.buildStarts(), "a strength write builds nothing").toBe(settled + 1);
+    expect(built.builds().starts, "a strength write builds nothing").toBe(settled + 1);
     built.dispose();
   });
   it("counts a build that a later one aborts, which the uuid counter cannot", async () => {
@@ -1273,11 +1273,11 @@ describe("the build-start counter", () => {
       scene([node("ball", { surface: { material: "glass", finish: { id, params: { strength: 0.5 } } } })]);
     const built = createScene(finished("frost"), { palette: neutral.scene });
     await built.ready;
-    const settled = built.buildStarts();
+    const settled = built.builds().starts;
     const first = built.update(finished("grain"));
     const second = built.update(finished("frost"));
     await Promise.all([first, second]);
-    expect(built.buildStarts(), "both runs start, though only the last is kept").toBe(settled + 2);
+    expect(built.builds().starts, "both runs start, though only the last is kept").toBe(settled + 2);
     built.dispose();
   });
 });

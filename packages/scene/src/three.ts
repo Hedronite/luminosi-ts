@@ -250,7 +250,8 @@ export interface SceneHandle {
    * How many node builds this scene has started, ever: a rebuild counts when it begins, not when it lands, so an aborted
    * build still counts. `data-builds` counts what a stage attached; this counts the work asked for.
    */
-  readonly buildStarts: () => number;
+  /** Builds begun (aborted ones count) and builds not landed yet: the page's quiet signal reads both. */
+  readonly builds: () => { readonly starts: number; readonly inFlight: number };
   /**
    * One step of the document's motion, given the seconds since the last step and what the drivers read. It writes the transforms and the
    * camera; a parameter track is G6's. Returns whether anything moved — false when the document has no tracks, and false under reduced
@@ -540,6 +541,8 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
   /** The render-target textures every pipeline this scene built held, by `uuid`: kept when a pipeline is freed (see `effectTargets`). */
   const effectTargets = new Set<string>();
   let buildStarts = 0;
+  /** Builds under way: a page that reports itself quiet has none of them in flight. */
+  let building = 0;
 
   const stackOf = (d: SceneDocument): readonly ScreenEffectConfig[] => stackEntries.parse(d.effects);
   const monochrome = (d: SceneDocument, palette: ScenePalette) => (d.ink === "look" ? undefined : palette[d.ink]);
@@ -722,6 +725,7 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
    */
   async function rebuild(slot: Slot): Promise<void> {
     buildStarts += 1;
+    building += 1;
     slot.controller?.abort();
     const controller = new AbortController();
     slot.controller = controller;
@@ -745,6 +749,7 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
       if (controller.signal.aborted) return;
       throw new Error(`could not build node "${spec.id}"`, { cause: error });
     } finally {
+      building -= 1;
       // No build is under way once this one has ended, unless a later one took its place.
       if (slot.controller === controller) slot.controller = undefined;
     }
@@ -902,7 +907,7 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
     root,
     camera,
     ready,
-    buildStarts: () => buildStarts,
+    builds: () => ({ starts: buildStarts, inFlight: building }),
     async set(nodeId, params) {
       const slot = slots.get(nodeId);
       if (slot === undefined) throw new RangeError(`no node "${nodeId}"`);

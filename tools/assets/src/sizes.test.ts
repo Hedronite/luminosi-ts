@@ -298,6 +298,28 @@ describe("measureBundles", () => {
   it("reports reachable dist files that no budget line counts", () => {
     expect(unmeasuredReachable(root)).toEqual([]);
   });
+  it("walks a nested page too: a chunk only a folder's index.html loads is named, not passed", () => {
+    // The site dist can hold pages below its root (a docs folder); the walk is recursive, so a chunk only they load counts.
+    const nested = mkdtempSync(join(tmpdir(), "lts-nested-page-"));
+    try {
+      const writeNested = (path: string, text: string): void => {
+        mkdirSync(dirname(join(nested, path)), { recursive: true });
+        writeFileSync(join(nested, path), text);
+      };
+      // Every page a line names must exist for the measure to run; only the nested one is new.
+      for (const [name, script] of [["index", "main"], ["embed", "embed"], ["element", "element"], ["still", "still"], ["finish-probe", "probe"]] as const) {
+        writeNested(`apps/catalog/dist/${name}.html`, page(`/assets/${script}.js`));
+        writeNested(`apps/catalog/dist/assets/${script}.js`, "export const s = 1;");
+      }
+      writeNested("apps/site/dist/index.html", page("/_astro/island.js"));
+      writeNested("apps/site/dist/_astro/island.js", "export const i = 1;");
+      writeNested("apps/site/dist/docs/index.html", page("/_astro/docs.js"));
+      writeNested("apps/site/dist/_astro/docs.js", "export const d = 1;");
+      expect(unmeasuredReachable(nested)).toEqual(["apps/site/dist/_astro/docs.js"]);
+    } finally {
+      rmSync(nested, { recursive: true, force: true });
+    }
+  });
 
   it("leaves out a lazy chunk whose reach has no 3D, and a page script that has none", () => {
     expect(names("catalog-3d")).not.toContain("packs.js");

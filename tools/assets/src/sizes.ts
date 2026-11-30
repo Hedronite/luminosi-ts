@@ -195,7 +195,16 @@ export function unmeasuredReachable(root: string): readonly string[] {
   for (const rel of dists) {
     const dist = join(root, rel);
     if (!existsSync(dist)) continue;
-    const pages = readdirSync(dist).filter((name) => name.endsWith(".html"));
+    // Every `*.html` under the dist, at any depth: a nested page (`x/index.html`, a docs folder) ships and is walked too.
+    const pages: string[] = [];
+    const walk = (folder: string): void => {
+      for (const entry of readdirSync(folder, { withFileTypes: true })) {
+        const path = join(folder, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (entry.name.endsWith(".html")) pages.push(path.slice(dist.length + 1));
+      }
+    };
+    walk(dist);
     if (pages.length > 0) walked.push(...reachEverything(dist, pages));
   }
   return [...new Set(walked)]

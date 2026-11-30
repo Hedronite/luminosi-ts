@@ -96,7 +96,9 @@ describe("parts drawn with a surface shader", () => {
       /part "part-0": shader "toon" could not be made: shader "toon" has no parameter "colour"/,
     );
     const root = buildRecorded(sign());
-    expect(() => setPartShader(root, "part-1", { colour: "#ffffff" })).toThrow(/shader "toon" has no parameter "colour"/);
+    expect(() => setPartShader(root, "part-1", { colour: "#ffffff" })).toThrow(
+      /part "part-1": shader "toon" has no parameter "colour"/,
+    );
     expect(readUniform(root, "part-1", "outline")).toBe(0.2);
     disposeObject(root);
   });
