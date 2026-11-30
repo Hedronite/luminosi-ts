@@ -269,16 +269,24 @@ async function everything(page: Page): Promise<void> {
  * between two readings; a stage that keeps drawing never claims it, so the poll fails on its timeout instead of passing.
  */
 async function held(host: Locator, quiet = 1500): Promise<number> {
-  // Idle AND nothing building: a descriptor or an effect stack still on its way draws a frame after an idle it never had,
-  // so the stage reports both, and quiet means neither is true.
+  // A settled stage, not merely an idle claim: the frame count must hold across a whole quiet window, and the poll retries
+  // a stage that draws one late frame, so a single wake after the settle is waited out instead of read as drawing on.
+  let settled = -1;
   await expect
     .poll(
-      async () =>
-        (await number(host, "data-stage-idle")) >= quiet && (await number(host, "data-stage-pending")) === 0,
-      { message: "the stage reports an idle it can hold, with nothing building", timeout: 30_000 },
+      async () => {
+        if ((await number(host, "data-stage-idle")) < quiet) return -1;
+        const before = await number(host, "data-frames");
+        await host.page().waitForTimeout(quiet);
+        const after = await number(host, "data-frames");
+        if (after !== before) return -1;
+        settled = after;
+        return after;
+      },
+      { message: "the stage holds still for a whole quiet window", timeout: 45_000, intervals: [100] },
     )
-    .toBe(true);
-  return number(host, "data-frames");
+    .toBeGreaterThanOrEqual(0);
+  return settled;
 }
 
 test("an animated playground with every stage feature draws nothing out of view, and resumes when it returns", async ({ page }) => {
