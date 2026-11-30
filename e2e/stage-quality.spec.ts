@@ -287,7 +287,25 @@ async function held(host: Locator, quiet = 1500): Promise<number> {
   await expect
     .poll(async () => number(host, "data-stage-idle"), { message: "the stage reports a settled idle", timeout: 30_000 })
     .toBeGreaterThanOrEqual(quiet);
-  const frames = await number(host, "data-frames");
+  // A stable pair as well as a quiet one: a main thread blocked under load can report a large idle across the block and
+  // then drain the frames it queued the moment it unfreezes, which is a starvation artefact, not a stage that draws.
+  let frames = await number(host, "data-frames");
+  let since = Date.now();
+  await expect
+    .poll(
+      async () => {
+        const now = await number(host, "data-frames");
+        const idle = await number(host, "data-stage-idle");
+        if (now !== frames) {
+          frames = now;
+          since = Date.now();
+          return "moving";
+        }
+        return idle >= quiet && Date.now() - since >= 400 ? "still" : "moving";
+      },
+      { message: "the frame count holds still out of view", timeout: 30_000, intervals: [200, 300, 500] },
+    )
+    .toBe("still");
   const starts = await counted(host, "data-build-starts");
   await host.page().waitForTimeout(quiet);
   expect(await number(host, "data-frames"), "no frame in the held window").toBe(frames);
