@@ -128,6 +128,11 @@ describe("measureBundles", () => {
   write("apps/catalog/dist/element.html", page("/assets/element.js"));
   write("apps/catalog/dist/assets/element.js", "const draw=()=>import(`./draw.js`);export{draw};");
   write("apps/catalog/dist/assets/draw.js", 'import{t}from"./three.js";export const d=t;');
+  // The still rig's page and the finish probe's: each ships in the catalog dist, so each is a line of its own.
+  write("apps/catalog/dist/still.html", page("/assets/still.js"));
+  write("apps/catalog/dist/assets/still.js", 'import{t}from"./three.js";import{r}from"./react.js";export const s = t ?? r;');
+  write("apps/catalog/dist/finish-probe.html", page("/assets/finish-probe.js"));
+  write("apps/catalog/dist/assets/finish-probe.js", "export const p = 1;");
   write("apps/site/dist/index.html", page("/_astro/island.js"));
   write("apps/site/dist/_astro/island.js", "export const i = 1;");
   const sizes = measureBundles(root);
@@ -155,6 +160,8 @@ describe("measureBundles", () => {
   });
 
   it("takes a lazy chunk's set by its name: the chunk and its static imports past the shell, no dynamic imports, none of the shell", () => {
+    expect(names("catalog-still")).toEqual(["still.js"]);
+    expect(names("catalog-probe")).toEqual(["finish-probe.js"]);
     expect(names("catalog-panel")).toEqual(["ParameterPanel-x1Y2.js", "paramFit-q9.js"]);
     expect(names("catalog-playground")).toEqual(["Playground-a1B2.js", "PlaygroundStage-x9Y8.js", "pg-extra.js", "stage-view.js", "three.js"]);
     expect(names("catalog-export")).toEqual(["credits-c3D4.js", "emit-q1.js"]);
@@ -181,6 +188,10 @@ describe("measureBundles", () => {
       writeMissing("apps/catalog/dist/assets/main.js", "export const m = 1;");
       writeMissing("apps/catalog/dist/assets/embed.js", "export const e = 1;");
       writeMissing("apps/catalog/dist/assets/element.js", "export const el = 1;");
+      writeMissing("apps/catalog/dist/still.html", page("/assets/still.js"));
+      writeMissing("apps/catalog/dist/assets/still.js", "export const s = 1;");
+      writeMissing("apps/catalog/dist/finish-probe.html", page("/assets/probe.js"));
+      writeMissing("apps/catalog/dist/assets/probe.js", "export const p = 1;");
       writeMissing("apps/site/dist/index.html", page("/_astro/island.js"));
       writeMissing("apps/site/dist/_astro/island.js", "export const i = 1;");
       const broken = measureBundles(renamed);
