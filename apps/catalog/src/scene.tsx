@@ -177,7 +177,8 @@ export function GpuCounts({
   const frames = useRef(0);
   // When the last frame was drawn: the page's own idle signal (ms since it), for a test that must wait for a stage to be
   // actually settled. A stage that keeps drawing never reports an idle it does not have.
-  const lastFrameAt = useRef(performance.now());
+  // NaN until the first frame: `now - NaN` reads 0, so a stage that has not drawn yet never claims an idle.
+  const lastFrameAt = useRef(Number.NaN);
   useEffect(() => {
     if (holdRef === undefined) return;
     const previous = holdRef.current;
