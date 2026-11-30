@@ -257,14 +257,14 @@ describe("the removed utilities are gone from every string", () => {
   });
 
   it("finds no removed utility outside the allowed text", () => {
-    const allowed = new Set(ALLOWED_HITS.map((one) => `${one.file}:${one.line}:${one.name}`));
-    const offenders = hits.filter((hit) => !allowed.has(`${hit.file}:${hit.line}:${hit.name}`)).map((hit) => `${hit.file}:${hit.line}: ${hit.name} | ${hit.text}`);
+    const allowed = new Set(ALLOWED_HITS.map((one) => `${one.file}:${String(one.line)}:${one.name}`));
+    const offenders = hits.filter((hit) => !allowed.has(`${hit.file}:${String(hit.line)}:${hit.name}`)).map((hit) => `${hit.file}:${String(hit.line)}: ${hit.name} | ${hit.text}`);
     expect(offenders, "a removed utility is used again: restore its `initial` line and its test row, or migrate the use").toEqual([]);
   });
 
   it("still finds every allowed hit, so the list cannot outlive its reason", () => {
-    const seen = new Set(hits.map((hit) => `${hit.file}:${hit.line}:${hit.name}`));
-    const stale = ALLOWED_HITS.filter((one) => !seen.has(`${one.file}:${one.line}:${one.name}`)).map((one) => `${one.file}:${one.line}: ${one.name} (${one.why})`);
+    const seen = new Set(hits.map((hit) => `${hit.file}:${String(hit.line)}:${hit.name}`));
+    const stale = ALLOWED_HITS.filter((one) => !seen.has(`${one.file}:${String(one.line)}:${one.name}`)).map((one) => `${one.file}:${String(one.line)}: ${one.name} (${one.why})`);
     expect(stale, "an allowed hit is gone: drop it from ALLOWED_HITS").toEqual([]);
   });
 });
