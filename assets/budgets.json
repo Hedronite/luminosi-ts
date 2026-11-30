@@ -14,13 +14,13 @@
       "gzipBytes": 331069
     },
     "catalog-3d": {
-      "gzipBytes": 497817
+      "gzipBytes": 498126
     },
     "catalog-panel": {
       "gzipBytes": 3200
     },
     "catalog-playground": {
-      "gzipBytes": 467021
+      "gzipBytes": 467314
     },
     "catalog-export": {
       "gzipBytes": 13616
@@ -28,11 +28,23 @@
     "site-island": {
       "gzipBytes": 2900
     },
+    "catalog-still": {
+      "gzipBytes": 316511
+    },
+    "catalog-probe": {
+      "gzipBytes": 283794
+    },
+    "catalog-docs": {
+      "gzipBytes": 5865368
+    },
+    "site-lazy": {
+      "gzipBytes": 361937
+    },
     "scene-element": {
       "gzipBytes": 3100
     },
     "scene-element-3d": {
-      "gzipBytes": 361826
+      "gzipBytes": 361927
     }
   },
   "posters": {

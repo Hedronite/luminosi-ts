@@ -85,10 +85,6 @@ function concat(pieces: readonly BufferGeometry[]): BufferGeometry {
 
 /** A line of text in the stroke font: a tube along each stroke, round at its ends and at its sharp turns. */
 function text(shape: Extract<ObjectShape, { readonly type: "text" }>): BufferGeometry {
-  const scale = shape.size / CAP_HEIGHT;
-  const radius = shape.radius ?? shape.size / 20;
-  const radial = shape.radialSegments;
-  const cap = new SphereGeometry(radius, radial, Math.max(2, Math.ceil(radial / 2)));
   const spacing = shape.spacing * CAP_HEIGHT;
   // The schema lets through printable ASCII only, so each UTF-16 unit is one character with a glyph.
   const glyphs = Array.from({ length: shape.text.length }, (_, i) => {
@@ -97,6 +93,12 @@ function text(shape: Extract<ObjectShape, { readonly type: "text" }>): BufferGeo
     return decodeGlyph(body);
   });
   const width = glyphs.reduce((total, glyph) => total + glyph.right - glyph.left, 0) + spacing * (glyphs.length - 1);
+  // A `maxWidth` scales the whole line down until its stroke centres fit it, never up: a short word keeps its size.
+  const drawn = shape.maxWidth === undefined ? shape.size : Math.min(shape.size, (shape.maxWidth * CAP_HEIGHT) / width);
+  const scale = drawn / CAP_HEIGHT;
+  const radius = shape.radius ?? drawn / 20;
+  const radial = shape.radialSegments;
+  const cap = new SphereGeometry(radius, radial, Math.max(2, Math.ceil(radial / 2)));
   let pen = shape.align === "left" ? 0 : shape.align === "center" ? -width / 2 : -width;
   const pieces: BufferGeometry[] = [];
   for (const { left, right, strokes } of glyphs) {

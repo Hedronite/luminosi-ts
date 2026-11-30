@@ -79,10 +79,10 @@
         "e2e/motion.spec.ts:92",
         "e2e/looks.spec.ts:272",
         "e2e/looks.spec.ts:86",
-        "e2e/stage-quality.spec.ts:390",
         "e2e/memory.spec.ts:246",
         "e2e/objects.spec.ts:122",
-        "e2e/objects.spec.ts:88"
+        "e2e/objects.spec.ts:88",
+        "e2e/stage-quality.spec.ts:406"
       ]
     },
     {
@@ -154,10 +154,10 @@
         "e2e/stage-quality.spec.ts:140",
         "e2e/stage-quality.spec.ts:176",
         "e2e/stage-quality.spec.ts:222",
-        "e2e/stage-quality.spec.ts:282",
-        "e2e/stage-quality.spec.ts:311",
-        "e2e/stage-quality.spec.ts:337",
-        "e2e/stage-quality.spec.ts:369"
+        "e2e/finishes.spec.ts:73",
+        "e2e/finishes.spec.ts:91",
+        "e2e/stage-quality.spec.ts:316",
+        "e2e/stage-quality.spec.ts:374"
       ]
     },
     {
@@ -199,10 +199,10 @@
         "e2e/a11y.spec.ts:426",
         "e2e/a11y.spec.ts:459",
         "e2e/finishes.spec.ts:24",
-        "e2e/finishes.spec.ts:63",
         "e2e/memory.spec.ts:308",
         "e2e/objects.spec.ts:133",
-        "e2e/objects.spec.ts:96"
+        "e2e/objects.spec.ts:96",
+        "e2e/stage-quality.spec.ts:427"
       ]
     },
     {
@@ -242,9 +242,9 @@
         "e2e/catalog.spec.ts:620",
         "e2e/motion.spec.ts:152",
         "e2e/motion.spec.ts:83",
-        "e2e/finishes.spec.ts:81",
         "e2e/objects.spec.ts:111",
-        "e2e/objects.spec.ts:148"
+        "e2e/objects.spec.ts:148",
+        "e2e/stage-quality.spec.ts:348"
       ]
     }
   ]

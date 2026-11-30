@@ -1,6 +1,6 @@
 export { crystalCluster, latticePoints, type ClusterOptions, type CrystalSpec, type LatticeOptions } from "./cluster.js";
 export { dressWatchSpec, type WatchTime } from "./specs/dressWatch.js";
-export { neonSignSpec, type NeonSignOptions } from "./specs/neonSign.js";
+export { NEON_SIGN_DRAW, NEON_SIGN_TEXT_WIDTH, neonSignSpec, type NeonSignOptions } from "./specs/neonSign.js";
 export { showcase } from "./showcase.js";
 export { libraryObjects, objectSpecById, type LibraryObject } from "./library.js";
 export {

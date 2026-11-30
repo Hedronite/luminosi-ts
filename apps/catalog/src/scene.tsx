@@ -139,7 +139,8 @@ const backendOf = (gl: object): "webgpu" | "webgl" => {
 };
 
 /**
- * Writes the scene's rendered frame count, the backend that drew it, live GPU resource counts (`data-gpu-geometries`, `data-gpu-textures`, and the same
+ * Writes the scene's rendered frame count and its idle time (`data-stage-idle`, ms since the last frame, so a test can
+ * wait for a stage that is really settled), the backend that drew it, live GPU resource counts (`data-gpu-geometries`, `data-gpu-textures`, and the same
  * three the renderer's memory report gives, `data-geometries`, `data-textures` and `data-targets`) and
  * camera (azimuth and polar in degrees, distance from the origin), the number of shader programs, the builds (how many distinct meshes,
  * geometries and materials the stage has ever attached, by `uuid`, never counting one twice and never going down: a remount raises it,
@@ -148,13 +149,22 @@ const backendOf = (gl: object): "webgpu" | "webgl" => {
  * runs screen effects says so with `screenEffects`, and also gets `data-effect-builds`: how many distinct render-target textures its
  * effect pipeline has ever held (see `effectBuildsOf`), never lowered.
  */
+/** The stage's own view state, as the attribute a test can wait on. */
+function publishShown(element: HTMLDivElement, shown: boolean): void {
+  element.dataset["stageShown"] = shown ? "true" : "false";
+}
+
 export function GpuCounts({
   target,
   clockRef,
   shaderClock,
   watch,
   screenEffects = false,
+  shown,
   holdRef,
+  buildStarts,
+  effectsSettled,
+  effectsPass,
 }: {
   readonly target: RefObject<HTMLDivElement | null>;
   readonly clockRef?: RefObject<number>;
@@ -163,14 +173,26 @@ export function GpuCounts({
   readonly watch?: RefObject<Object3D | undefined>;
   /** The stage runs a screen-effect pipeline: report its builds too. */
   readonly screenEffects?: boolean;
+  /** The stage's own view state: publish `data-stage-shown` so a test can wait on the loop's input, not the browser's word. */
+  readonly shown?: boolean;
   /** When set, chains the pause hold so StageHold runs synchronously on the pause click (pause only, not reduced motion). */
   readonly holdRef?: RefObject<(() => void) | null>;
+  /** The scene's own build-start reader (`SceneHandle.buildStarts`): node builds begun, aborted ones included. */
+  readonly buildStarts?: RefObject<(() => number) | undefined>;
+  /** The scene's effect-stack settle reader (`SceneHandle.effectsSettled`). */
+  readonly effectsSettled?: RefObject<(() => boolean) | undefined>;
+  /** For a stage that owns its pass and has no scene handle: pipelines built, and the build that has drawn one. */
+  readonly effectsPass?: RefObject<{ built: number; drawn: number } | undefined>;
 }) {
   const gl = useThree((state) => state.gl);
   const camera = useThree((state) => state.camera);
   const scene = useThree((state) => state.scene);
   // useFrame runs once per scene render, so environment baking does not count.
   const frames = useRef(0);
+  // When the last frame was drawn: the page's own idle signal (ms since it), for a test that must wait for a stage to be
+  // actually settled. A stage that keeps drawing never reports an idle it does not have.
+  // NaN until the first frame: `now - NaN` reads 0, so a stage that has not drawn yet never claims an idle.
+  const lastFrameAt = useRef(Number.NaN);
   useEffect(() => {
     if (holdRef === undefined) return;
     const previous = holdRef.current;
@@ -183,6 +205,7 @@ export function GpuCounts({
   }, [holdRef]);
   useFrame(() => {
     frames.current += 1;
+    lastFrameAt.current = performance.now();
     // A frame follows every commit that attaches something, so an object that lives for one commit is still seen.
     const host = target.current;
     if (host === null) return;
@@ -190,6 +213,13 @@ export function GpuCounts({
     noteBuilds(scene, seen);
     if (watch?.current !== undefined) noteBuilds(watch.current, seen);
   });
+  // The stage's own view state, written on the commit that changes it: a timer that reports it starves under load,
+  // and a guard that waits on the timer would then be waiting on the load. The tick below keeps it fresh as well.
+  useEffect(() => {
+    const element = target.current;
+    if (element === null || shown === undefined) return;
+    publishShown(element, shown);
+  }, [shown, target]);
   useEffect(() => {
     const timer = setInterval(() => {
       const element = target.current;
@@ -200,6 +230,7 @@ export function GpuCounts({
       const { x, y, z } = camera.position;
       const distance = Math.hypot(x, y, z);
       element.dataset["frames"] = String(frames.current);
+      element.dataset["stageIdle"] = String((performance.now() - lastFrameAt.current) | 0);
       element.dataset["backend"] = backendOf(gl);
       const memory = memoryOf(gl);
       element.dataset["gpuGeometries"] = element.dataset["geometries"] = String(memory.geometries);
@@ -209,6 +240,13 @@ export function GpuCounts({
       if (screenEffects) element.dataset["effectBuilds"] = String(effectBuildsOf(element).size);
       element.dataset["programs"] = String(programsOf(gl));
       element.dataset["builds"] = String(seen.size);
+      if (buildStarts?.current !== undefined) element.dataset["buildStarts"] = String(buildStarts.current());
+      // The scene's own effect settle: false while a pipeline is building or has not drawn its first pass.
+      const fromScene = effectsSettled?.current?.();
+      const fromPass = effectsPass?.current;
+      const settled = fromScene ?? (fromPass !== undefined && fromPass.built > 0 && fromPass.drawn === fromPass.built);
+      element.dataset["stageEffects"] = !screenEffects ? "none" : settled ? "settled" : "pending";
+      if (shown !== undefined) publishShown(element, shown);
       element.dataset["azimuth"] = MathUtils.radToDeg(Math.atan2(x, z)).toFixed(1);
       element.dataset["polar"] = MathUtils.radToDeg(Math.acos(MathUtils.clamp(y / distance, -1, 1))).toFixed(1);
       element.dataset["distance"] = distance.toFixed(2);
@@ -218,7 +256,7 @@ export function GpuCounts({
     return () => {
       clearInterval(timer);
     };
-  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects]);
+  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, shown, buildStarts, effectsSettled, effectsPass]);
   return null;
 }
 

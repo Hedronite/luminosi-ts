@@ -35,6 +35,8 @@ vi.mock("@hedronite/lts-scene/three", () => ({
       advance: () => false,
       motionValues: () => new Map(),
       ...(withTargets ? { effectTargets: () => [...targets] } : {}),
+      buildStarts: () => 0,
+      effectsSettled: () => true,
       dispose: () => {
         gone = true;
       },

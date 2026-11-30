@@ -66,6 +66,10 @@ interface Bundle {
   readonly chunkLazy?: boolean;
   /** Chunk names whose matched files are counted alone (no static-import closure). */
   readonly chunkShell?: readonly string[];
+  /** What every page reaches and no other line counts: the remainder line, measured after the others. */
+  readonly rest?: boolean;
+  /** For a page of its own: the page whose whole reach this line counts *past* (everything it reaches is counted elsewhere). */
+  readonly past?: string;
 }
 
 /** What each bundle budget measures. */
@@ -77,6 +81,11 @@ const bundles: Readonly<Record<string, Bundle>> = {
   "catalog-playground": { dist: "apps/catalog/dist", pages: ["index.html"], chunk: ["Playground", "PlaygroundStage"], chunkLazy: true },
   "catalog-export": { dist: "apps/catalog/dist", pages: ["index.html"], chunk: ["credits", "emit"], chunkShell: ["emit"] },
   "site-island": { dist: "apps/site/dist", pages: ["index.html"] },
+  "catalog-still": { dist: "apps/catalog/dist", pages: ["still.html"], past: "index.html" },
+  "catalog-probe": { dist: "apps/catalog/dist", pages: ["finish-probe.html"] },
+  "catalog-docs": { dist: "apps/catalog/dist", pages: ["index.html"], rest: true },
+  // The site's lazy set: what its one page reaches on demand (the three it draws with, the schemas it loads for the lab).
+  "site-lazy": { dist: "apps/site/dist", pages: ["index.html"], rest: true },
   // The scene element: what a page loads for it (the class, its observers and the poster), and the chunk set it imports when it is about to be seen (three, the builder, zod).
   "scene-element": { dist: "apps/catalog/dist", pages: ["element.html"] },
   "scene-element-3d": { dist: "apps/catalog/dist", pages: ["element.html"], carries: ["isObject3D", "isWebGPURenderer"], shell: "element.html" },
@@ -179,41 +188,80 @@ const chunkNames = (chunk: string | readonly string[] | undefined): readonly str
 export function unmeasuredReachable(root: string): readonly string[] {
   const measured = new Set<string>();
   for (const bundle of Object.values(measureBundles(root))) for (const rel of bundle.files) measured.add(resolve(root, rel));
-  const spec = bundles["catalog-3d"];
-  if (spec === undefined) throw new Error("catalog-3d bundle spec missing");
-  const catalogDist = join(root, spec.dist);
-  if (!existsSync(catalogDist)) return [];
-  const walked = reachThreeDWalked(catalogDist, spec.pages, spec.carries ?? [], spec.shell ?? "index.html");
-  const playgroundChunks = chunkNames(bundles["catalog-playground"]?.chunk) ?? [];
-  const ownLine = chunkPattern([...(spec.exclude ?? []), ...playgroundChunks]);
-  return walked
-    .filter((file) => file.endsWith(".js") && !measured.has(file) && !ownLine.test(basename(file)))
+  // Every page of every shipped dist, each walked through its static and lazy imports: a file any page can fetch and no
+  // line counts is the hole this reports, whether it carries three or a vendored document.
+  const dists = [...new Set(Object.values(bundles).map((bundle) => bundle.dist))];
+  const walked: string[] = [];
+  for (const rel of dists) {
+    const dist = join(root, rel);
+    if (!existsSync(dist)) continue;
+    // Every `*.html` under the dist, at any depth: a nested page (`x/index.html`, a docs folder) ships and is walked too.
+    const pages: string[] = [];
+    const walk = (folder: string): void => {
+      for (const entry of readdirSync(folder, { withFileTypes: true })) {
+        const path = join(folder, entry.name);
+        if (entry.isDirectory()) walk(path);
+        else if (entry.name.endsWith(".html")) pages.push(path.slice(dist.length + 1));
+      }
+    };
+    walk(dist);
+    if (pages.length > 0) walked.push(...reachEverything(dist, pages));
+  }
+  return [...new Set(walked)]
+    .filter((file) => file.endsWith(".js") && !measured.has(file))
     .map((file) => file.slice(root.length + 1))
     .sort();
 }
 
+/**
+ * A page's own entries past another page's whole reach: the chunks this page adds, and what only they import. What the
+ * other page already reaches, lazily or not, is counted elsewhere, so it is the difference the new line bounds.
+ */
+const reachPast = (dist: string, pages: readonly string[], past: string): string[] => {
+  const shell = closure(pageScripts(dist, [past]), true);
+  const own = pageScripts(dist, pages).filter((script) => !shell.has(script));
+  return [...closure(own, true, shell)].sort();
+};
+
+/** Every file a page reaches, static and lazy: the whole of what opening it can fetch. */
+const reachEverything = (dist: string, pages: readonly string[]): string[] => [...closure(pageScripts(dist, pages), true)].sort();
+
 export function measureBundles(root: string): Readonly<Record<string, BundleSize>> {
+  const measured = new Map<string, string[]>();
+  const entry = (bundle: Bundle, id: string): string[] => {
+    const dist = join(root, bundle.dist);
+    if (!existsSync(dist)) throw new Error(`${id}: no build output at ${bundle.dist}; run \`bun run build\``);
+    const { carries, shell, exclude, chunk, chunkLazy } = bundle;
+    const names = chunkNames(chunk);
+    return names !== undefined
+      ? reachChunks(
+          dist,
+          bundle.pages[0] ?? "",
+          names,
+          chunkLazy === true,
+          id === "catalog-playground" ? ["credits", "emit", "finished", "FinishControls"] : [],
+          bundle.chunkShell ?? [],
+        )
+      : bundle.past !== undefined
+        ? reachPast(dist, bundle.pages, bundle.past)
+        : carries === undefined || shell === undefined
+          ? reach(dist, bundle.pages)
+          : reachThreeD(dist, bundle.pages, carries, shell, exclude);
+  };
+  // The lines that count a named set first, then the remainder lines against what they already count.
+  for (const [id, bundle] of Object.entries(bundles)) if (bundle.rest !== true) measured.set(id, entry(bundle, id));
+  const counted = new Set([...measured.values()].flat());
+  for (const [id, bundle] of Object.entries(bundles)) {
+    if (bundle.rest !== true) continue;
+    const dist = join(root, bundle.dist);
+    if (!existsSync(dist)) throw new Error(`${id}: no build output at ${bundle.dist}; run \`bun run build\``);
+    measured.set(id, reachEverything(dist, bundle.pages).filter((file) => !counted.has(file)));
+  }
   return Object.fromEntries(
-    Object.entries(bundles).map(([id, bundle]): readonly [string, BundleSize] => {
-      const dist = join(root, bundle.dist);
-      if (!existsSync(dist)) throw new Error(`${id}: no build output at ${bundle.dist}; run \`bun run build\``);
-      const { carries, shell, exclude, chunk, chunkLazy } = bundle;
-      const names = chunkNames(chunk);
-      const files =
-        names !== undefined
-          ? reachChunks(
-              dist,
-              bundle.pages[0] ?? "",
-              names,
-              chunkLazy === true,
-              id === "catalog-playground" ? ["credits", "emit", "finished", "FinishControls"] : [],
-              bundle.chunkShell ?? [],
-            )
-          : carries === undefined || shell === undefined
-            ? reach(dist, bundle.pages)
-            : reachThreeD(dist, bundle.pages, carries, shell, exclude);
-      return [id, { gzipBytes: gzipBytes(files), files: files.map((file) => file.slice(root.length + 1)) }];
-    }),
+    [...measured].map(([id, files]): readonly [string, BundleSize] => [
+      id,
+      { gzipBytes: gzipBytes(files), files: files.map((file) => file.slice(root.length + 1)) },
+    ]),
   );
 }
 

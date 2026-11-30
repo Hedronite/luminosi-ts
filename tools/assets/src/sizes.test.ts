@@ -128,6 +128,11 @@ describe("measureBundles", () => {
   write("apps/catalog/dist/element.html", page("/assets/element.js"));
   write("apps/catalog/dist/assets/element.js", "const draw=()=>import(`./draw.js`);export{draw};");
   write("apps/catalog/dist/assets/draw.js", 'import{t}from"./three.js";export const d=t;');
+  // The still rig's page and the finish probe's: each ships in the catalog dist, so each is a line of its own.
+  write("apps/catalog/dist/still.html", page("/assets/still.js"));
+  write("apps/catalog/dist/assets/still.js", 'import{t}from"./three.js";import{r}from"./react.js";export const s = t ?? r;');
+  write("apps/catalog/dist/finish-probe.html", page("/assets/finish-probe.js"));
+  write("apps/catalog/dist/assets/finish-probe.js", "export const p = 1;");
   write("apps/site/dist/index.html", page("/_astro/island.js"));
   write("apps/site/dist/_astro/island.js", "export const i = 1;");
   const sizes = measureBundles(root);
@@ -155,6 +160,8 @@ describe("measureBundles", () => {
   });
 
   it("takes a lazy chunk's set by its name: the chunk and its static imports past the shell, no dynamic imports, none of the shell", () => {
+    expect(names("catalog-still")).toEqual(["still.js"]);
+    expect(names("catalog-probe")).toEqual(["finish-probe.js"]);
     expect(names("catalog-panel")).toEqual(["ParameterPanel-x1Y2.js", "paramFit-q9.js"]);
     expect(names("catalog-playground")).toEqual(["Playground-a1B2.js", "PlaygroundStage-x9Y8.js", "pg-extra.js", "stage-view.js", "three.js"]);
     expect(names("catalog-export")).toEqual(["credits-c3D4.js", "emit-q1.js"]);
@@ -181,6 +188,10 @@ describe("measureBundles", () => {
       writeMissing("apps/catalog/dist/assets/main.js", "export const m = 1;");
       writeMissing("apps/catalog/dist/assets/embed.js", "export const e = 1;");
       writeMissing("apps/catalog/dist/assets/element.js", "export const el = 1;");
+      writeMissing("apps/catalog/dist/still.html", page("/assets/still.js"));
+      writeMissing("apps/catalog/dist/assets/still.js", "export const s = 1;");
+      writeMissing("apps/catalog/dist/finish-probe.html", page("/assets/probe.js"));
+      writeMissing("apps/catalog/dist/assets/probe.js", "export const p = 1;");
       writeMissing("apps/site/dist/index.html", page("/_astro/island.js"));
       writeMissing("apps/site/dist/_astro/island.js", "export const i = 1;");
       const broken = measureBundles(renamed);
@@ -286,6 +297,28 @@ describe("measureBundles", () => {
 
   it("reports reachable dist files that no budget line counts", () => {
     expect(unmeasuredReachable(root)).toEqual([]);
+  });
+  it("walks a nested page too: a chunk only a folder's index.html loads is named, not passed", () => {
+    // The site dist can hold pages below its root (a docs folder); the walk is recursive, so a chunk only they load counts.
+    const nested = mkdtempSync(join(tmpdir(), "lts-nested-page-"));
+    try {
+      const writeNested = (path: string, text: string): void => {
+        mkdirSync(dirname(join(nested, path)), { recursive: true });
+        writeFileSync(join(nested, path), text);
+      };
+      // Every page a line names must exist for the measure to run; only the nested one is new.
+      for (const [name, script] of [["index", "main"], ["embed", "embed"], ["element", "element"], ["still", "still"], ["finish-probe", "probe"]] as const) {
+        writeNested(`apps/catalog/dist/${name}.html`, page(`/assets/${script}.js`));
+        writeNested(`apps/catalog/dist/assets/${script}.js`, "export const s = 1;");
+      }
+      writeNested("apps/site/dist/index.html", page("/_astro/island.js"));
+      writeNested("apps/site/dist/_astro/island.js", "export const i = 1;");
+      writeNested("apps/site/dist/docs/index.html", page("/_astro/docs.js"));
+      writeNested("apps/site/dist/_astro/docs.js", "export const d = 1;");
+      expect(unmeasuredReachable(nested)).toEqual(["apps/site/dist/_astro/docs.js"]);
+    } finally {
+      rmSync(nested, { recursive: true, force: true });
+    }
   });
 
   it("leaves out a lazy chunk whose reach has no 3D, and a page script that has none", () => {

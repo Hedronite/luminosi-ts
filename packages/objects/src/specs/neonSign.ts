@@ -17,6 +17,12 @@ export interface NeonSignOptions {
   readonly glow?: number;
 }
 
+/** What the sign draws at its defaults: the object budget line and the tests that pin it read this, not a second copy. */
+export const NEON_SIGN_DRAW = { draws: 15, triangles: 5_504 } as const;
+
+/** The inner width the word may fill, inside the border and its stroke: the word is scaled to it, never past it. */
+export const NEON_SIGN_TEXT_WIDTH = 1;
+
 type V2 = readonly [number, number];
 
 const QUARTER = Math.PI / 2;
@@ -87,7 +93,7 @@ export function neonSignSpec({ text = "OPEN", glow = 1.6 }: NeonSignOptions = {}
         material: "plate",
       },
       // The word, in glowing strokes, centred on the plate.
-      { id: "word", parent: "plate", shape: { type: "text", text: checkText(text), size: 0.2, radius: 0.016, align: "center" }, shader: neon(1), position: [0, -0.1, FRONT] },
+      { id: "word", parent: "plate", shape: { type: "text", text: checkText(text), size: 0.2, maxWidth: NEON_SIGN_TEXT_WIDTH, radius: 0.016, align: "center" }, shader: neon(1), position: [0, -0.1, FRONT] },
       // The border: a closed spline round the plate's edge, glowing too.
       {
         id: "border",

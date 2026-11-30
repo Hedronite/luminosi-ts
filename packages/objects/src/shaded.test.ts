@@ -90,6 +90,18 @@ describe("parts drawn with a surface shader", () => {
     expect(bad({ id: "toon", params: { bands: 9 } })).toThrow(/could not be made/);
   });
 
+  it("rejects a parameter the shader does not have, naming the part and the key, at build and at set", () => {
+    const bad = (shader: Raw): (() => Object3D) => () => build(specOf([{ shape: box, shader }]));
+    expect(bad({ id: "toon", params: { colour: "#ffffff" } })).toThrow(
+      /part "part-0": shader "toon" could not be made: shader "toon" has no parameter "colour"/,
+    );
+    const root = buildRecorded(sign());
+    expect(() => setPartShader(root, "part-1", { colour: "#ffffff" })).toThrow(
+      /part "part-1": shader "toon" has no parameter "colour"/,
+    );
+    expect(readUniform(root, "part-1", "outline")).toBe(0.2);
+    disposeObject(root);
+  });
   it("gives each shader part a material of its own, even two alike, and copies of one part share it", () => {
     const root = build(specOf([{ shape: box, shader: { id: "pulse" } }, { shape: box, shader: { id: "pulse" } }, { shape: box, shader: { id: "pulse" }, repeat: { kind: "linear", count: 3, offset: [1, 0, 0] } }]));
     const named = meshes(root).map((mesh) => materialsOf(mesh)[0]?.name);

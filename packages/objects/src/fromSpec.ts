@@ -164,7 +164,9 @@ export function createObjectFromSpec(spec: ObjectSpec, { palette = neutral.scene
       try {
         made = shaders.create(part.shader.id, part.shader.params, palette);
       } catch (error: unknown) {
-        throw new Error(`part "${part.id}": shader "${part.shader.id}" could not be made`, { cause: error });
+        // The cause says what is wrong (an unknown id, a parameter the shader does not have); the part says where.
+        const why = error instanceof Error ? `: ${error.message}` : "";
+        throw new Error(`part "${part.id}": shader "${part.shader.id}" could not be made${why}`, { cause: error });
       }
       made.material.name = `shader:${part.id}`;
       shaded.set(part.id, made);

@@ -7,7 +7,7 @@ import { specOps } from "../ops.js";
 import { recolorObject } from "../recolor.js";
 import { specShaders } from "../shaded.js";
 import { parseObjectSpec } from "../spec.js";
-import { neonSignSpec } from "./neonSign.js";
+import { NEON_SIGN_DRAW, NEON_SIGN_TEXT_WIDTH, neonSignSpec } from "./neonSign.js";
 
 type Drawn = Mesh<BufferGeometry, Material | Material[]>;
 const isDrawn = (object: Object3D): object is Drawn => object instanceof Mesh;
@@ -54,18 +54,51 @@ describe("neonSignSpec, the ObjectSpec v2 showcase", () => {
 
   it("draws in 15 calls and 5504 triangles, all finite, about 1.2 units across", () => {
     const root = build();
-    expect(meshes(root)).toHaveLength(15);
-    expect(triangles(root)).toBe(5504);
+    expect(meshes(root)).toHaveLength(NEON_SIGN_DRAW.draws);
+    expect(triangles(root)).toBe(NEON_SIGN_DRAW.triangles);
     expect(meshes(root).every(({ geometry }) => Array.from(geometry.getAttribute("position").array).every((value) => Number.isFinite(value)))).toBe(true);
     const box = new Box3().setFromObject(root, true);
     expect(box.max.x - box.min.x).toBeCloseTo(1.22, 1);
     disposeObject(root);
   });
 
+  it("fits its text to the plate: a long word scales down, the default keeps its size", () => {
+    const wordBox = (text: string): { halfWidth: number; height: number; triangles: number } => {
+      const root = createObjectFromSpec(neonSignSpec({ text }), { palette: neutral.scene, ops: specOps, shaders: specShaders() });
+      const word = meshes(root).find((mesh) => mesh.name === "word");
+      if (word === undefined) throw new Error("no word");
+      const box = new Box3().setFromObject(word, true);
+      const measured = {
+        halfWidth: Math.max(Math.abs(box.min.x), Math.abs(box.max.x)),
+        height: box.max.y - box.min.y,
+        triangles: triangles(root),
+      };
+      disposeObject(root);
+      return measured;
+    };
+    const open = wordBox("OPEN");
+    // The default word is not scaled: its cap height plus the stroke radius is the size it asks for, and it fits.
+    expect(open.height).toBeCloseTo(0.2 + 2 * 0.016, 2);
+    expect(open.halfWidth).toBeLessThan(NEON_SIGN_TEXT_WIDTH / 2);
+    for (const text of ["O", "OPEN", "Hi there", "WELCOME", "W".repeat(12)]) {
+      const measured = wordBox(text);
+      // Stroke centres fit the declared width; the bbox adds the stroke radius, still inside the plate.
+      expect(measured.halfWidth).toBeLessThanOrEqual(NEON_SIGN_TEXT_WIDTH / 2 + 0.016 + 1e-6);
+      expect(measured.height).toBeLessThanOrEqual(open.height + 1e-6);
+    }
+    // Scaling changes no triangle: it is the same strokes, drawn smaller.
+    const wide = neonSignSpec({ text: "W".repeat(12) });
+    const free = { ...wide, parts: wide.parts.map((part) => (part.shape.type === "text" ? { ...part, shape: { ...part.shape, maxWidth: undefined } } : part)) };
+    const fitted = createObjectFromSpec(wide, { palette: neutral.scene, ops: specOps, shaders: specShaders() });
+    const unfitted = createObjectFromSpec(free, { palette: neutral.scene, ops: specOps, shaders: specShaders() });
+    expect(triangles(fitted)).toBe(triangles(unfitted));
+    disposeObject(fitted);
+    disposeObject(unfitted);
+  });
   it("merges to one mesh per material and one per shader part, with the same triangles", () => {
     const root = build("material");
     expect(meshes(root).map((mesh) => mesh.name)).toEqual(["material:plate", "shader:word", "shader:border", "material:metal"]);
-    expect(triangles(root)).toBe(5504);
+    expect(triangles(root)).toBe(NEON_SIGN_DRAW.triangles);
     disposeObject(root);
   });
 

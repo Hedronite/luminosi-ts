@@ -3,7 +3,7 @@ import { Scene } from "@hedronite/lts-adapters/scene";
 import { WebGPUCanvas } from "@hedronite/lts-adapters/webgpu";
 import type { Scene as SceneDocument } from "@hedronite/lts-scene";
 import type { ScenePalette } from "@hedronite/lts-tokens";
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { useThree } from "@react-three/fiber";
 import type { Object3D } from "three";
 import type { EffectClock } from "@hedronite/lts-shaders/three";
@@ -47,6 +47,9 @@ export default function PlaygroundStage({
   shaderClock,
   writeShaderTime,
 }: PlaygroundStageProps) {
+  // The scene's build-start reader, kept across scenes: the stage hands a new one whenever the scene is made.
+  const buildStarts = useRef<(() => number) | undefined>(undefined);
+  const effectsSettled = useRef<(() => boolean) | undefined>(undefined);
   return (
     <WebGPUCanvas frameloop={stageFrameloop(onscreen, !animated || motion.still)} dpr={[1, 2]} camera={{ position: [0, 2.2, 5.5], fov: 40 }}>
       <WakeOnShow shown={onscreen} />
@@ -65,9 +68,15 @@ export default function PlaygroundStage({
           onEffectTargets={(ids) => {
             noteEffectTargets(host.current, ids);
           }}
+          onBuildStarts={(read) => {
+            buildStarts.current = read;
+          }}
+          onEffectsSettled={(read) => {
+            effectsSettled.current = read;
+          }}
         />
       </EffectClockProvider>
-      <GpuCounts target={host} clockRef={clockRef} shaderClock={shaderClock} watch={builtRef} screenEffects holdRef={motion.holdRef} />
+      <GpuCounts target={host} clockRef={clockRef} shaderClock={shaderClock} watch={builtRef} shown={onscreen} screenEffects holdRef={motion.holdRef} buildStarts={buildStarts} effectsSettled={effectsSettled} />
     </WebGPUCanvas>
   );
 }

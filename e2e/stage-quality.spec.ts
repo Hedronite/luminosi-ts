@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { builds, expect, expectRenderer, settledBuilds, test } from "./fixtures.js";
+import { builds, counted, expect, expectRenderer, settledBuilds, test } from "./fixtures.js";
 
 // The stage controls (room, quality, shadows, bloom, depth of field, tone mapping, exposure) write to a stage that is already built:
 // nothing is built again. Each switch below must also show that it did something (the scene graph, the render targets or the picture),
@@ -263,20 +263,54 @@ async function everything(page: Page): Promise<void> {
 }
 
 /** The frame count, once it has held still for `quiet` ms. A stage that never stops drawing fails here, and says so. */
-async function held(host: Locator, quiet = 900): Promise<number> {
-  let last = -1;
+/**
+ * Waits until the page reports the stage idle for `quiet` ms (`data-stage-idle`, ms since the last frame drawn) and
+ * returns its frame count. The stage publishes that itself, so the wait follows a real quiet state rather than a gap
+ * between two readings; a stage that keeps drawing never claims it, so the poll fails on its timeout instead of passing.
+ */
+/**
+ * The frame count of a stage that has settled, held for one strict window.
+ *
+ * The named signal first: `data-stage-effects` is `settled` once the screen-effect pipeline the document asks for is built
+ * and has drawn a pass since (`none` when it asks for none). The attribute must exist and carry one of those two words —
+ * a missing or renamed attribute fails here, never falls through to `none` — then `data-stage-idle` must reach `quiet`,
+ * and one window with no retry: a frame or a build start inside it is red.
+ */
+async function held(host: Locator, quiet = 1500): Promise<number> {
+  await expect(host, "the stage publishes data-stage-effects").toHaveAttribute("data-stage-effects", /^(settled|none|pending)$/);
+  await expect
+    .poll(async () => (await host.getAttribute("data-stage-effects")) ?? "pending", {
+      message: "the stage reports its effect pipeline settled",
+      timeout: 30_000,
+    })
+    .not.toBe("pending");
+  await expect
+    .poll(async () => number(host, "data-stage-idle"), { message: "the stage reports a settled idle", timeout: 30_000 })
+    .toBeGreaterThanOrEqual(quiet);
+  // A stable pair as well as a quiet one: a main thread blocked under load can report a large idle across the block and
+  // then drain the frames it queued the moment it unfreezes, which is a starvation artefact, not a stage that draws.
+  let frames = await number(host, "data-frames");
+  let since = Date.now();
   await expect
     .poll(
       async () => {
-        const before = await number(host, "data-frames");
-        await host.page().waitForTimeout(quiet);
-        last = await number(host, "data-frames");
-        return last - before;
+        const now = await number(host, "data-frames");
+        const idle = await number(host, "data-stage-idle");
+        if (now !== frames) {
+          frames = now;
+          since = Date.now();
+          return "moving";
+        }
+        return idle >= quiet && Date.now() - since >= 400 ? "still" : "moving";
       },
-      { message: "the stage stops drawing", timeout: 20_000 },
+      { message: "the frame count holds still out of view", timeout: 30_000, intervals: [200, 300, 500] },
     )
-    .toBe(0);
-  return last;
+    .toBe("still");
+  const starts = await counted(host, "data-build-starts");
+  await host.page().waitForTimeout(quiet);
+  expect(await number(host, "data-frames"), "no frame in the held window").toBe(frames);
+  expect(await counted(host, "data-build-starts"), "no build starts in the held window").toBe(starts);
+  return frames;
 }
 
 test("an animated playground with every stage feature draws nothing out of view, and resumes when it returns", async ({ page }) => {
@@ -294,6 +328,9 @@ test("an animated playground with every stage feature draws nothing out of view,
     window.scrollTo(0, document.body.scrollHeight);
   });
   await expect(host).not.toBeInViewport();
+  // The stage's own view state, not the browser's: its frame loop follows `shown`, so the still window is measured only
+  // once the stage has taken itself off screen (an observer callback can lag the scroll by a frame or two).
+  await expect(host, "the stage knows it is away").toHaveAttribute("data-stage-shown", "false");
   const away = await held(host);
   await page.waitForTimeout(1500);
   expect(await number(host, "data-frames"), "no frames out of view").toBe(away);

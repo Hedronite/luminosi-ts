@@ -1,5 +1,11 @@
 /// <reference types="node" />
 import ReactThreeTestRenderer from "@react-three/test-renderer";
+import { NEON_SIGN_DRAW, neonSignSpec } from "@hedronite/lts-objects";
+import { specOps } from "@hedronite/lts-objects/ops";
+import { specShaders } from "@hedronite/lts-objects/shaders";
+import { createObjectFromSpec } from "@hedronite/lts-objects/three";
+import { disposeObject } from "@hedronite/lts-primitives/three";
+import { neutral } from "@hedronite/lts-tokens";
 import { migrate } from "@hedronite/lts-scene";
 import { toTsx } from "@hedronite/lts-scene/emit";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -40,6 +46,7 @@ const named = (root: Object3D, name: string): Object3D => {
   return found;
 };
 
+const NEON_SIGN_TEXT_TRIANGLES = 6008;
 describe("the emitted React code, mounted", () => {
   it("draws the document's nodes where it says: a parent's children stand in its group, with its transform", async () => {
     const result = migrate(readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "transform-hierarchy.json"), "utf8"));
@@ -99,15 +106,43 @@ describe("the emitted React code, mounted", () => {
         found.traverse((object) => {
           if (isMesh(object)) meshes.push(object);
         });
-        if (meshes.length !== 15) throw new Error(`${String(meshes.length)} meshes so far`);
+        if (meshes.length !== NEON_SIGN_DRAW.draws) throw new Error(`${String(meshes.length)} meshes so far`);
         return meshes;
       },
       { timeout: 15_000, interval: 50 },
     );
     const shaded = sign.flatMap((mesh) => (Array.isArray(mesh.material) ? mesh.material : [mesh.material])).map((material) => material.name).filter((name) => name.startsWith("shader:"));
     expect(shaded.sort()).toEqual(["shader:border", "shader:word"]);
+    // A mesh can be empty and still be a mesh: the triangle total is what says the operations drew something.
+    // Triangles, not vertices or indices: an empty geometry draws none, and a mesh that draws none is never a pass.
+    // At runtime a plant can hand a geometry no position attribute at all: the read must yield 0 there and fail on the
+    // assertion below, never on a property read.
+    const verticesOf = (geometry: Mesh["geometry"]): number => {
+      const index = geometry.index;
+      const attributes: Readonly<Record<string, { readonly count: number } | undefined>> = geometry.attributes;
+      const position = attributes["position"];
+      return index?.count ?? (position === undefined ? 0 : position.count);
+    };
+    const trianglesOf = (meshes: readonly Mesh[]): number =>
+      meshes.reduce((total, { geometry }) => total + verticesOf(geometry) / 3, 0);
+    const mounted = trianglesOf(sign);
+    // The same spec, built directly: the emitted object must draw exactly what its descriptor draws.
+    const direct = createObjectFromSpec(neonSignSpec({ text: "Hi there", glow: 2 }), { palette: neutral.scene, ops: specOps, shaders: specShaders() });
+    const directMeshes: Mesh[] = [];
+    direct.traverse((object) => {
+      if (isMesh(object)) directMeshes.push(object);
+    });
+    expect(mounted).toBe(trianglesOf(directMeshes));
+    // Every mesh it reports draws: an empty geometry fails here, on the assertion, rather than crashing the count.
+    for (const [index, mesh] of sign.entries()) {
+      const vertices = verticesOf(mesh.geometry);
+      expect(vertices, `mesh ${String(index)} has vertices`).toBeGreaterThan(0);
+    }
+    // The exact figure for this document, pinned: a sweep or merge that draws less is red, not merely smaller.
+    expect(mounted).toBe(NEON_SIGN_TEXT_TRIANGLES);
     // The document's own text, not the default, reached the build.
     expect(toTsx(result.scene)).toContain('object="your-neon-sign" params={{ glow: 2, text: "Hi there" }}');
+    disposeObject(direct);
     await renderer.unmount();
   }, 30_000);
 

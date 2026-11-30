@@ -615,11 +615,13 @@ export function Playground() {
             </div>
           )}
 
-          <label className="flex flex-col gap-1 text-sm">
-            <span>
-              Light <output>{doc.lights.intensity.toFixed(1)}</output>
-            </span>
+          <div className="flex flex-col gap-1 text-sm">
+            {/* The label names the slider by `for`: wrapped, it would name the <output> (a labelable element) instead. */}
+            <label htmlFor="playground-light">
+              Light <output htmlFor="playground-light">{doc.lights.intensity.toFixed(1)}</output>
+            </label>
             <input
+              id="playground-light"
               type="range"
               min={0.2}
               max={2.5}
@@ -636,7 +638,7 @@ export function Playground() {
                 setHistory(endGesture);
               }}
             />
-          </label>
+          </div>
 
           <Suspense fallback={null}><StageControls
             environment={doc.environment}

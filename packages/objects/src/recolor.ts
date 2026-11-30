@@ -41,5 +41,11 @@ export function recolorObject(root: Object3D, palette: ScenePalette): void {
 export function setPartShader(root: Object3D, partId: string, params: Readonly<Record<string, unknown>>): boolean {
   const part = shaded.get(root)?.get(partId);
   if (part === undefined) throw new RangeError(`"${root.name}" has no part "${partId}" drawn with a shader`);
-  return part.set(params);
+  try {
+    return part.set(params);
+  } catch (error) {
+    // The shader's own error names the shader and the key; the caller needs the part too.
+    if (error instanceof RangeError) throw new RangeError(`part "${partId}": ${error.message}`, { cause: error });
+    throw error;
+  }
 }
