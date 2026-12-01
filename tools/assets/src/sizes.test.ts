@@ -18,13 +18,13 @@ describe("checkAgainst", () => {
   it("passes what is within its budget, to the byte", () => {
     const { rows, problems } = checkAgainst(budgets, { ...measured, bundles: { entry: { gzipBytes: 1000, files: ["entry.js"] } } });
     expect(problems).toEqual([]);
-    expect(rows.map((row) => [row.id, row.ok])).toEqual([["entry", true], ["cube", true], ["images", true]]);
+    expect(rows.map((row) => [row.id, row.ok])).toEqual([["entry", true], ["sheet", true], ["cube", true], ["images", true]]);
   });
 
   it("names a number over its budget", () => {
     const { rows, problems } = checkAgainst(budgets, { ...measured, bundles: { entry: { gzipBytes: 1001, files: ["entry.js"] } }, objects: { cube: { drawCalls: 3, triangles: 12 } } });
     expect(problems).toEqual(["entry: gzipBytes 1001 > budget 1000", "cube: drawCalls 3 > budget 2"]);
-    expect(rows.map((row) => row.ok)).toEqual([false, false, true]);
+    expect(rows.map((row) => row.ok)).toEqual([false, true, false, true]);
   });
 
   it("names golden images over their budget, in total or one by one", () => {
