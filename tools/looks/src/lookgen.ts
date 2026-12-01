@@ -4,7 +4,7 @@ import { generateLook, type GenerateOptions } from "@hedronite/lts-tokens";
 import type { Preset } from "@hedronite/lts-tokens";
 
 /** The four looks the pack ships: two that serve both schemes, one light only, one dark only (R30.1). */
-export const SEEDS: readonly (number | { readonly seed: number; readonly scheme: "light" | "dark" })[] = [
+const SEEDS: readonly (number | { readonly seed: number; readonly scheme: "light" | "dark" })[] = [
   42,
   1337,
   { seed: 2027, scheme: "light" },
@@ -34,7 +34,7 @@ export function renderGeneratedLooks(): string {
 }
 
 /** Every field of a look, flattened to `look.field` paths, for a diff that names what moved. */
-export function fieldsOf(look: Preset): ReadonlyMap<string, string> {
+function fieldsOf(look: Preset): ReadonlyMap<string, string> {
   const flat = new Map<string, string>();
   const walk = (prefix: string, value: unknown): void => {
     if (typeof value === "object" && value !== null) {

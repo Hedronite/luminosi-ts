@@ -65,7 +65,7 @@ export type SceneLookPalette = ScenePalette & SceneLighting;
 export type LookCategoryId = "core" | "virtualmachinist" | "omarchy" | "generated";
 
 /** What a generated look was made from: its seed, so the card can say so and a reader can regenerate it (R30.1). */
-export interface GeneratedOrigin {
+interface GeneratedOrigin {
   readonly seed: number;
 }
 
