@@ -24,4 +24,5 @@ export {
   type ScenePalette,
   type ToneMapping,
 } from "./presets.js";
-export { duration, radius } from "./scales.js";
+export { duration, easing, elevation, radius, spacing, type } from "./scales.js";
+export type { EasingName, ElevationName, SpacingStepName, TypeStep, TypeStepName } from "./scales.js";

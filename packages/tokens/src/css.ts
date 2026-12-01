@@ -1,5 +1,5 @@
 import type { Palette, Preset } from "./presets.js";
-import { radius } from "./scales.js";
+import { easing, elevation, radius, spacing, type } from "./scales.js";
 
 const kebab = (name: string): string => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 const keys: readonly (keyof Palette)[] = ["surface", "surfaceRaised", "fg", "fgMuted", "line", "accent", "accentText", "onAccent"];
@@ -7,17 +7,50 @@ const keys: readonly (keyof Palette)[] = ["surface", "surfaceRaised", "fg", "fgM
 const vars = (palette: Palette): string => keys.map((key) => `  --lts-${kebab(key)}: ${palette[key]};`).join("\n");
 
 /**
+ * Defaults this theme removes by name, never by namespace: `--shadow-*: initial` would take `lg` with it, and
+ * `lg` is in use. `tokens.test.ts` scans the repository for each of these and fails on a class that uses one,
+ * so a name only leaves this list by being used again (see R14, "no silent loss").
+ */
+export const removedDefaults = {
+  text: ["5xl", "6xl", "7xl", "8xl", "9xl"],
+  shadow: ["2xs", "xs", "sm", "md", "xl", "2xl"],
+  ease: ["in", "out", "in-out", "linear"],
+} as const;
+
+const removalLines = [
+  ...removedDefaults.text.map((name) => `  --text-${name}: initial;`),
+  ...removedDefaults.shadow.map((name) => `  --shadow-${name}: initial;`),
+  ...removedDefaults.ease.map((name) => `  --ease-${name}: initial;`),
+];
+
+// `--text-<step>` and its leading are Tailwind 4's own pair, written as it writes them (a unitless calc of the
+// line box over the size), so stating the scale moves no pixel.
+const typeLines = Object.entries(type).flatMap(([name, step]) => [
+  `  --text-${name}: ${String(step.size)}rem;`,
+  `  --text-${name}--line-height: calc(${String(step.lineBox)} / ${String(step.size)});`,
+]);
+const spacingLines = Object.entries(spacing).map(([name, rem]) => `  --spacing-${name}: ${String(rem)}rem;`);
+const elevationLines = Object.entries(elevation).map(([name, value]) => `  --shadow-${name}: ${value};`);
+const easingLines = Object.entries(easing).map(([name, curve]) => `  --ease-${name}: ${curve};`);
+
+/**
  * The CSS for a set of presets: a Tailwind 4 `@theme inline` block mapping utilities
- * (`bg-surface`, `text-fg`, `border-line`, `bg-accent`, …) to variables, then the variables
- * per preset and color scheme. The first preset is the default; others apply under
- * `[data-preset="id"]` on the root element. A preset with a fixed `scheme` sets that one scheme and
+ * (`bg-surface`, `text-fg`, `border-line`, `bg-accent`, `p-4`, `text-lg`, `shadow-raised`, `ease-standard`, …)
+ * to variables, then the variables per preset and color scheme. The first preset is the default; others apply
+ * under `[data-preset="id"]` on the root element. A preset with a fixed `scheme` sets that one scheme and
  * ignores the viewer's preference.
  */
 export function themeCss(all: readonly Preset[]): string {
   const theme = [
     "@theme inline {",
+    ...removalLines,
+    "",
     ...keys.map((key) => `  --color-${kebab(key)}: var(--lts-${kebab(key)});`),
     ...Object.entries(radius).map(([name, rem]) => `  --radius-${name}: ${String(rem)}rem;`),
+    ...typeLines,
+    ...spacingLines,
+    ...elevationLines,
+    ...easingLines,
     "}",
   ].join("\n");
   const blocks = all.map((preset, index) => {

@@ -42,6 +42,18 @@ def base-tokens [e: record] { tokens $e | where {|t| not ($t | str contains ":")
 const INTERACTIVE = [button a input select textarea summary]
 const STATIC_TAGS = [div span li section article p td tr img]
 # A Tailwind palette color on any color utility, with any variants: bg-blue-500, hover:text-white, ring-zinc-300/40.
+# The G1 scales, as the values a rule accepts: a step of the spacing grid, the eight type steps, the four elevation
+# levels, plus the two allowances a rule must not flag (a reset, and no arbitrary value is allowed yet).
+const SPACE_STEPS = ["1" "2" "3" "4" "5" "6" "8" "10" "12"]
+# Values that carry no scale: a reset, a hairline, a size to the content or to the container.
+const SPACE_FREE = ["0" "px" "auto" "full" "reverse"]
+# An arbitrary spacing value is allowed only here, by name, with the layout reason it exists for.
+const SPACE_ALLOWANCE = ["[50%]"] # centring: half the container, a fraction written as a percentage
+const TYPE_STEPS = ["xs" "sm" "base" "lg" "xl" "2xl" "3xl" "4xl"]
+const ELEVATION_STEPS = ["raised" "overlay" "popover" "sheet" "none"]
+# Tailwind's own shadow sizes: a name in this set is a size, so it is judged; anything else after `shadow-` is a colour.
+const ELEVATION_SIZES = ["2xs" "xs" "sm" "md" "lg" "xl" "2xl" "inner"]
+const EASING_STEPS = ["standard" "enter" "exit" "emphasized"]
 const PRIMITIVE_COLOR = '^([a-z-]+:)*(bg|text|border|ring|outline|fill|stroke|from|to|via|divide|decoration|shadow|caret)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black|white)(-[0-9]{2,3})?(/[0-9]+)?$'
 
 def element-rules [] {
@@ -119,10 +131,6 @@ def element-rules [] {
           let n = ($px | first | get n | into float)
           (if ($px | first | get u) == "rem" { $n * 16 } else { $n }) < 12
         } } } }
-    { id: "type.off-scale", area: type, severity: low, trigger: false,
-      what: "an arbitrary font size or pixel line height off the scale"
-      fix: "a step of the type scale; unitless leading"
-      test: {|e| tokens $e | any {|t| $t =~ '(^|:)(text-\[[0-9.]+(px|rem)\]|leading-\[[0-9.]+px\])$' } } }
     { id: "type.truncated-unreachable", area: type, severity: medium, trigger: false,
       what: "text cut off with no way to read the rest"
       fix: "a title with the full text, a tooltip, or an expand path"
@@ -143,6 +151,49 @@ def element-rules [] {
       what: "will-change held permanently"
       fix: "set it only while animating, or drop it"
       test: {|e| tokens $e | any {|t| $t =~ '(^|:)will-change-' } } }
+    # The scales the token package states. A rule here flags any value that is not a step of its own scale: a half
+    # step, a multiplier the grid does not have, a value above the top step, or an arbitrary value outside a named
+    # allowance. Those are the cases a review should hear about even when Tailwind renders them happily.
+    { id: "space.off-scale", area: layout, severity: low, trigger: false,
+      what: "a spacing value that is not a step of the spacing scale"
+      fix: "a step of the spacing scale: p-4 (16px), gap-2 (8px), mt-6 (24px); 12 is the top step"
+      test: {|e| tokens $e | any {|t|
+        let spacing = ($t | parse --regex '^(?:[a-z-]+:)*-?(?:px|py|pt|pb|pl|pr|ps|pe|p|mx|my|mt|mb|ml|mr|ms|me|m|gap-x|gap-y|gap|space-x|space-y)-(?P<v>[^:/]+)(?:/[0-9]+)?$')
+        # Positioning is not on the grid (0, top-1/2, full and auto are all legal), so only an arbitrary offset is judged.
+        let positioning = ($t | parse --regex '^(?:[a-z-]+:)*-?(?:inset-x|inset-y|inset|top|right|bottom|left|start|end)-(?P<v>\[[^\]]+\])$')
+        if ($spacing | is-not-empty) {
+          let v = ($spacing | first | get v)
+          if ($v in $SPACE_FREE) or ($v in $SPACE_STEPS) { false } else {
+            if ($v =~ '^\[.+\]$') { not ($v in $SPACE_ALLOWANCE) } else { true }
+          }
+        } else if ($positioning | is-not-empty) {
+          not (($positioning | first | get v) in $SPACE_ALLOWANCE)
+        } else { false } } } }
+    { id: "elevation.off-scale", area: ui, severity: low, trigger: false,
+      what: "a shadow size that is not a level of the elevation scale"
+      fix: "a level: shadow-raised, shadow-overlay, shadow-popover, shadow-sheet (shadow-none is the reset)"
+      test: {|e| tokens $e | any {|t|
+        let parsed = ($t | parse --regex '^(?:[a-z-]+:)*(?:-)?(?:shadow|drop-shadow)-(?P<v>[^:/]+)(?:/[0-9]+)?$')
+        if ($parsed | is-empty) { false } else {
+          let v = ($parsed | first | get v)
+          # A shadow colour (shadow-black/20, shadow-accent/30) is not a size: it stays quiet. Only the sizes are judged.
+          if ($v in $ELEVATION_STEPS) { false } else { ($v in $ELEVATION_SIZES) or ($v =~ '^\[.+\]$') }
+        } } } }
+    { id: "easing.off-scale", area: motion, severity: low, trigger: false,
+      what: "an easing that is not a curve of the easing scale"
+      fix: "a curve: ease-standard, ease-enter, ease-exit, ease-emphasized"
+      test: {|e| tokens $e | any {|t|
+        let parsed = ($t | parse --regex '^(?:[a-z-]+:)*ease-(?P<v>.+)$')
+        if ($parsed | is-empty) { false } else {
+          let v = ($parsed | first | get v)
+          if ($v =~ '^\[.+\]$') { true } else { not ($v in $EASING_STEPS) }
+        } } } }
+    { id: "type.off-scale", area: type, severity: low, trigger: false,
+      what: "a text size that is not a step of the type scale, or a pixel line height"
+      fix: "a step of the type scale: text-xs (12px) to text-4xl (36px); unitless leading"
+      test: {|e| tokens $e | any {|t|
+        let named = ($t | parse --regex '^(?:[a-z-]+:)*text-(?P<v>xs|sm|base|lg|xl|2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)$')
+        if ($named | is-empty) { $t =~ '(^|:)(text-\[[0-9.]+(px|rem)\]|leading-\[[0-9.]+px\])$' } else { not (($named | first | get v) in $TYPE_STEPS) } } } }
     { id: "copy.vague-action", area: copy, severity: medium, trigger: false,
       what: "an action label that does not say what happens"
       fix: "name the result: \"Delete look\", \"Copy snippet\""
@@ -205,7 +256,7 @@ def text-rules [] {
     # Anchored to each shadow layer after splitting at top-level commas: a zero blur is a focus ring, `inset` (leading or trailing) is a
     # border drawn inside, and a 1px layer after an elevation shadow is a hairline. Evaluated multiline/tab-aware in `glow-shadow-findings`.
     { id: "slop.glow-shadow", area: slop, severity: low, trigger: false, pattern: r#'(?:-(?:webkit|moz)-)?box-shadow\s*:(?:[^;}"']*,\s*)?\s*(?i)0(?:px)?\s+0(?:px)?\s+(?:[4-9]|[1-9]\d+)(?:\.\d+)?px'#, unless: '', skip: ''
-      what: "a glow shadow with no offset and 4px or more of blur: light from nowhere, standing in for elevation", fix: "the elevation tokens (shadow-sm, shadow-lg); a glow is an effect, not elevation" }
+      what: "a glow shadow with no offset and 4px or more of blur: light from nowhere, standing in for elevation", fix: "a level of the elevation scale (shadow-raised, shadow-overlay, shadow-sheet); a glow is an effect, not elevation" }
   ]
 }
 

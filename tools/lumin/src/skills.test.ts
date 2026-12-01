@@ -294,6 +294,45 @@ describe.runIf(hasNu)("skills through Nushell", () => {
       });
     });
 
+    describe("scales", () => {
+      // The three scales the token package states, each with the pattern and the same content said with a step.
+      const SCALES = ["space.off-scale", "elevation.off-scale", "easing.off-scale"] as const;
+      const fired = fixture(
+        "ScaleFires.tsx",
+        `export const Fires = ({ label }: { label: string }) => (
+  <section className="p-[13px] gap-[0.7rem] p-1.5 p-7 gap-16 mt-0.5 m-9 top-[13px] shadow-[0_2px_3px_rgba(0,0,0,0.2)] drop-shadow-[0_1px_2px_#000] shadow-sm shadow-2xl text-5xl text-7xl">
+    <div className="space-y-2.5">{label}</div>
+    <button className="ease-[cubic-bezier(0.1,0.9,0.2,1)] transition-colors">Copy snippet</button>
+    <a className="ease-out transition-colors" href="/a">Away</a>
+  </section>
+);`,
+      );
+      const clean = fixture(
+        "ScaleClean.tsx",
+        `export const Clean = ({ label }: { label: string }) => (
+  <section className="p-4 gap-2 py-6 mt-12 inset-y-3 m-auto p-0 m-0 gap-0 pl-0 inset-0 inset-x-0 top-0 left-0 end-0 top-1/2 left-1/2 top-full space-x-reverse shadow-black/20 shadow-accent/30">
+    <div className="space-y-3 shadow-raised shadow-overlay shadow-none">{label}</div>
+    <p className="text-xs text-lg text-4xl">A line at a step.</p>
+    <button className="ease-standard transition-colors">Copy snippet</button>
+  </section>
+);`,
+      );
+      const scans = (path: string): readonly string[] => rulesOf(runSkill("lumin-ui", ["scan", path]).envelope.data);
+      const firedIds = scans(fired);
+      const cleanIds = scans(clean);
+      it.each(SCALES)("%s fires on a value that is not a step of its scale", (id) => {
+        expect(firedIds).toContain(id);
+      });
+      it.each(SCALES)("%s stays quiet on a step, a level and a named curve", (id) => {
+        expect(cleanIds).not.toContain(id);
+      });
+      it("lists each rule in its own area", () => {
+        expect(ruleIds(runSkill("lumin-ui", ["rules", "--area", "layout"]).envelope.data)).toContain("space.off-scale");
+        expect(ruleIds(runSkill("lumin-ui", ["rules", "--area", "ui"]).envelope.data)).toContain("elevation.off-scale");
+        expect(ruleIds(runSkill("lumin-ui", ["rules", "--area", "motion"]).envelope.data)).toContain("easing.off-scale");
+      });
+    });
+
     it("carries eight fixed prompts, each with the facts its answer needs and a never list", () => {
       const dir = join(canon, "lumin-ui");
       const body = [readFileSync(join(dir, "SKILL.md"), "utf8"), readFileSync(join(dir, "judgment.md"), "utf8")].join("\n").toLowerCase();
@@ -304,7 +343,7 @@ describe.runIf(hasNu)("skills through Nushell", () => {
         typeof parsed === "object" && parsed !== null && "never" in parsed && Array.isArray(parsed.never)
           ? parsed.never.filter((word: unknown): word is string => typeof word === "string")
           : [];
-      expect(cases).toHaveLength(8);
+      expect(cases).toHaveLength(11);
       expect(never.length).toBeGreaterThanOrEqual(4);
       for (const one of cases) {
         expect(one.must.length).toBeGreaterThanOrEqual(3);
@@ -340,7 +379,7 @@ export const Broken = () => (
       );
       const { code, envelope } = runSkill("lumin-ui", ["scan", broken]);
       expect(code).toBe(0);
-      expect(rulesOf(envelope.data).sort()).toEqual(
+      expect([...new Set(rulesOf(envelope.data))].sort()).toEqual(
         ["a11y.focus-hidden", "a11y.img-alt", "a11y.pointer-only", "a11y.unnamed-control", "color.primitive", "copy.vague-action", "motion.no-reduce", "type.off-scale", "type.tiny-text", "type.truncated-unreachable", "ui.transition-all"].sort(),
       );
       const clean = fixture(

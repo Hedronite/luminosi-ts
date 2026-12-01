@@ -21,3 +21,91 @@ An Omarchy look has one scheme, as its theme does (`scheme: "dark"` or `"light"`
 import { hedronite, contrastRatio } from "@hedronite/lts-tokens";
 document.documentElement.dataset.preset = hedronite.id; // switch the look
 ```
+
+## Scales
+
+Four scales describe the interface's type, space, lift and motion. Each lives in a module of its own
+(`src/scales/type.ts`, `spacing.ts`, `elevation.ts`, `easing.ts`) and is re-exported from `scales.ts`, so a page that
+reads one does not pay for the others: the package's JS is side-effect free (`"sideEffects": ["*.css"]`) and an unused
+export is dropped by the bundler.
+
+Units, once each: type sizes and spacing are **rem** (they follow the reader's default), leading is **unitless** (a
+multiple of the size), an elevation is a **`box-shadow` value** and an easing a **`cubic-bezier()`**. None of them is a
+pixel value waiting to be wrong at a different root font size.
+
+### Type
+
+| Step | Size (rem) | px at 16 | Line box (rem) | Leading (unitless) |
+|---|---|---|---|---|
+| `xs` | 0.75 | 12 | 1 | 1.3333 |
+| `sm` | 0.875 | 14 | 1.25 | 1.4286 |
+| `base` | 1 | 16 | 1.5 | 1.5 |
+| `lg` | 1.125 | 18 | 1.75 | 1.5556 |
+| `xl` | 1.25 | 20 | 1.75 | 1.4 |
+| `2xl` | 1.5 | 24 | 2 | 1.3333 |
+| `3xl` | 1.875 | 30 | 2.25 | 1.2 |
+| `4xl` | 2.25 | 36 | 2.5 | 1.1111 |
+
+These are Tailwind 4's own sizes and leadings, stated so the scale can be governed: 12 px is the floor, there is no
+step between two steps, and `text-<step>` sets size and leading together. `--text-5xl` … `--text-9xl` are removed:
+no class uses them.
+
+### Spacing
+
+| Step | rem | px |
+|---|---|---|
+| `1` | 0.25 | 4 |
+| `2` | 0.5 | 8 |
+| `3` | 0.75 | 12 |
+| `4` | 1 | 16 |
+| `5` | 1.25 | 20 |
+| `6` | 1.5 | 24 |
+| `8` | 2 | 32 |
+| `10` | 2.5 | 40 |
+| `12` | 3 | 48 |
+
+Named by their multiplier, so a step and Tailwind's numeric utility are the same length: `p-4` is step `4`. Tailwind's
+`--spacing: 0.25rem` multiplier stays. The steps stop at 48 px: a larger gap is a layout decision, and the review should
+hear about it (`space.off-scale` in `lumin-ui`).
+
+### Elevation
+
+| Level | Value |
+|---|---|
+| `raised` | `0 1px 2px color-mix(in oklab, var(--lts-fg) 12%, transparent)` |
+| `overlay` | `0 8px 24px color-mix(in oklab, var(--lts-fg) 16%, transparent), 0 0 0 1px color-mix(in oklab, var(--lts-line) 100%, transparent)` |
+| `popover` | `0 16px 40px color-mix(in oklab, var(--lts-fg) 20%, transparent), 0 0 0 1px color-mix(in oklab, var(--lts-line) 100%, transparent)` |
+| `sheet` | `0 24px 64px color-mix(in oklab, var(--lts-fg) 24%, transparent)` |
+
+Each value is a `color-mix` of the look's own `--lts-fg`/`--lts-line`, so a shadow follows every preset and both schemes.
+Never a literal color. `overlay` and `popover` carry a 1 px ring rather than a border, so a lifted surface keeps an edge
+without moving the layout. `--shadow-2xs`/`xs`/`sm`/`md`/`xl`/`2xl` are removed; `--shadow-lg` stays because a class still
+uses it.
+
+### Easing
+
+| Name | Curve |
+|---|---|
+| `standard` | `cubic-bezier(0.2, 0, 0, 1)` |
+| `enter` | `cubic-bezier(0, 0, 0.2, 1)` |
+| `exit` | `cubic-bezier(0.4, 0, 1, 1)` |
+| `emphasized` | `cubic-bezier(0.4, 0, 0.2, 1)` |
+
+Every y control point is inside `[0, 1]`: no curve overshoots or bounces, because a bounce is a motion decision to
+justify, not a token to reach for. The four defaults (`in`, `out`, `in-out` and the linear one) are removed; a linear
+curve is written at the call site where it is genuinely meant (a progress bar), and the review names it there.
+
+### The scan that keeps the removals honest
+
+`src/tokens.test.ts` reads **every string and text** in every `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`, `.css`,
+`.astro`, `.html`, `.md` and `.mdx` file under `apps/` and `packages/`, and looks for each removed name as a token —
+in a `className`, a constant, a template literal, a `cn()` argument, an object key, a CSS selector, a README. One hit
+fails. Three trees are not read: `dist`, `node_modules`, and `generated/vendor-pages`, the vendored Markdown the
+open-source pages render as text. A hit that is prose rather than a class survives only by being listed in the test by
+**file and line with its reason** — one entry today, the doc comment in `packages/scene/src/motion/easing.ts` — and a
+second test fails if an allowed hit disappears, so the list cannot outlive its reason. A plant — one removed size, one
+removed shadow and one removed curve on a single element, in any app file — fails all three rows.
+
+```ts
+import { easing, elevation, spacing, type } from "@hedronite/lts-tokens";
+```

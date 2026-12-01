@@ -56,6 +56,10 @@ sizes, one primary action per section, and a visual pass before anything is call
 Fixing: prefer the smallest change up this ladder: delete, use the platform, reuse a token or step that
 exists, correct a value, and only then add something. Colors come from the look's tokens
 (`@hedronite/lts-tokens`), never a literal; a failing pair is fixed in the token or the look, not per element.
+Space, lift and easing come from the same package's scales: `space.off-scale` names an arbitrary padding, margin or gap
+(the fix is a step: `p-4`, `gap-2`), `elevation.off-scale` an arbitrary shadow (the fix is a level: `shadow-raised`,
+`shadow-overlay`), and `easing.off-scale` an arbitrary curve or one of the defaults the package removes (the fix is
+`ease-standard`, `ease-enter`, `ease-exit` or `ease-emphasized`). All three are `low` and never block on their own.
 
 Rules live in the script as data. To add one: a record in `element-rules` (a closure over one JSX element
 row: tag, attrs, class, text, iconOnly, dynamic, ancestors) or `text-rules` (a regex over CSS and HTML
