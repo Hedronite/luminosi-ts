@@ -329,6 +329,7 @@
       "name": "tool-icons",
       "version": "0.0.0",
       "devDependencies": {
+        "@hedronite/lts-primitives": "workspace:*",
         "svgo": "catalog:",
         "tool-vendor": "workspace:*",
         "vitest": "catalog:",

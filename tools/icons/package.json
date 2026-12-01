@@ -10,12 +10,15 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "packs": "bun src/packs.ts",
     "packs:check": "bun src/packs.ts --check",
-    "test": "vitest run"
+    "test": "vitest run",
+    "solids": "bun src/packs.ts hedronite-solids",
+    "solids:check": "bun src/packs.ts hedronite-solids --check"
   },
   "devDependencies": {
+    "@hedronite/lts-primitives": "workspace:*",
     "svgo": "catalog:",
     "tool-vendor": "workspace:*",
-    "zod": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zod": "catalog:"
   }
 }

@@ -21,13 +21,21 @@ describe("icons package license", () => {
   it("names every license of what it ships, as one SPDX expression", () => {
     const named = identifiers(license);
     for (const id of ["MIT", "Apache-2.0", "ISC", "CC-BY-4.0"]) expect(named.has(id)).toBe(true);
-    for (const pack of iconPacks) expect(named.has(pack.license)).toBe(true);
+    // A pack may itself be a choice (the repo's own pack is MIT OR Apache-2.0), so every identifier it names must be in the package's expression.
+    for (const pack of iconPacks) for (const id of identifiers(pack.license)) expect(named.has(id)).toBe(true);
     // The package's own code and its core icons stay a choice between MIT and Apache-2.0.
     expect(license.startsWith("(MIT OR Apache-2.0) AND ")).toBe(true);
   });
 
   it("ships the license text of each source, crediting its authors", () => {
-    for (const pack of iconPacks) {
+    const ours = iconPacks.filter((pack) => pack.id === "hedronite-solids");
+    const vendored = iconPacks.filter((pack) => pack.id !== "hedronite-solids");
+    // The repo's own pack ships the repo's own LICENSE, so the file is that text exactly, not a vendor's long one.
+    for (const pack of ours) {
+      expect(read(`../licenses/${sourceOf(pack.id)}.txt`).trim()).toBe(read("../../../LICENSE").trim());
+      expect(pack.license).toBe("MIT OR Apache-2.0");
+    }
+    for (const pack of vendored) {
       const text = read(`../licenses/${sourceOf(pack.id)}.txt`);
       expect(text.length).toBeGreaterThan(500);
       expect(text.toLowerCase()).toContain((pack.credit.split(" ")[0] ?? pack.credit).toLowerCase());

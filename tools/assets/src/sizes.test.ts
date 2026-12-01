@@ -336,6 +336,25 @@ describe("measureBundles", () => {
     expect(problems).toEqual([`scene-element-3d: gzipBytes ${String(after)} > budget ${String(after - 1)}`]);
   });
 
+  it("keeps an icon pack on its count, its largest icon and its bytes, and fails one past each", () => {
+    const limits = { icons: { "hedronite-solids": { count: 35, maxPathBytes: 4038, totalBytes: 60352 } } };
+    const fit = { count: 35, maxPathBytes: 3938, totalBytes: 60252 };
+    const ok = checkAgainst({ models: {}, bundles: {}, styles: {}, objects: {}, goldens: {}, ...limits }, { bundles: {}, styles: {}, objects: {}, goldens: {}, icons: { "hedronite-solids": fit } });
+    expect(ok.problems).toEqual([]);
+    // The count has no slack: a 36th icon is a change to the pack, not a rounding, so it fails at 35 against 35.
+    const icon = (over: Partial<typeof fit>) => ({ ...fit, ...over });
+    for (const [label, over] of [
+      ["count", { count: 36 }],
+      ["maxPathBytes", { maxPathBytes: 4039 }],
+      ["totalBytes", { totalBytes: 60353 }],
+    ] as const) {
+      const { problems } = checkAgainst({ models: {}, bundles: {}, styles: {}, objects: {}, goldens: {}, ...limits }, { bundles: {}, styles: {}, objects: {}, goldens: {}, icons: { "hedronite-solids": icon(over) } });
+      expect(
+        problems.some((problem) => problem.startsWith(`hedronite-solids: ${label}`)),
+      ).toBe(true);
+    }
+  });
+
   it("reports reachable dist files that no budget line counts", () => {
     expect(unmeasuredReachable(root)).toEqual([]);
   });
