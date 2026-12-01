@@ -193,7 +193,9 @@ test("looks are grouped by category, and a one-scheme look keeps its scheme", as
   await page.goto("/");
   const look = page.getByLabel("Look");
   const groups = await look.locator("optgroup").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("label")));
-  expect(groups).toEqual(["Core", "VirtualMachinist", "Omarchy"]);
+  // The generated looks are a category of their own, after the converted ones (R30.1).
+  expect(groups).toEqual(["Core", "VirtualMachinist", "Omarchy", "Generated"]);
+  await expect(look.locator('optgroup[label="Generated"] option')).toHaveCount(4);
   const vm = await look.locator('optgroup[label="VirtualMachinist"] option').allTextContents();
   expect(vm).toEqual(["Hedronite", "Hedron (dark)", "Hedron Light (light)"]);
   // 24 themes, with Catppuccin and Catppuccin Latte paired into one look.
