@@ -540,6 +540,21 @@ export const Broken = () => (
       // One run that starts `bun` twice and reads every UI file: 2.57 to 3.12 s on CI (2.80 to 2.93 s on main), so three times the largest reading, rounded up to 5 s.
     }, 10_000);
 
+    it("contrast passes on each generated look, asked for by name", () => {
+      // R30.4: a count would let one look stand in for another, so every generated look is measured on its own.
+      const looks = ["generated-42", "generated-1337", "generated-2027-light", "generated-8080-dark"] as const;
+      for (const look of looks) {
+        const { code, envelope } = runSkill("lumin-ui", ["contrast", "--look", look]);
+        expect(code).toBe(0);
+        const rows: readonly unknown[] = Array.isArray(envelope.data) ? envelope.data : [];
+        expect(rows.length).toBeGreaterThan(0);
+        const failing = rows.flatMap((row) =>
+          typeof row === "object" && row !== null && "failing" in row && Number(row.failing) > 0 ? [`${look}: ${String("fg" in row ? row.fg : "?")} on ${String("bg" in row ? row.bg : "?")}`] : [],
+        );
+        expect(failing).toEqual([]);
+      }
+    }, 20_000);
+
     it("contrast measures accent-colored text on both surfaces, in every look and scheme", () => {
       const linked = fixture(
         "AccentText.tsx",

@@ -64,6 +64,8 @@ export function Looks({ current, onPick }: { readonly current: Preset; readonly 
                     <span className="text-xs text-fg-muted">
                       {preset.scheme === undefined ? "Follows your light or dark setting" : `${preset.scheme === "dark" ? "Dark" : "Light"} only`}
                       {preset.credit === undefined ? "" : ` · ${preset.credit}`}
+                      {/* A generated look says where it came from: the seed is its provenance, so the card carries it (R30.1). */}
+                      {preset.generated === undefined ? "" : ` · Generated · seed ${String(preset.generated.seed)}`}
                     </span>
                   </span>
                 </button>
