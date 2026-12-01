@@ -540,20 +540,26 @@ export const Broken = () => (
       // One run that starts `bun` twice and reads every UI file: 2.57 to 3.12 s on CI (2.80 to 2.93 s on main), so three times the largest reading, rounded up to 5 s.
     }, 10_000);
 
-    it("contrast passes on each generated look, asked for by name", () => {
-      // R30.4: a count would let one look stand in for another, so every generated look is measured on its own.
-      const looks = ["generated-42", "generated-1337", "generated-2027-light", "generated-8080-dark"] as const;
-      for (const look of looks) {
-        const { code, envelope } = runSkill("lumin-ui", ["contrast", "--look", look]);
-        expect(code).toBe(0);
-        const rows: readonly unknown[] = Array.isArray(envelope.data) ? envelope.data : [];
-        expect(rows.length).toBeGreaterThan(0);
-        const failing = rows.flatMap((row) =>
-          typeof row === "object" && row !== null && "failing" in row && Number(row.failing) > 0 ? [`${look}: ${String("fg" in row ? row.fg : "?")} on ${String("bg" in row ? row.bg : "?")}`] : [],
-        );
-        expect(failing).toEqual([]);
+    it("contrast passes on each generated look, by name, from one measurement", () => {
+      // R30.4 keeps its by-name bar; R37 makes it one run. Four `--look` invocations cost four skill starts, and on CI
+      // that is what timed out — so the whole table is measured once and every generated look is asserted by name.
+      const { code, envelope } = runSkill("lumin-ui", ["contrast"]);
+      expect(code).toBe(0);
+      const rows: readonly unknown[] = Array.isArray(envelope.data) ? envelope.data : [];
+      expect(rows.length).toBeGreaterThan(3);
+      const named = (row: unknown): readonly string[] =>
+        typeof row === "object" && row !== null && "failing_looks" in row && Array.isArray(row.failing_looks) ? row.failing_looks.map(String) : [];
+      const failingLooks = rows.flatMap(named);
+      // Each entry names a look AND its scheme ("generated-1337 dark"), so the match is on the look's own name.
+      const fails = (look: string): readonly string[] => failingLooks.filter((each) => each === look || each.startsWith(`${look} `));
+      for (const look of ["generated-42", "generated-1337", "generated-2027-light", "generated-8080-dark"] as const) {
+        expect(fails(look)).toEqual([]);
       }
-    }, 20_000);
+      // A look missing from the table would pass the line above by absence; `generateLook.test.ts` is where that is closed
+      // (one theme block per look per scheme), so this test can stay one measurement.
+      // One run that starts `bun` twice and reads every UI file, the same work the test above does: 2.57 to 3.12 s on CI,
+      // so three times the largest reading, rounded up to 10 s.
+    }, 10_000);
 
     it("contrast measures accent-colored text on both surfaces, in every look and scheme", () => {
       const linked = fixture(
