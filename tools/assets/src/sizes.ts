@@ -355,10 +355,11 @@ export async function measureIcons(root: string): Promise<Readonly<Record<string
   const file = join(root, "packages/icons/src/packs/hedronite-solids.ts");
   if (!existsSync(file)) return {};
   const text = readFileSync(file, "utf8");
-  const icons = (await import(join(root, "packages/icons/dist/packs/hedronite-solids.js")).catch(() => undefined)) as
-    | { readonly icons?: readonly { readonly paths: readonly unknown[] }[] }
-    | undefined;
-  const drawn = icons?.icons ?? [];
+  const module: unknown = await import(join(root, "packages/icons/dist/packs/hedronite-solids.js")).catch(() => undefined);
+  const drawn =
+    typeof module === "object" && module !== null && "icons" in module && Array.isArray(module.icons)
+      ? module.icons.filter((icon): icon is { readonly paths: readonly unknown[] } => typeof icon === "object" && icon !== null && "paths" in icon)
+      : [];
   const maxPathBytes = drawn.reduce((most, icon) => Math.max(most, JSON.stringify(icon.paths).length), 0);
   return { "hedronite-solids": { count: drawn.length, maxPathBytes, totalBytes: Buffer.byteLength(text, "utf8") } };
 }

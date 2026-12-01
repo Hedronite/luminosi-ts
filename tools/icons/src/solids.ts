@@ -6,7 +6,7 @@
 // orthographically onto a 64-unit grid centred at (32, 32) with a 24-unit circumradius. Everything below is a pure
 // function of a primitive id, so two runs of the generator produce identical bytes.
 import { primitive, primitiveIds, primitiveInfo, type PrimitiveId } from "@hedronite/lts-primitives/source";
-import type { PackIcon, PackPath } from "../../packages/icons/src/pack.js";
+import type { PackIcon, PackPath } from "../../../packages/icons/src/pack.js";
 
 type Vec = readonly [number, number, number];
 
@@ -28,8 +28,6 @@ const STEP_UNDER = 0.1;
 
 const number = (value: number): string => String(Number(value.toFixed(PLACES)));
 const add = (a: Vec, b: Vec): Vec => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const sub = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a: Vec, b: Vec): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const length = (v: Vec): number => Math.sqrt(dot(v, v));
 
@@ -91,7 +89,7 @@ export function solidIcon(id: PrimitiveId): PackIcon {
 
   const built: readonly Face[] = faces.map((loop, index) => {
     const n = rotatedNormals[index] ?? [0, 0, 1];
-    const centre = loop.reduce((sum, vertex) => add(sum, rotated[vertex] ?? [0, 0, 0]), [0, 0, 0] as Vec);
+    const centre = loop.reduce<Vec>((sum, vertex) => add(sum, rotated[vertex] ?? [0, 0, 0]), [0, 0, 0]);
     const count = Math.max(loop.length, 1);
     return {
       index,
@@ -191,7 +189,7 @@ export function solidIcon(id: PrimitiveId): PackIcon {
 }
 
 /** `platonic-cube` → `PlatonicCube`: the export name a pack module gives an icon. */
-export function importName(id: string): string {
+function importName(id: string): string {
   return id
     .split("-")
     .map((part) => part.replace(/^./, (c) => c.toUpperCase()))

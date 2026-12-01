@@ -349,7 +349,9 @@ describe("measureBundles", () => {
       ["totalBytes", { totalBytes: 60353 }],
     ] as const) {
       const { problems } = checkAgainst({ models: {}, bundles: {}, styles: {}, objects: {}, goldens: {}, ...limits }, { bundles: {}, styles: {}, objects: {}, goldens: {}, icons: { "hedronite-solids": icon(over) } });
-      expect(problems.join("\n"), label).toContain(`hedronite-solids: ${label}`);
+      expect(
+        problems.some((problem) => problem.startsWith(`hedronite-solids: ${label}`)),
+      ).toBe(true);
     }
   });
 

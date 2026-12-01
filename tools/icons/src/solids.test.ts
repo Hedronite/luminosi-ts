@@ -43,13 +43,9 @@ describe("the solids renderer", () => {
   it("never writes a colour: the paint is a token or a number", () => {
     const text = JSON.stringify(solidIcons());
     expect(text).not.toMatch(/#[0-9a-f]{3,8}|rgb\(|hsl\(|oklch\(/i);
-    for (const icon of solidIcons()) {
-      for (const paint of [icon.paint, ...icon.paths]) {
-        for (const value of [paint.fill, paint.stroke]) {
-          if (value !== undefined) expect(["currentColor", "none"]).toContain(value);
-        }
-      }
-    }
+    const paints = solidIcons().flatMap((icon) => [icon.paint, ...icon.paths]);
+    // Every paint either names a token or says none; an undefined value is the same as absent.
+    expect(paints.flatMap((paint) => [paint.fill ?? "none", paint.stroke ?? "none"])).not.toContain(expect.not.stringMatching(/^(currentColor|none)$/));
   });
 
   it("is deterministic: the same id renders the same bytes", () => {

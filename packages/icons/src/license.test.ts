@@ -28,14 +28,15 @@ describe("icons package license", () => {
   });
 
   it("ships the license text of each source, crediting its authors", () => {
-    for (const pack of iconPacks) {
+    const ours = iconPacks.filter((pack) => pack.id === "hedronite-solids");
+    const vendored = iconPacks.filter((pack) => pack.id !== "hedronite-solids");
+    // The repo's own pack ships the repo's own LICENSE, so the file is that text exactly, not a vendor's long one.
+    for (const pack of ours) {
+      expect(read(`../licenses/${sourceOf(pack.id)}.txt`).trim()).toBe(read("../../../LICENSE").trim());
+      expect(pack.license).toBe("MIT OR Apache-2.0");
+    }
+    for (const pack of vendored) {
       const text = read(`../licenses/${sourceOf(pack.id)}.txt`);
-      if (pack.id === "hedronite-solids") {
-        // The repo's own pack ships the repo's own LICENSE, so the file is that text exactly, not a vendor's long one.
-        expect(text.trim()).toBe(read("../../../LICENSE").trim());
-        expect(pack.license).toBe("MIT OR Apache-2.0");
-        continue;
-      }
       expect(text.length).toBeGreaterThan(500);
       expect(text.toLowerCase()).toContain((pack.credit.split(" ")[0] ?? pack.credit).toLowerCase());
     }

@@ -35,7 +35,7 @@ interface PackDefinition {
   readonly sources: () => Promise<readonly Source[]>;
   readonly tsx?: boolean;
   /** A pack this repo draws itself: no source files, the icons are computed (the solids). */
-  readonly draw?: () => readonly PackIcon[];
+  readonly draw?: () => readonly EmittedIcon[];
 }
 
 const svgFiles = async (dir: string, idOf: (file: string) => string = (f) => f.slice(0, -4)): Promise<Source[]> => {
@@ -108,7 +108,7 @@ export const definitions: readonly PackDefinition[] = [
     license: "MIT OR Apache-2.0",
     credit: "Hedronite (rendered from packages/primitives)",
     source: "https://github.com/Hedronite/luminosi-ts",
-    sources: async () => [],
+    sources: () => Promise.resolve([]),
     draw: solidIcons,
   },
 ];
@@ -118,8 +118,18 @@ const header = (pack: PackDefinition): string =>
 
 const literal = (paint: Paint): string => JSON.stringify(paint);
 
+/** What the emitter writes for one icon: the converted and the drawn shapes both fit it, so neither is cast. */
+interface EmittedIcon {
+  readonly id: string;
+  readonly name: string;
+  readonly importName: string;
+  readonly viewBox: string;
+  readonly paint: Paint;
+  readonly paths: readonly (Paint & { readonly d: string })[];
+}
+
 /** Every icon a pack holds, converted from its sources or drawn from the repo's own primitives. */
-async function packIcons(pack: PackDefinition): Promise<readonly PackIcon[]> {
+async function packIcons(pack: PackDefinition): Promise<readonly EmittedIcon[]> {
   if (pack.draw !== undefined) return pack.draw();
   const sources = await pack.sources();
   const texts = await Promise.all(sources.map((s) => readFile(s.path, "utf8")));
@@ -132,7 +142,7 @@ async function packIcons(pack: PackDefinition): Promise<readonly PackIcon[]> {
 }
 
 /** One pack module: shared grids and paints pooled by value, one export per icon, and the pack's own record. */
-function emit(pack: PackDefinition, icons: readonly PackIcon[]): { file: string; count: number } {
+function emit(pack: PackDefinition, icons: readonly EmittedIcon[]): { file: string; count: number } {
   const viewBoxes = new Map<string, string>();
   const paints = new Map<string, string>();
   const names = new Set<string>();
