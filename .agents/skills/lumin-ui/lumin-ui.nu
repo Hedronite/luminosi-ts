@@ -162,7 +162,7 @@ def element-rules [] {
         # Positioning is judged on the same steps, with the offsets that carry no scale legal: 0, any fraction
         # (`top-1/2`, `left-7/8`), full and auto. An arbitrary offset survives only through the named allowance.
         # `inset-shadow-*` and `inset-ring-*` are Tailwind's inset shadow and ring, not positioning.
-        let positioning = (if ($t =~ '(^|:)inset-(shadow|ring)-') {
+        let positioning = (if ($t =~ '(^|:)inset-(shadow|ring)($|-)') {
           []
         } else {
           $t | parse --regex '^(?:[a-z-]+:)*-?(?:inset-x|inset-y|inset|top|right|bottom|left|start|end)-(?P<v>[^:\s]+)$'
@@ -378,8 +378,10 @@ def glow-shadow-findings [rule: record, file: string, body: string] {
 }
 
 def scan-files [root: string, files: list<string>] {
-  let tsx = ($files | where {|f| $f ends-with ".tsx" })
-  let texts = ($files | where {|f| not ($f ends-with ".tsx") })
+  # Element files: TSX by the TypeScript parser, Astro templates by their own extractor (the class attribute is what
+  # these rules read, and an .astro file's template carries it as plain HTML).
+  let tsx = ($files | where {|f| ($f ends-with ".tsx") or ($f ends-with ".astro") })
+  let texts = ($files | where {|f| not (($f ends-with ".tsx") or ($f ends-with ".astro")) })
   let facts = (if ($tsx | is-empty) { [] } else { lumin-data $root ([ui-facts] ++ ($tsx | each {|f| $root | path join $f })) })
   let from_jsx = (element-rules | each {|rule|
     $facts | where {|e| do $rule.test $e } | each {|e| finding $rule (rel $root $e.file) $e.line $"<($e.tag) ($e.class)> ($e.text)" }

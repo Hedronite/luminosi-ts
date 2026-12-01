@@ -3,6 +3,7 @@
 // rule is a pipeline anyone can read, and the parsing is done once, properly, by the TypeScript parser.
 import { readFileSync } from "node:fs";
 import ts from "typescript";
+import { astroFacts } from "./astroFacts.js";
 
 /** One JSX element. Attribute values are the literal string, `true` for a bare attribute, or `{…}` source for an expression. */
 export interface UiElement {
@@ -111,4 +112,6 @@ export function uiFacts(file: string, text: string): readonly UiElement[] {
 }
 
 /** The table for several files, read from disk. */
-export const uiFactsFor = (files: readonly string[]): readonly UiElement[] => files.flatMap((file) => uiFacts(file, readFileSync(file, "utf8")));
+/** The table for several files, read from disk. An `.astro` template is read by its own extractor. */
+export const uiFactsFor = (files: readonly string[]): readonly UiElement[] =>
+  files.flatMap((file) => (file.endsWith(".astro") ? astroFacts(file) : uiFacts(file, readFileSync(file, "utf8"))));
