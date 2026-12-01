@@ -18,6 +18,10 @@ export function WebGPUCanvas(props: Omit<CanvasProps, "gl">) {
   return (
     <Canvas
       {...props}
+      // A page scroll is not a resize of the canvas: without this, react-use-measure reports a new top/left ~55 ms after a
+      // click scrolls the button into view, R3F calls setSize, and every visible stage — paused or not — owes a frame.
+      // R33, from the a11y:198 investigation. Real size changes still measure and redraw.
+      resize={{ scroll: false }}
       gl={async ({ canvas }) => {
         // In the browser R3F hands over a DOM canvas; its OffscreenCanvas type differs from three's.
         if (!(canvas instanceof HTMLCanvasElement)) throw new Error("WebGPUCanvas needs a DOM canvas");

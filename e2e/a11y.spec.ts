@@ -229,6 +229,45 @@ for (const stage of stages.filter((s) => s.animated)) {
   });
 }
 
+test("a paused stage ignores a page scroll, still maps the pointer, and redraws on a real resize", async ({ page }) => {
+  // R33: react-use-measure's scroll-aware resize made a page scroll a store change, so a paused stage owed a frame ~55 ms
+  // after any click that scrolled itself into view. `resize={{ scroll: false }}` takes scroll out of the measure; a real
+  // size change must still measure and draw, and the pointer must still land on the canvas after the page has scrolled.
+  const errors = errorsOn(page);
+  const stage = effectsStage;
+  await ready(stage, page);
+  const host = stage.host(page);
+  await stage.scope(page).getByRole("button", { name: "Pause motion" }).click();
+  await expect(stage.scope(page).getByRole("button", { name: "Resume motion" })).toBeVisible();
+  const { frames: held, time: heldTime } = await heldCounters(host);
+
+  // A scroll moves the page under a paused stage: no frame, and no time.
+  await page.evaluate(() => {
+    window.scrollTo(0, 240);
+  });
+  await page.waitForTimeout(1200);
+  expect(await number(host, "data-frames"), "frames after a page scroll").toBe(held);
+  expect(await number(host, "data-time"), "time after a page scroll").toBe(heldTime);
+
+  // The pointer still lands on the canvas after that scroll: a drag turns the camera.
+  const azimuth = await number(host, "data-azimuth");
+  const box = await host.locator("canvas").boundingBox();
+  if (box === null) throw new Error("the canvas has no box");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => number(host, "data-azimuth"), { timeout: 10_000 }).not.toBe(azimuth);
+  await expectCanvasLive(host);
+
+  // A real resize is a new size: it measures, and it draws.
+  const beforeResize = await number(host, "data-frames");
+  await page.setViewportSize({ width: 1000, height: 720 });
+  await expect.poll(async () => number(host, "data-frames"), { timeout: 15_000 }).toBeGreaterThan(beforeResize);
+  await expectCanvasLive(host);
+  expect(errors).toEqual([]);
+});
+
 test("a paused stage still orbits from the keyboard, redraws, and keeps its time", async ({ page }) => {
   const errors = errorsOn(page);
   const stage = effectsStage;
