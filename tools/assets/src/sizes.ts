@@ -14,6 +14,7 @@
 //                before the first paint and no JavaScript line sees it, which is why the catalog gets a line of its own
 //   objects      draw calls and triangles per object (objects.ts)
 //   goldens      the bytes of the golden images in e2e/golden: all together, and the largest
+//   icons        a drawn icon pack, read from its module: the icon count, the largest icon's paths in bytes, and the module's bytes
 //
 // Writes tools/assets/sizes.json for `lumin budgets` (not under dist/, which Turborepo restores from its cache on a build hit). Exits 1 when anything is over, unbudgeted, or budgeted but not measured.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -33,11 +34,20 @@ export interface GoldenSize {
   readonly perImageBytes: number;
 }
 
+export interface IconPackSize {
+  /** How many icons the pack draws: a count, not a byte count. */
+  readonly count: number;
+  /** The largest single icon's paths, serialised: the per-icon ceiling. */
+  readonly maxPathBytes: number;
+  /** The generated module's own bytes. */
+  readonly totalBytes: number;
+}
 export interface Measured {
   readonly bundles: Readonly<Record<string, BundleSize>>;
   readonly styles: Readonly<Record<string, BundleSize>>;
   readonly objects: Readonly<Record<string, Counts>>;
   readonly goldens: Readonly<Record<string, GoldenSize>>;
+  readonly icons?: Readonly<Record<string, IconPackSize>>;
 }
 
 export interface Check {
@@ -48,7 +58,7 @@ export interface Check {
 }
 
 export interface Row {
-  readonly family: "bundle" | "style" | "object" | "golden";
+  readonly family: "bundle" | "style" | "object" | "golden" | "icon";
   readonly id: string;
   readonly ok: boolean;
   readonly checks: readonly Check[];
@@ -340,12 +350,25 @@ export function measureGoldens(root: string): Readonly<Record<string, GoldenSize
   return { "e2e-golden": { bytes: sizes.reduce((sum, size) => sum + size, 0), perImageBytes: Math.max(0, ...sizes) } };
 }
 
+/** A drawn pack, read from the module the generator writes: one icon per line, so the largest is a line's own bytes. */
+export async function measureIcons(root: string): Promise<Readonly<Record<string, IconPackSize>>> {
+  const file = join(root, "packages/icons/src/packs/hedronite-solids.ts");
+  if (!existsSync(file)) return {};
+  const text = readFileSync(file, "utf8");
+  const icons = (await import(join(root, "packages/icons/dist/packs/hedronite-solids.js")).catch(() => undefined)) as
+    | { readonly icons?: readonly { readonly paths: readonly unknown[] }[] }
+    | undefined;
+  const drawn = icons?.icons ?? [];
+  const maxPathBytes = drawn.reduce((most, icon) => Math.max(most, JSON.stringify(icon.paths).length), 0);
+  return { "hedronite-solids": { count: drawn.length, maxPathBytes, totalBytes: Buffer.byteLength(text, "utf8") } };
+}
+
 /** Measured against budgeted, both ways: a number over its budget, one with no budget, and a budget with nothing measured, are all problems. */
 export function checkAgainst(budgets: Budgets, measured: Measured): { readonly rows: readonly Row[]; readonly problems: readonly string[] } {
   const problems: string[] = [];
   const rows: Row[] = [];
   type Numbers = Readonly<Record<string, number>>;
-  const family = (name: "bundle" | "style" | "object" | "golden", limits: Readonly<Record<string, Numbers>>, actuals: Readonly<Record<string, Numbers>>): void => {
+  const family = (name: "bundle" | "style" | "object" | "golden" | "icon", limits: Readonly<Record<string, Numbers>>, actuals: Readonly<Record<string, Numbers>>, exact: readonly string[] = []): void => {
     for (const id of Object.keys(limits)) if (!Object.hasOwn(actuals, id)) problems.push(`${id}: budgeted under ${name}s but not measured`);
     for (const [id, actual] of Object.entries(actuals)) {
       const limit = limits[id];
@@ -366,7 +389,8 @@ export function checkAgainst(budgets: Budgets, measured: Measured): { readonly r
       }
       const checks = Object.entries(limit).map(([key, budget]): Check => {
         const value = actual[key] ?? Infinity;
-        return { key, actual: value, budget, ok: !empty && value <= budget };
+        // A count ceiling with no slack is an equality: a 36th icon is a change to the pack, not a rounding.
+        return { key, actual: value, budget, ok: !empty && (exact.includes(key) ? value === budget : value <= budget) };
       });
       for (const check of checks) if (check.actual > check.budget) problems.push(`${id}: ${check.key} ${String(check.actual)} > budget ${String(check.budget)}`);
       rows.push({ family: name, id, ok: !empty && checks.every((check) => check.ok), checks });
@@ -376,12 +400,13 @@ export function checkAgainst(budgets: Budgets, measured: Measured): { readonly r
   family("style", budgets.styles, Object.fromEntries(Object.entries(measured.styles).map(([id, size]) => [id, { gzipBytes: size.gzipBytes }])));
   family("object", budgets.objects, Object.fromEntries(Object.entries(measured.objects).map(([id, counts]) => [id, { drawCalls: counts.drawCalls, triangles: counts.triangles }])));
   family("golden", budgets.goldens, Object.fromEntries(Object.entries(measured.goldens).map(([id, size]) => [id, { bytes: size.bytes, perImageBytes: size.perImageBytes }])));
+  family("icon", budgets.icons ?? {}, Object.fromEntries(Object.entries(measured.icons ?? {}).map(([id, size]) => [id, { count: size.count, maxPathBytes: size.maxPathBytes, totalBytes: size.totalBytes }])), ["count"]);
   return { rows, problems };
 }
 
 /** Measures, writes tools/assets/sizes.json, and returns what is wrong. */
 export async function checkSizes(root: string): Promise<{ readonly rows: readonly Row[]; readonly problems: readonly string[] }> {
-  const measured: Measured = { bundles: measureBundles(root), styles: measureStyles(root), objects: measureObjects(), goldens: measureGoldens(root) };
+  const measured: Measured = { bundles: measureBundles(root), styles: measureStyles(root), objects: measureObjects(), goldens: measureGoldens(root), icons: await measureIcons(root) };
   await writeFile(join(root, "tools/assets/sizes.json"), `${JSON.stringify(measured, null, 2)}\n`);
   return checkAgainst(await loadBudgets(root), measured);
 }
