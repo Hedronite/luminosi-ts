@@ -500,14 +500,20 @@ def contrast-of [root: string, files: list<string>, look: string] {
   let looks = ($every | where {|p| $look == "" or $p.look == $look })
   let pairs = (color-pairs $root $files)
   let default_look = ($every | first | get look)
-  $pairs | group-by {|p| $"($p.fg)|($p.bg)|($p.kind)" } | transpose key items | each {|g|
+  # One construction of the checks: the rows and the population both come from it, so `measured` cannot claim a look the
+  # checks never visited (R39).
+  let grouped = ($pairs | group-by {|p| $"($p.fg)|($p.bg)|($p.kind)" } | transpose key items | each {|g|
     let p = ($g.items | first)
     let checks = ($looks | each {|l|
       let a = ($l.colors | get --optional $p.fg)
       let b = ($l.colors | get --optional $p.bg)
       if $a == null or $b == null { null } else { { look: $l.look, scheme: $l.scheme, ratio: (ratio $a $b) } }
     } | compact)
-    if ($checks | is-empty) { return null }
+    { pair: $p, checks: $checks, uses: $g.items }
+  })
+  let rows = ($grouped | where {|g| ($g.checks | is-not-empty) } | each {|g|
+    let p = $g.pair
+    let checks = $g.checks
     let failing = ($checks | where {|c| $c.ratio < $p.min })
     let worst = ($checks | sort-by ratio | first)
     {
@@ -515,11 +521,19 @@ def contrast-of [root: string, files: list<string>, look: string] {
       worst: $worst.ratio, worst_in: $"($worst.look) ($worst.scheme)"
       failing: ($failing | length), of: ($checks | length)
       failing_default: ($failing | any {|c| $c.look == $default_look })
-      failing_looks: ($failing | each {|c| $"($c.look) ($c.scheme)" } | first 8)
-      uses: ($g.items | length), where: ($g.items | get where | uniq | first 5)
-      assumed_page: ($g.items | all {|i| $i.assumed })
+      # Every failing look, not the first eight: a cap let ordering hide a look that failed (R39).
+      failing_looks: ($failing | each {|c| $"($c.look) ($c.scheme)" })
+      uses: ($g.uses | length), where: ($g.uses | get where | uniq | first 5)
+      assumed_page: ($g.uses | all {|i| $i.assumed })
     }
-  } | compact | sort-by worst
+  } | sort-by worst)
+  # The distinct look and scheme across the checks actually computed, so a caller can prove a look was measured without a
+  # second read of the palettes (R39).
+  let measured = ($grouped | each {|g| $g.checks | each {|c| $"($c.look) ($c.scheme)" } } | flatten | uniq | each {|pair|
+    let parts = ($pair | split row " ")
+    { look: ($parts | first), scheme: ($parts | last) }
+  })
+  { rows: $rows, measured: $measured }
 }
 
 # Failing pairs as findings, so a review can rank them with the rest.
@@ -582,7 +596,7 @@ def review-of [root: string, against: string, url: string, views: string] {
   let scope = (if $against == "" { null } else { scope-of $root $against })
   let files = (if $scope == null { default-files $root } else { $scope.files | get file })
   let source = (scan-files $root $files)
-  let contrast = (contrast-findings (contrast-of $root $files ""))
+  let contrast = (contrast-findings (contrast-of $root $files "").rows)
   let rendered = (if $url == "" { [] } else { render-findings $root $url $views })
   let all = ($source ++ $contrast ++ $rendered)
   let all = (if $scope == null { $all | each {|x| $x | insert status "introduced" } } else { $all | with-status $scope })
@@ -670,13 +684,18 @@ def "main contrast" [--look: string = "", --failing, ...paths: string] {
   let root = (repo-root)
   let r = (run "contrast" {
     let files = (if ($paths | is-empty) { default-files $root } else { $paths | each {|p| rel $root ($p | path expand) } })
-    let rows = (contrast-of $root $files $look)
-    if $failing { $rows | where failing > 0 } else { $rows }
+    let of = (contrast-of $root $files $look)
+    let rows = (if $failing { $of.rows | where failing > 0 } else { $of.rows })
+    { rows: $rows, measured: $of.measured }
   })
-  # What the run measured, one entry per look and scheme: a caller can then prove a look was seen, instead of passing by
-  # absence when a look is not in the table at all (R38).
-  let measured = (palettes $root | where {|p| $look == "" or $p.look == $look } | each {|p| { look: $p.look, scheme: $p.scheme } })
-  finish ($r | insert measured $measured)
+  # `measured` comes back from the same call that computed the rows, so it cannot claim a look the checks never visited
+  # (R39); `data` stays the rows, as every consumer expects.
+  let envelope = (if $r.ok {
+    $r | reject data | insert data $r.data.rows | insert measured $r.data.measured
+  } else {
+    $r
+  })
+  finish $envelope
 }
 
 # The rendered checks against a running catalog (bun run --filter catalog preview, or the container).
