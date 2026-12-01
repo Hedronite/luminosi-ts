@@ -1,18 +1,15 @@
 {
   "shards": 6,
   "longestSeconds": 82,
-  "mean": 268.5,
-  "slowest": 317,
+  "mean": 262,
+  "slowest": 283.4,
   "plan": [
     {
       "shard": 1,
-      "seconds": 255.9,
+      "seconds": 257.2,
       "locations": [
         "e2e/catalog.spec.ts:118",
-        "e2e/catalog.spec.ts:231",
         "e2e/catalog.spec.ts:41",
-        "e2e/catalog.spec.ts:497",
-        "e2e/catalog.spec.ts:543",
         "e2e/effects.spec.ts:14",
         "e2e/element.spec.ts:119",
         "e2e/element.spec.ts:146",
@@ -29,7 +26,6 @@
         "e2e/vendor.spec.ts:28",
         "e2e/vendor.spec.ts:63",
         "e2e/shards/shards.spec.ts:119",
-        "e2e/catalog.spec.ts:594",
         "e2e/motion.spec.ts:131",
         "e2e/motion.spec.ts:74",
         "e2e/panel.spec.ts:261",
@@ -45,19 +41,19 @@
         "e2e/a11y.spec.ts:293",
         "e2e/a11y.spec.ts:358",
         "e2e/a11y.spec.ts:443",
-        "e2e/a11y.spec.ts:491"
+        "e2e/a11y.spec.ts:491",
+        "e2e/catalog.spec.ts:373",
+        "e2e/catalog.spec.ts:499",
+        "e2e/catalog.spec.ts:559",
+        "e2e/catalog.spec.ts:622"
       ]
     },
     {
       "shard": 2,
-      "seconds": 258.1,
+      "seconds": 256.1,
       "locations": [
         "e2e/catalog.spec.ts:192",
-        "e2e/catalog.spec.ts:319",
         "e2e/catalog.spec.ts:48",
-        "e2e/catalog.spec.ts:480",
-        "e2e/catalog.spec.ts:510",
-        "e2e/catalog.spec.ts:532",
         "e2e/effects.spec.ts:104",
         "e2e/effects.spec.ts:45",
         "e2e/element.spec.ts:179",
@@ -74,7 +70,6 @@
         "e2e/site.spec.ts:156",
         "e2e/snippets.spec.ts:3",
         "e2e/shards/shards.spec.ts:89",
-        "e2e/catalog.spec.ts:641",
         "e2e/motion.spec.ts:170",
         "e2e/motion.spec.ts:92",
         "e2e/looks.spec.ts:272",
@@ -82,22 +77,22 @@
         "e2e/memory.spec.ts:246",
         "e2e/objects.spec.ts:122",
         "e2e/objects.spec.ts:88",
-        "e2e/stage-quality.spec.ts:406"
+        "e2e/stage-quality.spec.ts:406",
+        "e2e/catalog.spec.ts:289",
+        "e2e/catalog.spec.ts:321",
+        "e2e/catalog.spec.ts:482",
+        "e2e/catalog.spec.ts:545",
+        "e2e/catalog.spec.ts:596"
       ]
     },
     {
       "shard": 3,
-      "seconds": 317,
+      "seconds": 283.4,
       "locations": [
         "e2e/catalog.spec.ts:133",
         "e2e/catalog.spec.ts:157",
         "e2e/catalog.spec.ts:163",
         "e2e/catalog.spec.ts:182",
-        "e2e/catalog.spec.ts:287",
-        "e2e/catalog.spec.ts:302",
-        "e2e/catalog.spec.ts:462",
-        "e2e/catalog.spec.ts:474",
-        "e2e/catalog.spec.ts:563",
         "e2e/effects.spec.ts:153",
         "e2e/element.spec.ts:307",
         "e2e/element.spec.ts:98",
@@ -122,13 +117,10 @@
     },
     {
       "shard": 4,
-      "seconds": 257.5,
+      "seconds": 258.7,
       "locations": [
         "e2e/catalog.spec.ts:172",
-        "e2e/catalog.spec.ts:211",
         "e2e/catalog.spec.ts:32",
-        "e2e/catalog.spec.ts:557",
-        "e2e/catalog.spec.ts:580",
         "e2e/effects.spec.ts:125",
         "e2e/effects.spec.ts:142",
         "e2e/element.spec.ts:270",
@@ -146,7 +138,6 @@
         "e2e/vendor.spec.ts:3",
         "e2e/vendor.spec.ts:96",
         "e2e/shards/shards.spec.ts:99",
-        "e2e/catalog.spec.ts:687",
         "e2e/motion.spec.ts:203",
         "e2e/looks.spec.ts:261",
         "e2e/looks.spec.ts:66",
@@ -157,14 +148,21 @@
         "e2e/finishes.spec.ts:73",
         "e2e/finishes.spec.ts:91",
         "e2e/stage-quality.spec.ts:316",
-        "e2e/stage-quality.spec.ts:374"
+        "e2e/stage-quality.spec.ts:374",
+        "e2e/catalog.spec.ts:213",
+        "e2e/catalog.spec.ts:225",
+        "e2e/catalog.spec.ts:266",
+        "e2e/catalog.spec.ts:313",
+        "e2e/catalog.spec.ts:476",
+        "e2e/catalog.spec.ts:534",
+        "e2e/catalog.spec.ts:582",
+        "e2e/catalog.spec.ts:705"
       ]
     },
     {
       "shard": 5,
-      "seconds": 261.1,
+      "seconds": 258.6,
       "locations": [
-        "e2e/catalog.spec.ts:223",
         "e2e/effects.spec.ts:168",
         "e2e/effects.spec.ts:80",
         "e2e/element.spec.ts:205",
@@ -187,7 +185,6 @@
         "e2e/solids.spec.ts:6",
         "e2e/vendor.spec.ts:84",
         "e2e/shards/shards.spec.ts:152",
-        "e2e/catalog.spec.ts:703",
         "e2e/motion.spec.ts:218",
         "e2e/looks.spec.ts:104",
         "e2e/looks.spec.ts:112",
@@ -202,17 +199,15 @@
         "e2e/a11y.spec.ts:330",
         "e2e/a11y.spec.ts:407",
         "e2e/a11y.spec.ts:465",
-        "e2e/a11y.spec.ts:498"
+        "e2e/a11y.spec.ts:498",
+        "e2e/catalog.spec.ts:689"
       ]
     },
     {
       "shard": 6,
-      "seconds": 261.3,
+      "seconds": 257.8,
       "locations": [
         "e2e/catalog.spec.ts:21",
-        "e2e/catalog.spec.ts:264",
-        "e2e/catalog.spec.ts:311",
-        "e2e/catalog.spec.ts:371",
         "e2e/effects.spec.ts:189",
         "e2e/effects.spec.ts:227",
         "e2e/effects.spec.ts:253",
@@ -239,13 +234,18 @@
         "e2e/vendor.spec.ts:40",
         "e2e/vendor.spec.ts:72",
         "e2e/shards/shards.spec.ts:134",
-        "e2e/catalog.spec.ts:620",
         "e2e/motion.spec.ts:152",
         "e2e/motion.spec.ts:83",
         "e2e/objects.spec.ts:111",
         "e2e/objects.spec.ts:148",
         "e2e/stage-quality.spec.ts:348",
-        "e2e/a11y.spec.ts:514"
+        "e2e/a11y.spec.ts:514",
+        "e2e/catalog.spec.ts:233",
+        "e2e/catalog.spec.ts:304",
+        "e2e/catalog.spec.ts:464",
+        "e2e/catalog.spec.ts:512",
+        "e2e/catalog.spec.ts:565",
+        "e2e/catalog.spec.ts:643"
       ]
     }
   ]
