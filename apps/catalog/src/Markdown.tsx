@@ -113,7 +113,7 @@ export function Markdown({ markdown, path, repo, pages = [], onPage }: MarkdownP
         </pre>
       );
     },
-    code: ({ children, className }) => <code className={className ?? "rounded bg-surface-raised px-1 py-1 text-sm"}>{children}</code>,
+    code: ({ children, className }) => <code className={className ?? "rounded bg-surface-raised px-1 py-1 text-[0.9em]"}>{children}</code>,
     table: ({ children }) => {
       const label = textOf(children).trim().slice(0, 48) || "table";
       return (

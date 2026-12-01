@@ -107,7 +107,7 @@ export function App() {
         <header>
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-3 sm:px-8">
             <div className="min-w-0">
-              <h1 className="text-lg font-semibold sm:text-xl">LuminosiTS catalog</h1>
+              <h1 className="text-2xl font-semibold">LuminosiTS catalog</h1>
               <p className="hidden text-sm text-fg-muted sm:block">{plural(allAssets.length, "asset")}, typed and importable.</p>
             </div>
             <div className="flex min-w-0 items-center gap-2 text-sm text-fg-muted">
@@ -245,7 +245,7 @@ export function App() {
           ) : results.length === 0 ? (
             <p className="mt-4 text-fg-muted">Nothing matches “{text}”.</p>
           ) : (
-            <ul className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
+            <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3 sm:gap-4">
               {results.map((meta) => (
                 <li key={meta.id}>
                   <button

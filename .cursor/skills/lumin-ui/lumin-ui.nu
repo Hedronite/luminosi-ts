@@ -159,9 +159,14 @@ def element-rules [] {
       fix: "a step of the spacing scale: p-4 (16px), gap-2 (8px), mt-6 (24px); 12 is the top step"
       test: {|e| tokens $e | any {|t|
         let spacing = ($t | parse --regex '^(?:[a-z-]+:)*-?(?:px|py|pt|pb|pl|pr|ps|pe|p|mx|my|mt|mb|ml|mr|ms|me|m|gap-x|gap-y|gap|space-x|space-y)-(?P<v>[^:/]+)(?:/[0-9]+)?$')
-        # Positioning is judged on the same steps, with the offsets that carry no scale legal: 0, a fraction (top-1/2),
-        # full and auto. An arbitrary offset survives only through the named allowance.
-        let positioning = ($t | parse --regex '^(?:[a-z-]+:)*-?(?:inset-x|inset-y|inset|top|right|bottom|left|start|end)-(?P<v>[^:/]+)(?:/[0-9]+)?$')
+        # Positioning is judged on the same steps, with the offsets that carry no scale legal: 0, any fraction
+        # (`top-1/2`, `left-7/8`), full and auto. An arbitrary offset survives only through the named allowance.
+        # `inset-shadow-*` and `inset-ring-*` are Tailwind's inset shadow and ring, not positioning.
+        let positioning = (if ($t =~ '(^|:)inset-(shadow|ring)-') {
+          []
+        } else {
+          $t | parse --regex '^(?:[a-z-]+:)*-?(?:inset-x|inset-y|inset|top|right|bottom|left|start|end)-(?P<v>[^:\s]+)$'
+        })
         if ($spacing | is-not-empty) {
           let v = ($spacing | first | get v)
           if ($v in $SPACE_FREE) or ($v in $SPACE_STEPS) { false } else {

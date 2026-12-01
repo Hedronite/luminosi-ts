@@ -18,7 +18,7 @@
 // Writes tools/assets/sizes.json for `lumin budgets` (not under dist/, which Turborepo restores from its cache on a build hit). Exits 1 when anything is over, unbudgeted, or budgeted but not measured.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { loadBudgets, type Budgets } from "./budgets.js";
 import { measureObjects, type Counts } from "./objects.js";
@@ -107,14 +107,39 @@ const styles: Readonly<Record<string, StyleLine>> = {
 
 const gzipBytes = (files: readonly string[]): number => files.reduce((sum, file) => sum + gzipSync(readFileSync(file), { level: 9 }).length, 0);
 
-/** The stylesheets a page links, resolved through `dist`. */
-function pageStyles(dist: string, pages: readonly string[]): string[] {
-  return pages.flatMap((page) => {
-    const html = readFileSync(join(dist, page), "utf8");
-    return [...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g)].map((match) =>
-      resolve(dist, (match[1] ?? "").replace(/^\//, "")),
-    );
+/** The `<link>` tags of a page, each as its attributes in any order and quoting. */
+function linkStylesheets(dist: string, page: string): string[] {
+  const html = readFileSync(join(dist, page), "utf8");
+  const found: string[] = [];
+  for (const tag of html.matchAll(/<link\b[^>]*>/g)) {
+    const attrs = new Map<string, string>();
+    for (const attr of (tag[0] ?? "").matchAll(/([a-zA-Z-]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) {
+      attrs.set((attr[1] ?? "").toLowerCase(), attr[3] ?? attr[4] ?? attr[5] ?? "");
+    }
+    const rel = (attrs.get("rel") ?? "").toLowerCase().split(/\s+/);
+    const href = attrs.get("href");
+    if (href !== undefined && rel.includes("stylesheet")) found.push(resolve(dist, href.replace(/^\//, "")));
+  }
+  return found;
+}
+
+/**
+ * Every stylesheet a page can reach: the ones it links, and the code-split ones a reachable script names (Vite emits a
+ * CSS file per lazy chunk and the chunk's JavaScript carries the path).
+ */
+export function pageStyles(dist: string, pages: readonly string[]): string[] {
+  const scripts = pages.flatMap((page) => reach(dist, [page]).map((file) => relative(dist, file)));
+  const fromScripts = scripts.flatMap((file) => {
+    const body = readFileSync(join(dist, file), "utf8");
+    // a chunk names its stylesheet relative to itself, or from the dist root when the path is absolute
+    return [...body.matchAll(/["'`]([^"'`\s]+\.css)["'`]/g)].map((match) => {
+      const href = (match[1] ?? "").replace(/^\//, "");
+      return href.startsWith(".")
+        ? resolve(dirname(join(dist, file)), href)
+        : resolve(dist, href.startsWith("assets/") ? href : join("assets", href));
+    });
   });
+  return [...pages.flatMap((page) => linkStylesheets(dist, page)), ...fromScripts].filter((file) => existsSync(file));
 }
 
 const staticImport = /(?:\bfrom|\bimport)\s*["'](\.{1,2}\/[^"']+\.js)["']/g;
@@ -297,6 +322,7 @@ export function measureStyles(root: string): Readonly<Record<string, BundleSize>
     const dist = join(root, line.dist);
     if (!existsSync(dist)) throw new Error(`${id}: no build output at ${line.dist}; run \`bun run build\``);
     const files = [...new Set(pageStyles(dist, line.pages))];
+    if (files.length === 0) throw new Error(`${id}: no stylesheet reachable from its pages; a line that counts nothing is a failure, not a zero`);
     measured[id] = { gzipBytes: gzipBytes(files), files: files.map((file) => file.slice(root.length + 1)) };
   }
   return measured;

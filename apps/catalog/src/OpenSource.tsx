@@ -96,7 +96,7 @@ export function OpenSource({ onBrowsePack, onOpenAsset }: { readonly onBrowsePac
                     className="flex h-full w-full flex-col gap-2 overflow-hidden rounded-xl border border-line p-4 text-left hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     {candidate.preview === undefined ? null : (
-                      <img src={`${import.meta.env.BASE_URL}${candidate.preview}`} alt="" className="-mx-4 -mt-4 mb-1 aspect-video w-full max-w-none object-cover" loading="lazy" />
+                      <img src={`${import.meta.env.BASE_URL}${candidate.preview}`} alt="" className="-mx-4 -mt-4 mb-1 aspect-video w-[calc(100%+2rem)] max-w-none object-cover" loading="lazy" />
                     )}
                     <span className="font-medium">{candidate.name}</span>
                     <span className="text-sm text-fg-muted">{candidate.what}</span>
@@ -152,7 +152,7 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
       <p className="mt-1 max-w-prose text-fg-muted">{entry.what}</p>
       {entry.preview === undefined ? null : <img src={`${import.meta.env.BASE_URL}${entry.preview}`} alt={`${entry.name} preview`} className="mt-4 w-full max-w-2xl rounded-xl border border-line" />}
 
-      <dl data-testid="folder-credit" className="mt-4 grid max-w-2xl grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      <dl data-testid="folder-credit" className="mt-4 grid max-w-2xl grid-cols-[auto_1fr] gap-x-4 gap-y-0 text-sm [&>dt]:py-1 [&>dd]:py-1">
         <dt className="text-fg-muted">Credit</dt>
         <dd>{entry.credit}</dd>
         <dt className="text-fg-muted">License</dt>

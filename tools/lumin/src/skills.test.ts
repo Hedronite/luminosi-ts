@@ -310,7 +310,7 @@ describe.runIf(hasNu)("skills through Nushell", () => {
       const clean = fixture(
         "ScaleClean.tsx",
         `export const Clean = ({ label }: { label: string }) => (
-  <section className="p-4 gap-2 py-6 mt-12 inset-y-3 m-auto p-0 m-0 gap-0 pl-0 inset-0 inset-x-0 top-0 left-0 end-0 top-1/2 left-1/2 top-full space-x-reverse shadow-black/20 shadow-accent/30">
+  <section className="p-4 gap-2 py-6 mt-12 inset-y-3 m-auto p-0 m-0 gap-0 pl-0 inset-0 inset-x-0 top-0 left-0 end-0 top-1/2 left-1/2 top-full space-x-reverse shadow-black/20 shadow-accent/30 left-7/8 top-11/12 left-9/10 inset-x-7/12 inset-shadow-sm inset-ring-2 inset-shadow-[0_1px_2px_#000]">
     <div className="space-y-3 shadow-raised shadow-overlay shadow-none">{label}</div>
     <p className="text-xs text-lg text-4xl">A line at a step.</p>
     <button className="ease-standard transition-colors">Copy snippet</button>

@@ -1,9 +1,9 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Budgets } from "./budgets.js";
-import { checkAgainst, measureBundles, measureGoldens, unmeasuredReachable, type Measured } from "./sizes.js";
+import { checkAgainst, measureBundles, measureGoldens, pageStyles, unmeasuredReachable, type Measured } from "./sizes.js";
 
 const budgets: Budgets = {
   models: {},
@@ -13,6 +13,45 @@ const budgets: Budgets = {
   goldens: { images: { bytes: 5000, perImageBytes: 800 } },
 };
 const measured: Measured = { bundles: { entry: { gzipBytes: 900, files: ["entry.js"] } }, styles: { sheet: { gzipBytes: 300, files: ["sheet.css"] } }, objects: { cube: { drawCalls: 2, triangles: 12 } }, goldens: { images: { bytes: 5000, perImageBytes: 800 } } };
+
+describe("pageStyles (the catalog-css line)", () => {
+  const made: string[] = [];
+  afterAll(() => {
+    for (const dir of made) rmSync(dir, { recursive: true, force: true });
+  });
+  const tree = (files: Readonly<Record<string, string>>): string => {
+    const dir = mkdtempSync(join(tmpdir(), "styles-"));
+    made.push(dir);
+    for (const [name, body] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
+      writeFileSync(join(dir, name), body);
+    }
+    return dir;
+  };
+
+  it("reads a link's attributes in any order and any quoting", () => {
+    const dir = tree({
+      "index.html": '<link href="/assets/a.css" rel="stylesheet"><link href=\'/assets/b.css\' rel=\'stylesheet\'>',
+      "assets/a.css": "a{}",
+      "assets/b.css": "b{}",
+    });
+    expect(pageStyles(dir, ["index.html"]).map((file) => relative(dir, file)).sort()).toEqual(["assets/a.css", "assets/b.css"]);
+  });
+
+  it("counts a code-split stylesheet that a reachable script names", () => {
+    const dir = tree({
+      "index.html": '<script type="module" src="/assets/main.js"></script>',
+      "assets/main.js": 'const deps = ["./lazy.css"];',
+      "assets/lazy.css": "c{}",
+    });
+    expect(pageStyles(dir, ["index.html"]).map((file) => relative(dir, file))).toEqual(["assets/lazy.css"]);
+  });
+
+  it("finds nothing on a page with no stylesheet, so the line can fail instead of reading zero", () => {
+    const dir = tree({ "index.html": "<p>no css</p>" });
+    expect(pageStyles(dir, ["index.html"])).toEqual([]);
+  });
+});
 
 describe("checkAgainst", () => {
   it("passes what is within its budget, to the byte", () => {
