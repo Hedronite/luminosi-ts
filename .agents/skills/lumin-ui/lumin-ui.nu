@@ -455,9 +455,10 @@ def token-of [ts: list<string>, prefix: string] {
 # Text and focus-ring color pairs as the UI uses them: an element's base text-* token on its own bg-*,
 # else the nearest ancestor's in the same file, else the page surface.
 def color-pairs [root: string, files: list<string>] {
-  let tsx = ($files | where {|f| $f ends-with ".tsx" })
-  if ($tsx | is-empty) { return [] }
-  let facts = (lumin-data $root ([ui-facts] ++ ($tsx | each {|f| $root | path join $f })))
+  # Element files, by the same split scan-files makes: TSX by the TypeScript parser, .astro by its own reader.
+  let sources = ($files | where {|f| ($f ends-with ".tsx") or ($f ends-with ".astro") })
+  if ($sources | is-empty) { return [] }
+  let facts = (lumin-data $root ([ui-facts] ++ ($sources | each {|f| $root | path join $f })))
   $facts | group-by file | values | each {|rows|
     $rows | each {|e|
       let own = (base-tokens $e)
