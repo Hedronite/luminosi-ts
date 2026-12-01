@@ -37,12 +37,14 @@ export function astroFacts(file: string): readonly UiElement[] {
   const source = readFileSync(file, "utf8");
   const { body, firstLine } = templateOf(source);
   const rows: UiElement[] = [];
+  let cursor = 0;
   for (const match of body.matchAll(TAG)) {
+    const start = body.indexOf(match[0], cursor);
+    cursor = start + match[0].length;
     const attrs = match[2] ?? "";
     const cls = classOf(attrs);
     if (cls === "") continue;
-    const before = body.slice(0, match.index ?? 0);
-    const line = firstLine + (before.split("\n").length - 1);
+    const line = firstLine + (body.slice(0, start).split("\n").length - 1);
     rows.push({
       file: basename(file),
       line,
