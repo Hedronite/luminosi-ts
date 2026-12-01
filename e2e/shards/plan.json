@@ -1,7 +1,7 @@
 {
   "shards": 6,
   "longestSeconds": 82,
-  "mean": 267.5,
+  "mean": 268.5,
   "slowest": 317,
   "plan": [
     {
@@ -37,15 +37,15 @@
         "e2e/panel.spec.ts:323",
         "e2e/panel.spec.ts:339",
         "e2e/a11y.spec.ts:198",
-        "e2e/a11y.spec.ts:254",
-        "e2e/a11y.spec.ts:319",
-        "e2e/a11y.spec.ts:404",
-        "e2e/a11y.spec.ts:452",
-        "e2e/a11y.spec.ts:475",
         "e2e/finishes.spec.ts:35",
         "e2e/memory.spec.ts:177",
         "e2e/objects.spec.ts:115",
-        "e2e/objects.spec.ts:153"
+        "e2e/objects.spec.ts:153",
+        "e2e/a11y.spec.ts:271",
+        "e2e/a11y.spec.ts:293",
+        "e2e/a11y.spec.ts:358",
+        "e2e/a11y.spec.ts:443",
+        "e2e/a11y.spec.ts:491"
       ]
     },
     {
@@ -194,20 +194,20 @@
         "e2e/looks.spec.ts:285",
         "e2e/looks.spec.ts:92",
         "e2e/a11y.spec.ts:232",
-        "e2e/a11y.spec.ts:291",
-        "e2e/a11y.spec.ts:368",
-        "e2e/a11y.spec.ts:426",
-        "e2e/a11y.spec.ts:459",
         "e2e/finishes.spec.ts:24",
         "e2e/memory.spec.ts:308",
         "e2e/objects.spec.ts:133",
         "e2e/objects.spec.ts:96",
-        "e2e/stage-quality.spec.ts:427"
+        "e2e/stage-quality.spec.ts:427",
+        "e2e/a11y.spec.ts:330",
+        "e2e/a11y.spec.ts:407",
+        "e2e/a11y.spec.ts:465",
+        "e2e/a11y.spec.ts:498"
       ]
     },
     {
       "shard": 6,
-      "seconds": 255.2,
+      "seconds": 261.3,
       "locations": [
         "e2e/catalog.spec.ts:21",
         "e2e/catalog.spec.ts:264",
@@ -244,7 +244,8 @@
         "e2e/motion.spec.ts:83",
         "e2e/objects.spec.ts:111",
         "e2e/objects.spec.ts:148",
-        "e2e/stage-quality.spec.ts:348"
+        "e2e/stage-quality.spec.ts:348",
+        "e2e/a11y.spec.ts:514"
       ]
     }
   ]
