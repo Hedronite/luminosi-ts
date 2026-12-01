@@ -113,8 +113,11 @@ function linkStylesheets(dist: string, page: string): string[] {
   const found: string[] = [];
   for (const tag of html.matchAll(/<link\b[^>]*>/g)) {
     const attrs = new Map<string, string>();
-    for (const attr of (tag[0] ?? "").matchAll(/([a-zA-Z-]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) {
-      attrs.set((attr[1] ?? "").toLowerCase(), attr[3] ?? attr[4] ?? attr[5] ?? "");
+    for (const attr of tag[0].matchAll(/([a-zA-Z-]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) {
+      const name = attr[1] ?? "";
+      // the double-quoted, single-quoted and bare forms are alternatives, so exactly one of these is defined
+      const value = attr[3] !== undefined ? attr[3] : attr[4] !== undefined ? attr[4] : (attr[5] ?? "");
+      attrs.set(name.toLowerCase(), value);
     }
     const rel = (attrs.get("rel") ?? "").toLowerCase().split(/\s+/);
     const href = attrs.get("href");
