@@ -62,7 +62,12 @@ export interface ScenePalette {
 export type SceneLookPalette = ScenePalette & SceneLighting;
 
 /** Where a look comes from. Looks are grouped by category wherever they are listed. */
-export type LookCategoryId = "core" | "virtualmachinist" | "omarchy";
+export type LookCategoryId = "core" | "virtualmachinist" | "omarchy" | "generated";
+
+/** What a generated look was made from: its seed, so the card can say so and a reader can regenerate it (R30.1). */
+export interface GeneratedOrigin {
+  readonly seed: number;
+}
 
 export interface LookCategory {
   readonly id: LookCategoryId;
@@ -77,6 +82,8 @@ export interface RawPreset {
   readonly category: LookCategoryId;
   readonly scheme?: "light" | "dark";
   readonly credit?: string;
+  /** Set on a look this repository generates from a seed. */
+  readonly generated?: GeneratedOrigin;
   readonly light: BasePalette & { readonly accentText?: Hex };
   readonly dark: BasePalette & { readonly accentText?: Hex };
   readonly scene: ScenePalette;
@@ -94,6 +101,8 @@ export interface Preset {
   readonly scheme?: "light" | "dark";
   /** Who made the colors, when it isn't us. */
   readonly credit?: string;
+  /** Set on a look this repository generates from a seed. */
+  readonly generated?: GeneratedOrigin;
   readonly light: Palette;
   readonly dark: Palette;
   readonly scene: SceneLookPalette;
