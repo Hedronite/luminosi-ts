@@ -3,29 +3,11 @@
 // rule is a pipeline anyone can read, and the parsing is done once, properly, by the TypeScript parser.
 import { readFileSync } from "node:fs";
 import ts from "typescript";
+import type { UiElement } from "./uiElement.js";
+import { astroFacts } from "./astroFacts.js";
 
 /** One JSX element. Attribute values are the literal string, `true` for a bare attribute, or `{…}` source for an expression. */
-export interface UiElement {
-  readonly file: string;
-  readonly line: number;
-  readonly tag: string;
-  readonly attrs: Readonly<Record<string, string | true>>;
-  /** The className, when it is a string literal or a template with literal parts (the parts joined by spaces). */
-  readonly class: string;
-  /** The element's own text children, trimmed and joined. */
-  readonly text: string;
-  /** Its children are only icons: <svg>, or a component whose name ends in Icon or comes from an icon module. */
-  readonly iconOnly: boolean;
-  /** The number of element children. */
-  readonly children: number;
-  /** Children that are expressions other than a string literal (`{name}`, `{items.map(…)}`): content the source can't show. */
-  readonly dynamic: number;
-  /** The tags of its element ancestors, nearest first. */
-  readonly ancestors: readonly string[];
-  /** This element's index in its file's rows, and its nearest element ancestor's (-1 at the top). */
-  readonly index: number;
-  readonly parent: number;
-}
+
 
 const ICON_MODULES = /icons(\/react)?$|lucide|heroicons/;
 
@@ -46,6 +28,8 @@ function classText(node: ts.Node | undefined): string {
 const tagName = (name: ts.JsxTagNameExpression): string => name.getText();
 
 /** The table of JSX elements in one source file. */
+export type { UiElement } from "./uiElement.js";
+
 export function uiFacts(file: string, text: string): readonly UiElement[] {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const iconNames = new Set<string>();
@@ -111,4 +95,6 @@ export function uiFacts(file: string, text: string): readonly UiElement[] {
 }
 
 /** The table for several files, read from disk. */
-export const uiFactsFor = (files: readonly string[]): readonly UiElement[] => files.flatMap((file) => uiFacts(file, readFileSync(file, "utf8")));
+/** The table for several files, read from disk. An `.astro` template is read by its own extractor. */
+export const uiFactsFor = (files: readonly string[]): readonly UiElement[] =>
+  files.flatMap((file) => (file.endsWith(".astro") ? astroFacts(file) : uiFacts(file, readFileSync(file, "utf8"))));

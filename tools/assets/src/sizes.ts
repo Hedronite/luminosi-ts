@@ -103,6 +103,8 @@ interface StyleLine {
 const styles: Readonly<Record<string, StyleLine>> = {
   // The catalog's one compiled stylesheet (Tailwind's output), which every view in it shares.
   "catalog-css": { dist: "apps/catalog/dist", pages: ["index.html"] },
+  // The site's one compiled stylesheet: the page that ships it is the whole site.
+  "site-css": { dist: "apps/site/dist", pages: ["index.html"] },
 };
 
 const gzipBytes = (files: readonly string[]): number => files.reduce((sum, file) => sum + gzipSync(readFileSync(file), { level: 9 }).length, 0);

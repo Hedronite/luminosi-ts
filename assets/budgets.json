@@ -90,6 +90,9 @@
   "styles": {
     "catalog-css": {
       "gzipBytes": 9370
+    },
+    "site-css": {
+      "gzipBytes": 3842
     }
   }
 }

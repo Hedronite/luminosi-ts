@@ -11,13 +11,13 @@ const solids = platonicSolids.map((solid) => ({ solid, shape: platonic(solid) })
 ---
 
 <Layout title="LuminosiTS" description="A progressive, modular TypeScript visual library: icons, Three.js primitives, objects, scenes, materials and shaders.">
-  <main class="mx-auto max-w-4xl px-4 py-16 sm:px-8">
+  <main class="mx-auto max-w-4xl px-4 py-12 sm:px-8">
     <h1 class="text-4xl font-semibold tracking-tight">LuminosiTS</h1>
     <p class="mt-4 max-w-2xl text-lg text-fg-muted">
       A typed visual arsenal for any client and any aesthetic. This page is built with Astro from the library itself, and ships JavaScript only for the 3D view.
     </p>
 
-    <section aria-labelledby="icons-title" class="mt-14">
+    <section aria-labelledby="icons-title" class="mt-12">
       <h2 id="icons-title" class="text-xl font-semibold">Icons</h2>
       <ul class="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-6" data-testid="icons">
         {
@@ -31,7 +31,7 @@ const solids = platonicSolids.map((solid) => ({ solid, shape: platonic(solid) })
       </ul>
     </section>
 
-    <section aria-labelledby="solids-title" class="mt-14">
+    <section aria-labelledby="solids-title" class="mt-12">
       <h2 id="solids-title" class="text-xl font-semibold">The Platonic solids</h2>
       <p class="mt-2 text-fg-muted">Drawn as static SVG at build time from <code>@hedronite/lts-primitives</code>.</p>
       <ul class="mt-4 grid grid-cols-5 gap-3" data-testid="solids">
@@ -46,7 +46,7 @@ const solids = platonicSolids.map((solid) => ({ solid, shape: platonic(solid) })
       </ul>
     </section>
 
-    <section aria-labelledby="three-title" class="mt-14">
+    <section aria-labelledby="three-title" class="mt-12">
       <h2 id="three-title" class="text-xl font-semibold">In 3D</h2>
       <div class="mt-4 overflow-hidden rounded-xl border border-line bg-surface-raised" data-testid="island">
         <lts-scene poster="/solids-poster.png" alt="An octahedron in metal, an icosahedron in glass and a dodecahedron in satin, rendered in 3D." class="block h-72 w-full">
