@@ -21,7 +21,7 @@ const Provenance = lazy(() => import("./provenance/Provenance").then((module) =>
 const has3d = (meta: AssetMeta): boolean => meta.kind !== "icon";
 
 const iconButton =
-  "rounded-md p-1.5 hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
+  "rounded-md p-2 hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
 
 /** What a parameter that rebuilds the asset rebuilds, in words for the panel's notice. */
 const nounFor = (meta: AssetMeta): string => (meta.kind === "shader" ? "shader" : meta.kind === "effect" ? "screen effect" : "asset");

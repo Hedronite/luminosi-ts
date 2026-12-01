@@ -13,7 +13,7 @@ import { commitUrl, formatBytes, kindTitles, mergePolicies, packFromSet, policyT
 const kinds: readonly VendorKind[] = ["icons", "components", "demos", "engines", "skills"];
 
 const button =
-  "inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-sm hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 // Button-shaped links read in the text color, like the buttons beside them. Links in text read in `accent-text`, which holds 4.5:1 on both surfaces in every look.
 const linkButton = `${button} text-fg`;
 
@@ -96,7 +96,7 @@ export function OpenSource({ onBrowsePack, onOpenAsset }: { readonly onBrowsePac
                     className="flex h-full w-full flex-col gap-2 overflow-hidden rounded-xl border border-line p-4 text-left hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     {candidate.preview === undefined ? null : (
-                      <img src={`${import.meta.env.BASE_URL}${candidate.preview}`} alt="" className="-mx-4 -mt-4 mb-1 aspect-video w-[calc(100%+2rem)] max-w-none object-cover" loading="lazy" />
+                      <img src={`${import.meta.env.BASE_URL}${candidate.preview}`} alt="" className="-mx-4 -mt-4 mb-1 aspect-video w-full max-w-none object-cover" loading="lazy" />
                     )}
                     <span className="font-medium">{candidate.name}</span>
                     <span className="text-sm text-fg-muted">{candidate.what}</span>
@@ -177,7 +177,7 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
             </dd>
             <dt className="text-fg-muted">Policy</dt>
             <dd>
-              <ul data-testid="folder-policies" role="list" className="flex flex-col gap-0.5">
+              <ul data-testid="folder-policies" role="list" className="flex flex-col gap-1">
                 {mergePolicies(provenance.policies).map((policy) => (
                   <li key={`${policy.class}:${policy.spdx}`}>
                     {policyTitles[policy.class]} · {policy.spdx} · {String(policy.fileCount)} {policy.fileCount === 1 ? "file" : "files"}
@@ -190,7 +190,7 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
               {provenance.sources.length === 0 ? (
                 <span>No repository: {provenance.keptReason ?? "the folder stays in the repo"}</span>
               ) : (
-                <ul role="list" className="flex flex-col gap-0.5">
+                <ul role="list" className="flex flex-col gap-1">
                   {provenance.sources.map((source) => (
                     <li key={source.repo} className="min-w-0 break-words">
                       <a href={commitUrl(source)} className="text-accent-text underline decoration-accent decoration-2 underline-offset-2" rel="noreferrer">
@@ -210,7 +210,7 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
                     : "None recorded: copied from the site's published bundle, not from a commit."}
                 </span>
               ) : (
-                                <ul role="list" className="flex flex-col gap-0.5">
+                                <ul role="list" className="flex flex-col gap-1">
                   {provenance.transformations.map((change) => (
                     <li key={`${change.kind}:${change.paths.join(",")}`}>
                       <span className="font-mono text-xs">{change.kind}</span> — {change.reason}
@@ -277,7 +277,7 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
           <p className="mt-1 text-sm text-fg-muted">Ported from this folder into LuminosiTS, rewritten to the library's rules and credited here.</p>
           <ul className="mt-2 grid gap-3 md:grid-cols-2">
             {adopted.map((meta) => (
-              <li key={meta.id} className="flex flex-col gap-1.5 rounded-xl border border-line p-4">
+              <li key={meta.id} className="flex flex-col gap-2 rounded-xl border border-line p-4">
                 <button
                   type="button"
                   onClick={(event) => {
@@ -303,7 +303,7 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
                   </span>
                 )}
                 {meta.origin?.transformations === undefined ? null : (
-                  <ul role="list" className="flex flex-col gap-0.5 text-sm text-fg-muted">
+                  <ul role="list" className="flex flex-col gap-1 text-sm text-fg-muted">
                     {meta.origin.transformations.map((change) => (
                       <li key={change}>{change}</li>
                     ))}
@@ -434,7 +434,7 @@ function Reader({
             onChange={(event) => {
               go(at(event.target.value));
             }}
-            className="rounded-md border border-line bg-surface-raised px-2 py-1.5 text-fg focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-line bg-surface-raised px-2 py-2 text-fg focus-visible:outline-2 focus-visible:outline-accent"
           >
             {pages.map((candidate) => (
               <option key={candidate.path} value={candidate.path}>

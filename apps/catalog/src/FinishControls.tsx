@@ -8,7 +8,7 @@ import { type MaterialId } from "@hedronite/lts-materials";
 import { useId } from "react";
 
 const field =
-  "rounded-lg border border-line bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent min-h-6 min-w-[4.5rem]";
+  "rounded-lg border border-line bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent min-h-6 min-w-18";
 
 export interface FinishChoice {
   readonly id: FinishId;

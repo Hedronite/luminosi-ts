@@ -8,10 +8,11 @@ import { checkAgainst, measureBundles, measureGoldens, unmeasuredReachable, type
 const budgets: Budgets = {
   models: {},
   bundles: { entry: { gzipBytes: 1000 } },
+  styles: { sheet: { gzipBytes: 400 } },
   objects: { cube: { drawCalls: 2, triangles: 12 } },
   goldens: { images: { bytes: 5000, perImageBytes: 800 } },
 };
-const measured: Measured = { bundles: { entry: { gzipBytes: 900, files: ["entry.js"] } }, objects: { cube: { drawCalls: 2, triangles: 12 } }, goldens: { images: { bytes: 5000, perImageBytes: 800 } } };
+const measured: Measured = { bundles: { entry: { gzipBytes: 900, files: ["entry.js"] } }, styles: { sheet: { gzipBytes: 300, files: ["sheet.css"] } }, objects: { cube: { drawCalls: 2, triangles: 12 } }, goldens: { images: { bytes: 5000, perImageBytes: 800 } } };
 
 describe("checkAgainst", () => {
   it("passes what is within its budget, to the byte", () => {
@@ -199,10 +200,11 @@ describe("measureBundles", () => {
         {
           models: {},
           bundles: { "catalog-export": { gzipBytes: 2900 } },
+          styles: {},
           objects: {},
           goldens: {},
         },
-        { bundles: { "catalog-export": broken["catalog-export"] ?? { gzipBytes: 0, files: [] } }, objects: {}, goldens: {} },
+        { bundles: { "catalog-export": broken["catalog-export"] ?? { gzipBytes: 0, files: [] } }, styles: {}, objects: {}, goldens: {} },
       );
       expect(problems).toEqual(['catalog-export: measured no files (chunks "credits", "emit" not found)']);
     } finally {
@@ -240,8 +242,8 @@ describe("measureBundles", () => {
     const after = afterLine.gzipBytes;
     expect(after).toBeGreaterThan(before);
     const { problems } = checkAgainst(
-      { models: {}, bundles: { "catalog-export": { gzipBytes: after - 1 } }, objects: {}, goldens: {} },
-      { bundles: { "catalog-export": measureBundles(root)["catalog-export"] ?? { gzipBytes: 0, files: [] } }, objects: {}, goldens: {} },
+      { models: {}, bundles: { "catalog-export": { gzipBytes: after - 1 } }, styles: {}, objects: {}, goldens: {} },
+      { bundles: { "catalog-export": measureBundles(root)["catalog-export"] ?? { gzipBytes: 0, files: [] } }, styles: {}, objects: {}, goldens: {} },
     );
     expect(problems).toEqual([`catalog-export: gzipBytes ${String(after)} > budget ${String(after - 1)}`]);
   });
@@ -256,8 +258,8 @@ describe("measureBundles", () => {
     const after = afterLine.gzipBytes;
     expect(after).toBeGreaterThan(before);
     const { problems } = checkAgainst(
-      { models: {}, bundles: { "catalog-playground": { gzipBytes: after - 1 } }, objects: {}, goldens: {} },
-      { bundles: { "catalog-playground": measureBundles(root)["catalog-playground"] ?? { gzipBytes: 0, files: [] } }, objects: {}, goldens: {} },
+      { models: {}, bundles: { "catalog-playground": { gzipBytes: after - 1 } }, styles: {}, objects: {}, goldens: {} },
+      { bundles: { "catalog-playground": measureBundles(root)["catalog-playground"] ?? { gzipBytes: 0, files: [] } }, styles: {}, objects: {}, goldens: {} },
     );
     expect(problems).toEqual([`catalog-playground: gzipBytes ${String(after)} > budget ${String(after - 1)}`]);
   });
@@ -273,8 +275,8 @@ describe("measureBundles", () => {
     const after = afterLine.gzipBytes;
     expect(after).toBeGreaterThan(before);
     const { problems } = checkAgainst(
-      { models: {}, bundles: { "catalog-3d": { gzipBytes: after - 1 } }, objects: {}, goldens: {} },
-      { bundles: { "catalog-3d": measureBundles(root)["catalog-3d"] ?? { gzipBytes: 0, files: [] } }, objects: {}, goldens: {} },
+      { models: {}, bundles: { "catalog-3d": { gzipBytes: after - 1 } }, styles: {}, objects: {}, goldens: {} },
+      { bundles: { "catalog-3d": measureBundles(root)["catalog-3d"] ?? { gzipBytes: 0, files: [] } }, styles: {}, objects: {}, goldens: {} },
     );
     expect(problems).toEqual([`catalog-3d: gzipBytes ${String(after)} > budget ${String(after - 1)}`]);
   });
@@ -289,8 +291,8 @@ describe("measureBundles", () => {
     const after = afterLine.gzipBytes;
     expect(after).toBeGreaterThan(before);
     const { problems } = checkAgainst(
-      { models: {}, bundles: { "scene-element-3d": { gzipBytes: after - 1 } }, objects: {}, goldens: {} },
-      { bundles: { "scene-element-3d": measureBundles(root)["scene-element-3d"] ?? { gzipBytes: 0, files: [] } }, objects: {}, goldens: {} },
+      { models: {}, bundles: { "scene-element-3d": { gzipBytes: after - 1 } }, styles: {}, objects: {}, goldens: {} },
+      { bundles: { "scene-element-3d": measureBundles(root)["scene-element-3d"] ?? { gzipBytes: 0, files: [] } }, styles: {}, objects: {}, goldens: {} },
     );
     expect(problems).toEqual([`scene-element-3d: gzipBytes ${String(after)} > budget ${String(after - 1)}`]);
   });

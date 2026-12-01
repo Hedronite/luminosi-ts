@@ -508,7 +508,7 @@ export function Playground() {
             {doc.nodes.map((node) => {
               const label = describeNode(node, objects);
               return (
-                <li key={node.id} className="flex items-center justify-between rounded-lg border border-line px-3 py-1.5 text-sm">
+                <li key={node.id} className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-sm">
                   {label}
                   <span className="flex items-center gap-1">
                     <button
@@ -518,7 +518,7 @@ export function Playground() {
                       onClick={() => {
                         setSelected(node.id);
                       }}
-                      className="min-h-6 rounded border border-line px-2 py-0.5 text-xs hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent aria-pressed:bg-surface-raised aria-pressed:font-medium"
+                      className="min-h-6 rounded border border-line px-2 py-1 text-xs hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent aria-pressed:bg-surface-raised aria-pressed:font-medium"
                     >
                       Edit
                     </button>
@@ -577,7 +577,7 @@ export function Playground() {
               />
           ) : null}
 
-          <fieldset className="flex flex-col gap-1.5">
+          <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium">Screen effects</legend>
             {screenEffectIds.map((id) => (
               <label key={id} className="flex min-h-6 items-center gap-2 text-sm">
@@ -623,6 +623,7 @@ export function Playground() {
             <input
               id="playground-light"
               type="range"
+              className="h-6 w-full"
               min={0.2}
               max={2.5}
               step={0.1}

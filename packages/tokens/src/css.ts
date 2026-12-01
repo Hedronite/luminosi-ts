@@ -13,7 +13,7 @@ const vars = (palette: Palette): string => keys.map((key) => `  --lts-${kebab(ke
  */
 export const removedDefaults = {
   text: ["5xl", "6xl", "7xl", "8xl", "9xl"],
-  shadow: ["2xs", "xs", "sm", "md", "xl", "2xl"],
+  shadow: ["2xs", "xs", "sm", "md", "lg", "xl", "2xl"],
   ease: ["in", "out", "in-out", "linear"],
 } as const;
 

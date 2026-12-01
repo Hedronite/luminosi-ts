@@ -25,7 +25,7 @@ const input = "rounded-md border border-line bg-surface-raised px-2 py-1 text-sm
 const quiet = "text-xs text-fg-muted";
 /** A button never under 24 by 24 CSS pixels — the catalog's target size — however short its word. */
 const button = "min-h-6 rounded-md border border-line px-2 py-1 text-xs hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40";
-const accept = "min-h-6 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
+const accept = "min-h-6 rounded-md bg-accent px-3 py-2 text-sm font-medium text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
 /** A box in the panel: a row of a list, or a form. */
 const card = "flex flex-col gap-2 rounded-md border border-line p-2 break-all";
 /** A row of controls inside a box. */

@@ -107,7 +107,7 @@ export function IconPacks({ startPack }: { readonly startPack?: string | undefin
               setQuery("");
               setSelected(undefined);
             }}
-            className="rounded-md border border-line bg-surface-raised px-2 py-1.5 text-fg focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-line bg-surface-raised px-2 py-2 text-fg focus-visible:outline-2 focus-visible:outline-accent"
           >
             <optgroup label="LuminosiTS">
               <option value={CORE}>
@@ -133,7 +133,7 @@ export function IconPacks({ startPack }: { readonly startPack?: string | undefin
               setQuery(event.target.value);
             }}
             placeholder="arrow, cart, cloud…"
-            className="rounded-md border border-line bg-surface px-3 py-1.5 text-fg placeholder:text-fg-muted focus-visible:outline-2 focus-visible:outline-accent"
+            className="rounded-md border border-line bg-surface px-3 py-2 text-fg placeholder:text-fg-muted focus-visible:outline-2 focus-visible:outline-accent"
           />
         </div>
       </div>
@@ -176,7 +176,7 @@ export function IconPacks({ startPack }: { readonly startPack?: string | undefin
       )}
 
       {selected === undefined || loaded === undefined ? null : (
-        <aside aria-label={`${selected.name}, from ${loaded.pack.name}`} className="sticky bottom-4 mt-6 rounded-xl border border-line bg-surface-raised p-4 shadow-lg">
+        <aside aria-label={`${selected.name}, from ${loaded.pack.name}`} className="sticky bottom-4 mt-6 rounded-xl border border-line bg-surface-raised p-4 shadow-overlay">
           <div className="flex flex-wrap items-center gap-4">
             <PackIcon icon={selected} size={56} title={selected.name} />
             <div className="min-w-0 flex-1">

@@ -322,7 +322,7 @@ export function StageFrame({ group, motion, label, className, testId, children }
         tabIndex={0}
         aria-label={label}
         aria-describedby={help}
-        className={`${className} focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent`}
+        className={`${className} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent`}
         {...(testId === undefined ? {} : { "data-testid": testId })}
       >
         {children}

@@ -300,7 +300,7 @@ describe.runIf(hasNu)("skills through Nushell", () => {
       const fired = fixture(
         "ScaleFires.tsx",
         `export const Fires = ({ label }: { label: string }) => (
-  <section className="p-[13px] gap-[0.7rem] p-1.5 p-7 gap-16 mt-0.5 m-9 top-[13px] shadow-[0_2px_3px_rgba(0,0,0,0.2)] drop-shadow-[0_1px_2px_#000] shadow-sm shadow-2xl text-5xl text-7xl">
+  <section className="p-[13px] gap-[0.7rem] p-1.5 p-7 gap-16 mt-0.5 m-9 top-[13px] inset-1.5 inset-x-2.5 top-2.5 shadow-[0_2px_3px_rgba(0,0,0,0.2)] drop-shadow-[0_1px_2px_#000] shadow-sm shadow-2xl text-5xl text-7xl">
     <div className="space-y-2.5">{label}</div>
     <button className="ease-[cubic-bezier(0.1,0.9,0.2,1)] transition-colors">Copy snippet</button>
     <a className="ease-out transition-colors" href="/a">Away</a>
