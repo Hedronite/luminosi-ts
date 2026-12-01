@@ -1,5 +1,6 @@
 import { BLACK, contrastRatio, mixHex, relativeLuminance, WHITE, type Hex } from "./color.js";
-import { generatedLooks } from "./generated/looks.js";
+import { generatedLooks as convertedLooks } from "./generated/looks.js";
+import { generatedLooks } from "./generated/generatedLooks.js";
 import type { BasePalette, LookCategory, Palette, Preset, RawPreset, SceneLighting, ScenePalette } from "./types.js";
 
 export type { BasePalette, LookCategory, LookCategoryId, Palette, Preset, RawPreset, SceneColorKey, SceneLighting, SceneLightRole, SceneLookPalette, ScenePalette, ToneMapping } from "./types.js";
@@ -65,6 +66,7 @@ export const lookCategories: readonly LookCategory[] = [
   { id: "core", name: "Core", description: "The LuminosiTS default." },
   { id: "virtualmachinist", name: "VirtualMachinist", description: "First-party looks: the hedronite.com tokens, and Hedron and Hedron Light from the Omahedron theme pack." },
   { id: "omarchy", name: "Omarchy", description: "Omarchy's themes, converted from their colors.toml (MIT; ported schemes credit their authors)." },
+  { id: "generated", name: "Generated", description: "Made by the look generator from a seed; every pair passes WCAG AA by construction." },
 ];
 
 /** The default: neutral grays with a quiet blue accent. */
@@ -152,7 +154,7 @@ export const hedronite: Preset = {
 };
 
 /** Every look: the hand-made ones, then the converted ones (`bun run looks`, from assets/src/looks). */
-export const presets: readonly Preset[] = [neutral, hedronite, ...generatedLooks.map(hydratePreset)];
+export const presets: readonly Preset[] = [neutral, hedronite, ...generatedLooks, ...convertedLooks.map(hydratePreset)];
 
 /** The looks in each category, in display order; empty categories are left out. */
 export function presetsByCategory(all: readonly Preset[] = presets): readonly { readonly category: LookCategory; readonly presets: readonly Preset[] }[] {

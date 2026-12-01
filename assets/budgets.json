@@ -8,10 +8,10 @@
   },
   "bundles": {
     "catalog-gallery": {
-      "gzipBytes": 126300
+      "gzipBytes": 126882
     },
     "catalog-embed": {
-      "gzipBytes": 331069
+      "gzipBytes": 331803
     },
     "catalog-3d": {
       "gzipBytes": 498226
@@ -29,22 +29,22 @@
       "gzipBytes": 2900
     },
     "catalog-still": {
-      "gzipBytes": 316511
+      "gzipBytes": 317120
     },
     "catalog-probe": {
-      "gzipBytes": 283794
+      "gzipBytes": 284461
     },
     "catalog-docs": {
       "gzipBytes": 5876838
     },
     "site-lazy": {
-      "gzipBytes": 361937
+      "gzipBytes": 362561
     },
     "scene-element": {
       "gzipBytes": 3100
     },
     "scene-element-3d": {
-      "gzipBytes": 361927
+      "gzipBytes": 362512
     }
   },
   "posters": {
@@ -89,10 +89,10 @@
   },
   "styles": {
     "catalog-css": {
-      "gzipBytes": 9370
+      "gzipBytes": 9677
     },
     "site-css": {
-      "gzipBytes": 3842
+      "gzipBytes": 4137
     }
   },
   "icons": {

@@ -159,8 +159,8 @@ Each line is one PR. Order holds in one place: Stage 6, then 7, then 8; Stages 9
 - [x] D5 ObjectSpec v2: repeat, extrude, sweep, tube, text, per-part shader (#119, #120, #121)
 - [x] D6 Environments: more than one room; credited CC0 HDRIs optional (#113, #115)
 - [x] D7 Motion tracks: animation as data, with a rest pose for reduced motion (#107)
-- [ ] D8 Interface tokens and a design pass: type scale, spacing, elevation, easing; the interface quality tooling is in place (partial: `lumin-ui` #31, the catalog passing it #32)
-- [ ] D9 Generators: isometric icons from the primitives; generated looks
+- [x] D8 Interface tokens and a design pass: type scale, spacing, elevation, easing; the interface quality tooling is in place (partial: `lumin-ui` #31, the catalog passing it #32) (#122, #123, #124, #125)
+- [x] D9 Generators: isometric icons from the primitives; generated looks (#126, #127)
 
 ### Stage 10 (E) — Adopt and remix, matured
 

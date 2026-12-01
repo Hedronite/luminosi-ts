@@ -11,6 +11,7 @@ import { hedronite, lookCategories, neutral, type BasePalette, type LookCategory
 import { z } from "zod";
 import { convertOmarchy, pairLooks, type Conversion } from "./convert.js";
 import { isFirstParty, lookCredit, type LookCredit } from "./credits.js";
+import { firstFieldDifference, renderGeneratedLooks, generatedLooks } from "./lookgen.js";
 import { parseFlatToml } from "./toml.js";
 
 const root = resolve(import.meta.dirname, "../../..");
@@ -18,6 +19,8 @@ const sourceDir = join(root, "assets/src/looks");
 const outFile = join(root, "packages/tokens/src/generated/looks.ts");
 /** The credit of each look that is someone else's work, in the core package, so a scene's code can carry it without reading assets/. */
 const creditsFile = join(root, "packages/core/src/generated/lookCredits.ts");
+/** The looks this repository generates from seeds: data written by the same command, checked byte for byte (R30.3). */
+const generatedFile = join(root, "packages/tokens/src/generated/generatedLooks.ts");
 
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const categoryId = z.custom<LookCategoryId>((value) => lookCategories.some((c) => c.id === value), "unknown look category");
@@ -136,17 +139,43 @@ function renderCredits(credits: readonly LookCredit[]): string {
   ].join("\n");
 }
 
+/** The first generated field the file and the generator disagree on, or a line when it no longer parses. */
+async function firstGeneratedDifference(): Promise<string> {
+  const text = await readFile(generatedFile, "utf8").catch(() => "");
+  const onDisk = text
+    .split("\n")
+    .flatMap((line) => (line.startsWith("  {") ? [line.trim().replace(/,$/, "")] : []))
+    .map((line): unknown => {
+      try {
+        return JSON.parse(line);
+      } catch {
+        return undefined;
+      }
+    })
+    .filter((look): look is (typeof generatedLooks extends () => readonly (infer T)[] ? T : never) => look !== undefined);
+  for (const look of generatedLooks()) {
+    const found = onDisk.find((each) => each.id === look.id);
+    if (found === undefined) return `${look.id} missing from the file`;
+    const difference = firstFieldDifference(found, look);
+    if (difference !== undefined) return difference;
+  }
+  return "the file holds a look the generator does not make";
+}
+
 const [command = "", ...rest] = process.argv.slice(2);
 if (command === "generate" || command === "check") {
   const { looks, credits } = await convertAll();
   const outputs = [
     [outFile, render(looks)],
     [creditsFile, renderCredits(credits)],
+    [generatedFile, renderGeneratedLooks()],
   ] as const;
   if (command === "check") {
     const stale = (await Promise.all(outputs.map(async ([file, output]) => ((await readFile(file, "utf8").catch(() => "")) === output ? undefined : file.slice(root.length + 1))))).filter((file) => file !== undefined);
     if (stale.length > 0) {
-      console.error(`${stale.join(", ")} stale: run \`bun run looks\``);
+      // A generated look that is stale names the look and the field, not a byte offset: the fix is a seed or the generator.
+      const named = stale.includes(generatedFile.slice(root.length + 1)) ? await firstGeneratedDifference() : undefined;
+      console.error(`${stale.join(", ")} stale: run \`bun run looks\`${named === undefined ? "" : `\n  ${named}`}`);
       process.exit(1);
     }
     console.log("looks: up to date");

@@ -1,4 +1,22 @@
-export { BLACK, contrastRatio, mixHex, parseHex, relativeLuminance, WHITE, type Hex } from "./color.js";
+export {
+  atLuminance,
+  BLACK,
+  contrastRatio,
+  delinearise,
+  hexFromLinear,
+  linearise,
+  luminanceOfLinear,
+  mixHex,
+  mixLinear,
+  parseHex,
+  relativeLuminance,
+  toLinear,
+  WHITE,
+  type Hex,
+  type Linear,
+} from "./color.js";
+export { clipToGamut, inGamut, linearToOklab, oklabToLinear } from "./oklch.js";
+export { DEAD_BAND, FOCUS_TARGET, generateLook, luminanceOf, TEXT_TARGET, type GenerateOptions } from "./generateLook.js";
 export { themeCss } from "./css.js";
 export {
   duskLightTints,
