@@ -126,7 +126,16 @@ if (!hasNu && process.env["LUMIN_REQUIRE_NU"] === "1") throw new Error("LUMIN_RE
 
 interface Run {
   readonly code: number | null;
-  readonly envelope: { ok: boolean; command: string; kind?: string; exit?: number; matches?: string[]; data?: unknown };
+  readonly envelope: {
+    ok: boolean;
+    command: string;
+    kind?: string;
+    exit?: number;
+    matches?: string[];
+    data?: unknown;
+    /** What a run measured, when it can prove it: the contrast verb lists one entry per look and scheme (R38). */
+    measured?: readonly { readonly look: string; readonly scheme: string }[];
+  };
 }
 
 const isEnvelope = (value: unknown): value is Run["envelope"] => typeof value === "object" && value !== null && "ok" in value && "command" in value;
@@ -537,23 +546,40 @@ export const Broken = () => (
       expect(Array.isArray(rows) && rows.length).toBeGreaterThan(3);
       expect(JSON.stringify(rows)).toContain('"fg":"fg-muted","bg":"surface"');
       expect(JSON.stringify(rows)).toMatch(/"of":[1-9]\d/);
-      // One run that starts `bun` twice and reads every UI file: 2.57 to 3.12 s on CI (2.80 to 2.93 s on main), so three times the largest reading, rounded up to 5 s.
+      // One run that starts `bun` twice and reads every UI file: 2.57 to 3.12 s on CI (2.80 to 2.93 s on main), so three times the largest reading, rounded up to 10 s.
     }, 10_000);
 
-    it("contrast passes on each generated look, asked for by name", () => {
-      // R30.4: a count would let one look stand in for another, so every generated look is measured on its own.
-      const looks = ["generated-42", "generated-1337", "generated-2027-light", "generated-8080-dark"] as const;
-      for (const look of looks) {
-        const { code, envelope } = runSkill("lumin-ui", ["contrast", "--look", look]);
-        expect(code).toBe(0);
-        const rows: readonly unknown[] = Array.isArray(envelope.data) ? envelope.data : [];
-        expect(rows.length).toBeGreaterThan(0);
-        const failing = rows.flatMap((row) =>
-          typeof row === "object" && row !== null && "failing" in row && Number(row.failing) > 0 ? [`${look}: ${String("fg" in row ? row.fg : "?")} on ${String("bg" in row ? row.bg : "?")}`] : [],
-        );
-        expect(failing).toEqual([]);
+    it("contrast measures every generated look and scheme, then names none as failing", () => {
+      // R30.4's by-name bar, R37's one run, and R38's proof of presence: a look that is not measured at all must fail the
+      // test, or a typo — or a filter that drops a look below AA — would pass by absence.
+      const { code, envelope } = runSkill("lumin-ui", ["contrast"]);
+      expect(code).toBe(0);
+      const rows: readonly unknown[] = Array.isArray(envelope.data) ? envelope.data : [];
+      expect(rows.length).toBeGreaterThan(3);
+
+      const seen = new Set((envelope.measured ?? []).map((entry) => `${entry.look} ${entry.scheme}`));
+      for (const pair of [
+        "generated-42 light",
+        "generated-42 dark",
+        "generated-1337 light",
+        "generated-1337 dark",
+        "generated-2027-light light",
+        "generated-8080-dark dark",
+      ] as const) {
+        expect(seen.has(pair)).toBe(true);
       }
-    }, 20_000);
+
+      const named = (row: unknown): readonly string[] =>
+        typeof row === "object" && row !== null && "failing_looks" in row && Array.isArray(row.failing_looks) ? row.failing_looks.map(String) : [];
+      const failingLooks = rows.flatMap(named);
+      // Each entry names a look AND its scheme ("generated-1337 dark"), so the match is on the look's own name.
+      const fails = (look: string): readonly string[] => failingLooks.filter((each) => each === look || each.startsWith(`${look} `));
+      for (const look of ["generated-42", "generated-1337", "generated-2027-light", "generated-8080-dark"] as const) {
+        expect(fails(look)).toEqual([]);
+      }
+      // One run that starts `bun` twice and reads every UI file, the same work the test above does: 2.57 to 3.12 s on CI,
+      // so three times the largest reading, rounded up to 10 s.
+    }, 10_000);
 
     it("contrast measures accent-colored text on both surfaces, in every look and scheme", () => {
       const linked = fixture(
