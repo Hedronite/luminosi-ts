@@ -6,7 +6,7 @@
 // are the file's own, so a finding points at the line a reader can open.
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import type { UiElement } from "./uifacts.js";
+import type { UiElement } from "./uiElement.js";
 
 /** The template half of an `.astro` file: everything after the closing `---` of the frontmatter. */
 function templateOf(source: string): { readonly body: string; readonly firstLine: number } {
