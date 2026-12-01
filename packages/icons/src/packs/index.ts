@@ -128,6 +128,15 @@ export const iconPacks: readonly IconPackInfo[] = [
     "license": "CC-BY-4.0",
     "credit": "Isometric Icons by isocons.app (leyeConnect and meandchimso)",
     "source": "https://www.isocons.app/"
+  },
+  {
+    "id": "hedronite-solids",
+    "name": "Hedronite solids",
+    "description": "The repo's own polyhedra, drawn isometrically on one 64-unit grid.",
+    "count": 35,
+    "license": "MIT OR Apache-2.0",
+    "credit": "Hedronite (rendered from packages/primitives)",
+    "source": "https://github.com/Hedronite/luminosi-ts"
   }
 ];
 
@@ -147,4 +156,5 @@ export const loadIconPack: Readonly<Record<string, () => Promise<{ readonly pack
   "isocons-sharp-left": () => import("./isocons-sharp-left.js"),
   "isocons-sharp-right": () => import("./isocons-sharp-right.js"),
   "isocons-sharp-top": () => import("./isocons-sharp-top.js"),
+  "hedronite-solids": () => import("./hedronite-solids.js"),
 };

@@ -63,7 +63,7 @@
     "forge:test": "cd tools/img-to-object/upstream && python3 -m unittest discover -s forge/tests -p 'test_*.py' && cd .. && python3 -m unittest discover -s tests",
     "check": "bun run icons:check && bun run icons:packs:check && bun run vendor:check && bun run solids:check && bun run typecheck && bun run build && bun run shards:check && bun run objects:check && bun run looks:check && bun run validate && bun run test && bun run lint && bun run boundaries && bun run knip && bun run forge:test && bun run e2e",
     "icons": "bun run --filter tool-icons generate",
-    "icons:check": "bun run --filter tool-icons check",
+    "icons:check": "bun run --filter tool-icons check && bun run icons:solids:check",
     "validate": "bun run --filter tool-assets validate",
     "skills:sync": "bash scripts/sync-skills",
     "lumin": "bun tools/lumin/src/cli.ts",
@@ -79,7 +79,9 @@
     "solids:check": "bun run --filter tool-solids check",
     "vendor": "bun run --filter tool-vendor generate",
     "vendor:check": "bun run --filter tool-vendor check",
-    "vendor:fetch": "bun tools/lumin/src/cli.ts vendor fetch"
+    "vendor:fetch": "bun tools/lumin/src/cli.ts vendor fetch",
+    "icons:solids": "bun run --filter tool-icons solids",
+    "icons:solids:check": "bun run --filter tool-icons solids:check"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
