@@ -28,7 +28,7 @@ export function Growth({ assets, onOpen }: { readonly assets: readonly AssetMeta
                     onClick={(event) => {
                       onOpen(meta, event.currentTarget);
                     }}
-                    className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-sm hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="flex items-center gap-2 rounded-lg border border-line px-2 py-1 text-xs hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <AssetPreview meta={meta} size={20} />
                     {meta.name}

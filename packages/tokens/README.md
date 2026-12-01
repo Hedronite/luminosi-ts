@@ -79,8 +79,8 @@ hear about it (`space.off-scale` in `lumin-ui`).
 
 Each value is a `color-mix` of the look's own `--lts-fg`/`--lts-line`, so a shadow follows every preset and both schemes.
 Never a literal color. `overlay` and `popover` carry a 1 px ring rather than a border, so a lifted surface keeps an edge
-without moving the layout. `--shadow-2xs`/`xs`/`sm`/`md`/`xl`/`2xl` are removed; `--shadow-lg` stays because a class still
-uses it.
+without moving the layout. `--shadow-2xs`/`xs`/`sm`/`md`/`xl`/`2xl` are removed, the last of them at G2 once the catalog's one
+use became `shadow-overlay`.
 
 ### Easing
 

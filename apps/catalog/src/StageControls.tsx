@@ -201,7 +201,7 @@ export function StageControls({ environment, stage, palette, distance, shadows =
             {stage.exposure === undefined ? null : (
               <button
                 type="button"
-                className="min-h-6 self-start rounded border border-line px-2 py-0.5 text-xs hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent"
+                className="min-h-6 self-start rounded border border-line px-2 py-1 text-xs hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent"
                 onClick={() => {
                   follow("exposure");
                 }}

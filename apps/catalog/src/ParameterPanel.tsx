@@ -95,7 +95,7 @@ function ColorControl({ id, value, set, describedBy, apply }: ControlProps) {
         onChange={(event) => {
           apply(event.target.value);
         }}
-        className="h-8 w-12 cursor-pointer rounded-md border border-line bg-surface-raised p-0.5 focus-visible:outline-2 focus-visible:outline-accent"
+        className="h-8 w-12 cursor-pointer rounded-md border border-line bg-surface-raised p-1 focus-visible:outline-2 focus-visible:outline-accent"
       />
       <span className={quiet}>{set && typeof value === "string" ? value : "from the look"}</span>
     </div>

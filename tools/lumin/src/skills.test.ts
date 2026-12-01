@@ -300,7 +300,7 @@ describe.runIf(hasNu)("skills through Nushell", () => {
       const fired = fixture(
         "ScaleFires.tsx",
         `export const Fires = ({ label }: { label: string }) => (
-  <section className="p-[13px] gap-[0.7rem] p-1.5 p-7 gap-16 mt-0.5 m-9 top-[13px] shadow-[0_2px_3px_rgba(0,0,0,0.2)] drop-shadow-[0_1px_2px_#000] shadow-sm shadow-2xl text-5xl text-7xl">
+  <section className="p-[13px] gap-[0.7rem] p-1.5 p-7 gap-16 mt-0.5 m-9 top-[13px] inset-1.5 inset-x-2.5 top-2.5 shadow-[0_2px_3px_rgba(0,0,0,0.2)] drop-shadow-[0_1px_2px_#000] shadow-sm shadow-2xl text-5xl text-7xl">
     <div className="space-y-2.5">{label}</div>
     <button className="ease-[cubic-bezier(0.1,0.9,0.2,1)] transition-colors">Copy snippet</button>
     <a className="ease-out transition-colors" href="/a">Away</a>
@@ -310,7 +310,7 @@ describe.runIf(hasNu)("skills through Nushell", () => {
       const clean = fixture(
         "ScaleClean.tsx",
         `export const Clean = ({ label }: { label: string }) => (
-  <section className="p-4 gap-2 py-6 mt-12 inset-y-3 m-auto p-0 m-0 gap-0 pl-0 inset-0 inset-x-0 top-0 left-0 end-0 top-1/2 left-1/2 top-full space-x-reverse shadow-black/20 shadow-accent/30">
+  <section className="p-4 gap-2 py-6 mt-12 inset-y-3 m-auto p-0 m-0 gap-0 pl-0 inset-0 inset-x-0 top-0 left-0 end-0 top-1/2 left-1/2 top-full space-x-reverse shadow-black/20 shadow-accent/30 left-7/8 top-11/12 left-9/10 inset-x-7/12 inset-shadow-sm inset-ring-2 inset-shadow-[0_1px_2px_#000]">
     <div className="space-y-3 shadow-raised shadow-overlay shadow-none">{label}</div>
     <p className="text-xs text-lg text-4xl">A line at a step.</p>
     <button className="ease-standard transition-colors">Copy snippet</button>

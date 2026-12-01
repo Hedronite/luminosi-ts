@@ -175,8 +175,8 @@ describe("themeCss, the scales and the removals", () => {
     for (const name of removedDefaults.text) expect(css).toContain(`  --text-${name}: initial;`);
     for (const name of removedDefaults.shadow) expect(css).toContain(`  --shadow-${name}: initial;`);
     for (const name of removedDefaults.ease) expect(css).toContain(`  --ease-${name}: initial;`);
-    // In use in the catalog, so it stays: a namespace reset would have taken it silently.
-    expect(css).not.toContain("  --shadow-lg: initial;");
+    // lg moved here at G2, when its one use became shadow-overlay: the removal is by name, never a namespace reset.
+    expect(css).toContain("  --shadow-lg: initial;");
     expect(css).not.toContain("--shadow-*: initial;");
     expect(css).not.toContain("--ease-*: initial;");
   });

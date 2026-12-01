@@ -133,7 +133,7 @@ export function Effects({ shaders }: { readonly shaders: readonly AssetMeta[] })
               </optgroup>
             </select>
           </div>
-          <fieldset className="flex flex-col gap-1.5">
+          <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium">Screen effects</legend>
             {screenEffectIds.map((id) => (
               <label key={id} className="flex min-h-6 items-center gap-2 text-sm">
@@ -180,7 +180,7 @@ export function Effects({ shaders }: { readonly shaders: readonly AssetMeta[] })
             surface={shown}
             monochrome={monochrome}
             host={host}
-            className="h-[22rem] w-full sm:h-[28rem]"
+            className="h-88 w-full sm:h-112"
             label={`${subjectName(subject, objects)} in ${surfaceName(shown)}, under ${stack.length === 0 ? "no screen effects" : stack.map((id) => screenEffectInfo[id].name).join(", ")}.`}
           />
         </div>

@@ -10,13 +10,15 @@
 //                restore can leave chunks of an older build behind, and they ship to nobody.
 //   chunk set    one lazily imported chunk, found by name: that chunk and what it imports statically, past the gallery's shell (the
 //                parameter panel, which loads when the detail view of an asset with parameters opens)
+//   styles       the stylesheets a page links: gzip -9 of each, counted once per line. CSS is what a reader downloads
+//                before the first paint and no JavaScript line sees it, which is why the catalog gets a line of its own
 //   objects      draw calls and triangles per object (objects.ts)
 //   goldens      the bytes of the golden images in e2e/golden: all together, and the largest
 //
 // Writes tools/assets/sizes.json for `lumin budgets` (not under dist/, which Turborepo restores from its cache on a build hit). Exits 1 when anything is over, unbudgeted, or budgeted but not measured.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { loadBudgets, type Budgets } from "./budgets.js";
 import { measureObjects, type Counts } from "./objects.js";
@@ -33,6 +35,7 @@ export interface GoldenSize {
 
 export interface Measured {
   readonly bundles: Readonly<Record<string, BundleSize>>;
+  readonly styles: Readonly<Record<string, BundleSize>>;
   readonly objects: Readonly<Record<string, Counts>>;
   readonly goldens: Readonly<Record<string, GoldenSize>>;
 }
@@ -45,7 +48,7 @@ export interface Check {
 }
 
 export interface Row {
-  readonly family: "bundle" | "object" | "golden";
+  readonly family: "bundle" | "style" | "object" | "golden";
   readonly id: string;
   readonly ok: boolean;
   readonly checks: readonly Check[];
@@ -91,7 +94,56 @@ const bundles: Readonly<Record<string, Bundle>> = {
   "scene-element-3d": { dist: "apps/catalog/dist", pages: ["element.html"], carries: ["isObject3D", "isWebGPURenderer"], shell: "element.html" },
 };
 
+/** A stylesheet line: the `<link rel="stylesheet">` files a page loads, counted once each. */
+interface StyleLine {
+  readonly dist: string;
+  readonly pages: readonly string[];
+}
+
+const styles: Readonly<Record<string, StyleLine>> = {
+  // The catalog's one compiled stylesheet (Tailwind's output), which every view in it shares.
+  "catalog-css": { dist: "apps/catalog/dist", pages: ["index.html"] },
+};
+
 const gzipBytes = (files: readonly string[]): number => files.reduce((sum, file) => sum + gzipSync(readFileSync(file), { level: 9 }).length, 0);
+
+/** The `<link>` tags of a page, each as its attributes in any order and quoting. */
+function linkStylesheets(dist: string, page: string): string[] {
+  const html = readFileSync(join(dist, page), "utf8");
+  const found: string[] = [];
+  for (const tag of html.matchAll(/<link\b[^>]*>/g)) {
+    const attrs = new Map<string, string>();
+    for (const attr of tag[0].matchAll(/([a-zA-Z-]+)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) {
+      const name = attr[1] ?? "";
+      // the double-quoted, single-quoted and bare forms are alternatives, so exactly one of these is defined
+      const value = attr[3] !== undefined ? attr[3] : attr[4] !== undefined ? attr[4] : (attr[5] ?? "");
+      attrs.set(name.toLowerCase(), value);
+    }
+    const rel = (attrs.get("rel") ?? "").toLowerCase().split(/\s+/);
+    const href = attrs.get("href");
+    if (href !== undefined && rel.includes("stylesheet")) found.push(resolve(dist, href.replace(/^\//, "")));
+  }
+  return found;
+}
+
+/**
+ * Every stylesheet a page can reach: the ones it links, and the code-split ones a reachable script names (Vite emits a
+ * CSS file per lazy chunk and the chunk's JavaScript carries the path).
+ */
+export function pageStyles(dist: string, pages: readonly string[]): string[] {
+  const scripts = pages.flatMap((page) => reach(dist, [page]).map((file) => relative(dist, file)));
+  const fromScripts = scripts.flatMap((file) => {
+    const body = readFileSync(join(dist, file), "utf8");
+    // a chunk names its stylesheet relative to itself, or from the dist root when the path is absolute
+    return [...body.matchAll(/["'`]([^"'`\s]+\.css)["'`]/g)].map((match) => {
+      const href = (match[1] ?? "").replace(/^\//, "");
+      return href.startsWith(".")
+        ? resolve(dirname(join(dist, file)), href)
+        : resolve(dist, href.startsWith("assets/") ? href : join("assets", href));
+    });
+  });
+  return [...pages.flatMap((page) => linkStylesheets(dist, page)), ...fromScripts].filter((file) => existsSync(file));
+}
 
 const staticImport = /(?:\bfrom|\bimport)\s*["'](\.{1,2}\/[^"']+\.js)["']/g;
 const dynamicImport = /\bimport\(\s*["'`](\.{1,2}\/[^"'`]+\.js)["'`]\s*\)/g;
@@ -266,6 +318,18 @@ export function measureBundles(root: string): Readonly<Record<string, BundleSize
 }
 
 /** The golden images (`bun run goldens` writes e2e/golden, `bun run scenes` e2e/scenes), measured together as the one budget line "e2e-golden". */
+/** The stylesheets each style line links, gzipped the same way the JavaScript lines are. */
+export function measureStyles(root: string): Readonly<Record<string, BundleSize>> {
+  const measured: Record<string, BundleSize> = {};
+  for (const [id, line] of Object.entries(styles)) {
+    const dist = join(root, line.dist);
+    if (!existsSync(dist)) throw new Error(`${id}: no build output at ${line.dist}; run \`bun run build\``);
+    const files = [...new Set(pageStyles(dist, line.pages))];
+    if (files.length === 0) throw new Error(`${id}: no stylesheet reachable from its pages; a line that counts nothing is a failure, not a zero`);
+    measured[id] = { gzipBytes: gzipBytes(files), files: files.map((file) => file.slice(root.length + 1)) };
+  }
+  return measured;
+}
 export function measureGoldens(root: string): Readonly<Record<string, GoldenSize>> {
   const sizes = ["e2e/golden", "e2e/scenes"].flatMap((folder) => {
     const directory = join(root, folder);
@@ -279,7 +343,7 @@ export function checkAgainst(budgets: Budgets, measured: Measured): { readonly r
   const problems: string[] = [];
   const rows: Row[] = [];
   type Numbers = Readonly<Record<string, number>>;
-  const family = (name: "bundle" | "object" | "golden", limits: Readonly<Record<string, Numbers>>, actuals: Readonly<Record<string, Numbers>>): void => {
+  const family = (name: "bundle" | "style" | "object" | "golden", limits: Readonly<Record<string, Numbers>>, actuals: Readonly<Record<string, Numbers>>): void => {
     for (const id of Object.keys(limits)) if (!Object.hasOwn(actuals, id)) problems.push(`${id}: budgeted under ${name}s but not measured`);
     for (const [id, actual] of Object.entries(actuals)) {
       const limit = limits[id];
@@ -307,6 +371,7 @@ export function checkAgainst(budgets: Budgets, measured: Measured): { readonly r
     }
   };
   family("bundle", budgets.bundles, Object.fromEntries(Object.entries(measured.bundles).map(([id, size]) => [id, { gzipBytes: size.gzipBytes }])));
+  family("style", budgets.styles, Object.fromEntries(Object.entries(measured.styles).map(([id, size]) => [id, { gzipBytes: size.gzipBytes }])));
   family("object", budgets.objects, Object.fromEntries(Object.entries(measured.objects).map(([id, counts]) => [id, { drawCalls: counts.drawCalls, triangles: counts.triangles }])));
   family("golden", budgets.goldens, Object.fromEntries(Object.entries(measured.goldens).map(([id, size]) => [id, { bytes: size.bytes, perImageBytes: size.perImageBytes }])));
   return { rows, problems };
@@ -314,7 +379,7 @@ export function checkAgainst(budgets: Budgets, measured: Measured): { readonly r
 
 /** Measures, writes tools/assets/sizes.json, and returns what is wrong. */
 export async function checkSizes(root: string): Promise<{ readonly rows: readonly Row[]; readonly problems: readonly string[] }> {
-  const measured: Measured = { bundles: measureBundles(root), objects: measureObjects(), goldens: measureGoldens(root) };
+  const measured: Measured = { bundles: measureBundles(root), styles: measureStyles(root), objects: measureObjects(), goldens: measureGoldens(root) };
   await writeFile(join(root, "tools/assets/sizes.json"), `${JSON.stringify(measured, null, 2)}\n`);
   return checkAgainst(await loadBudgets(root), measured);
 }

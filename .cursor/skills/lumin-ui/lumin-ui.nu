@@ -159,15 +159,24 @@ def element-rules [] {
       fix: "a step of the spacing scale: p-4 (16px), gap-2 (8px), mt-6 (24px); 12 is the top step"
       test: {|e| tokens $e | any {|t|
         let spacing = ($t | parse --regex '^(?:[a-z-]+:)*-?(?:px|py|pt|pb|pl|pr|ps|pe|p|mx|my|mt|mb|ml|mr|ms|me|m|gap-x|gap-y|gap|space-x|space-y)-(?P<v>[^:/]+)(?:/[0-9]+)?$')
-        # Positioning is not on the grid (0, top-1/2, full and auto are all legal), so only an arbitrary offset is judged.
-        let positioning = ($t | parse --regex '^(?:[a-z-]+:)*-?(?:inset-x|inset-y|inset|top|right|bottom|left|start|end)-(?P<v>\[[^\]]+\])$')
+        # Positioning is judged on the same steps, with the offsets that carry no scale legal: 0, any fraction
+        # (`top-1/2`, `left-7/8`), full and auto. An arbitrary offset survives only through the named allowance.
+        # `inset-shadow-*` and `inset-ring-*` are Tailwind's inset shadow and ring, not positioning.
+        let positioning = (if ($t =~ '(^|:)inset-(shadow|ring)-') {
+          []
+        } else {
+          $t | parse --regex '^(?:[a-z-]+:)*-?(?:inset-x|inset-y|inset|top|right|bottom|left|start|end)-(?P<v>[^:\s]+)$'
+        })
         if ($spacing | is-not-empty) {
           let v = ($spacing | first | get v)
           if ($v in $SPACE_FREE) or ($v in $SPACE_STEPS) { false } else {
             if ($v =~ '^\[.+\]$') { not ($v in $SPACE_ALLOWANCE) } else { true }
           }
         } else if ($positioning | is-not-empty) {
-          not (($positioning | first | get v) in $SPACE_ALLOWANCE)
+          let v = ($positioning | first | get v)
+          if ($v in $SPACE_FREE) or ($v in $SPACE_STEPS) or ($v =~ '^[0-9]+/[0-9]+$') { false } else {
+            if ($v =~ '^\[.+\]$') { not ($v in $SPACE_ALLOWANCE) } else { true }
+          }
         } else { false } } } }
     { id: "elevation.off-scale", area: ui, severity: low, trigger: false,
       what: "a shadow size that is not a level of the elevation scale"
