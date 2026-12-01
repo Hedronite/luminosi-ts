@@ -2,10 +2,12 @@
 // shaded by face opacity, and drawn as one outline plus the visible creases. No colours: the fills are `currentColor` at
 // three opacities and the stroke is `currentColor`, so an icon takes the text colour wherever it is placed.
 //
-// The camera is a true isometric: the model yaws 45°, then pitches by atan(1/√2) ≈ 35.264°, and is projected
-// orthographically onto a 64-unit grid centred at (32, 32) with a 24-unit circumradius. Everything below is a pure
-// function of a primitive id, so two runs of the generator produce identical bytes.
-import { primitive, primitiveIds, primitiveInfo, type PrimitiveId } from "@hedronite/lts-primitives/source";
+// Determinism is part of the contract, not a happy accident: the projection uses only exact closed forms (`sqrt(1/2)`,
+// `sqrt(2/3)`, `sqrt(1/3)` — IEEE `sqrt` is correctly rounded everywhere), the crease cosine is a literal, every vertex is
+// snapped to a 1e-9 grid before it is projected so a last-ulp difference in a platform's libm cannot survive, and every
+// printed number goes through one integer step with `-0` canonicalised. Two hosts produce the same bytes (proved by
+// generating in a Linux container and on macOS and comparing).
+import { primitive, primitiveIds, primitiveInfo, type PrimitiveId } from "../../../packages/primitives/src/index.ts";
 import type { PackIcon, PackPath } from "../../../packages/icons/src/pack.js";
 
 type Vec = readonly [number, number, number];
@@ -14,32 +16,50 @@ const VIEW_BOX = "0 0 64 64";
 const CENTRE = 32;
 const RADIUS = 24;
 const STROKE = "1.5";
-/** Decimal places on the 64-unit grid: enough for a true circle, few enough that every icon stays inside its ceiling. */
-const PLACES = 2;
+/** Hundredths of a grid unit: the printed precision, and the integer step every coordinate goes through. */
+const STEP = 100;
 /** Two visible faces meeting at a shallower angle than this read as one surface, so the edge between them is not drawn. */
-const CREASE_DEGREES = 25;
+const CREASE = 0.9063077870366499; // cos 25°, a literal: a libm call here would be the one non-portable number left
 /** A face smaller than this many grid units² is under a pixel at 16 px and would only add noise to the path. */
 const MIN_FACE_AREA = 0.6;
-const YAW = Math.PI / 4;
-const PITCH = Math.atan(1 / Math.SQRT2);
-const STEP_TOP = 0.26;
-const STEP_SIDE = 0.18;
-const STEP_UNDER = 0.1;
+/** The isometric camera, exactly: yaw 45°, pitch atan(1/√2) ≈ 35.264°. */
+const COS_45 = Math.SQRT1_2;
+const SIN_45 = Math.SQRT1_2;
+const COS_PITCH = Math.sqrt(2 / 3);
+const SIN_PITCH = Math.sqrt(1 / 3);
+const STEP_TOP = "0.26";
+const STEP_SIDE = "0.18";
+const STEP_UNDER = "0.1";
+/** Vertices are snapped to this many decimals before projection, so a last-ulp flip in a primitive cannot reach the output. */
+const SNAP = 1e9;
 
-const number = (value: number): string => String(Number(value.toFixed(PLACES)));
+const snapped = (value: number): number => {
+  const scaled = Math.round(value * SNAP);
+  return scaled === 0 ? 0 : scaled / SNAP;
+};
+/** One printed number: integer hundredths, `-0` folded to `0`, and no trailing zeros. */
+const number = (value: number): string => {
+  const hundredths = Math.round(value * STEP);
+  return String(hundredths === 0 ? 0 : hundredths / STEP);
+};
 const add = (a: Vec, b: Vec): Vec => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const dot = (a: Vec, b: Vec): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const length = (v: Vec): number => Math.sqrt(dot(v, v));
 
-/** The isometric camera: yaw about y, then pitch about x. Returns model space as the camera sees it. */
+/** The isometric camera: yaw about y, then pitch about x, both in closed form. Returns model space as the camera sees it. */
 function rotate([x, y, z]: Vec): Vec {
-  const cy = Math.cos(YAW);
-  const sy = Math.sin(YAW);
-  const x1 = x * cy + z * sy;
-  const z1 = -x * sy + z * cy;
-  const cp = Math.cos(PITCH);
-  const sp = Math.sin(PITCH);
-  return [x1, y * cp - z1 * sp, y * sp + z1 * cp];
+  const x1 = x * COS_45 + z * SIN_45;
+  const z1 = -x * SIN_45 + z * COS_45;
+  return [x1, y * COS_PITCH - z1 * SIN_PITCH, y * SIN_PITCH + z1 * COS_PITCH];
+}
+
+/** A face's index loop starting at its lowest vertex: the same polygon, whichever vertex a primitive happens to start at. */
+function canonicalLoop(loop: readonly number[]): readonly number[] {
+  let at = 0;
+  loop.forEach((vertex, i) => {
+    if (vertex < (loop[at] ?? vertex)) at = i;
+  });
+  return [...loop.slice(at), ...loop.slice(0, at)];
 }
 
 /** A face's outward normal, by Newell's method so that non-planar quads still give a stable answer. */
@@ -61,9 +81,9 @@ function normal(vertices: readonly Vec[], face: readonly number[]): Vec {
 
 /** How much of the light a face catches, by how far its normal points up: three steps, never a colour. */
 function opacityOf(upward: number): string {
-  if (upward > 0.55) return String(STEP_TOP);
-  if (upward > 0.1) return String(STEP_SIDE);
-  return String(STEP_UNDER);
+  if (upward > 0.55) return STEP_TOP;
+  if (upward > 0.1) return STEP_SIDE;
+  return STEP_UNDER;
 }
 
 interface Face {
@@ -77,9 +97,10 @@ interface Face {
 /** The icon for one primitive id, built from its vertices and faces. */
 export function solidIcon(id: PrimitiveId): PackIcon {
   const { vertices, faces } = primitive(id);
-  const rotated = vertices.map(rotate);
-  const rotatedNormals = faces.map((face) => normal(vertices.map(rotate), face));
-  const projected = rotated.map((v): readonly [number, number] => [v[0], -v[1]]);
+  const source = vertices.map((v): Vec => [snapped(v[0]), snapped(v[1]), snapped(v[2])]);
+  const rotated = source.map(rotate);
+  const rotatedNormals = faces.map((face) => normal(rotated, face));
+  const projected = rotated.map((v): readonly [number, number] => [snapped(v[0]), snapped(-v[1])]);
   const extent = Math.max(...projected.flatMap(([x, y]) => [Math.abs(x), Math.abs(y)]), Number.EPSILON);
   const scale = RADIUS / extent;
   const point = (index: number): readonly [number, number] => {
@@ -87,7 +108,8 @@ export function solidIcon(id: PrimitiveId): PackIcon {
     return [CENTRE + x * scale, CENTRE + y * scale];
   };
 
-  const built: readonly Face[] = faces.map((loop, index) => {
+  const built: readonly Face[] = faces.map((face, index) => {
+    const loop = canonicalLoop(face);
     const n = rotatedNormals[index] ?? [0, 0, 1];
     const centre = loop.reduce<Vec>((sum, vertex) => add(sum, rotated[vertex] ?? [0, 0, 0]), [0, 0, 0]);
     const count = Math.max(loop.length, 1);
@@ -144,7 +166,6 @@ export function solidIcon(id: PrimitiveId): PackIcon {
     });
   });
 
-  const crease = Math.cos((CREASE_DEGREES * Math.PI) / 180);
   const segments = [...shared.values()]
     .filter(({ faces: touching }) => {
       const visible = touching.filter((index) => built[index]?.visible === true);
@@ -153,7 +174,7 @@ export function solidIcon(id: PrimitiveId): PackIcon {
       if (visible.length === 1) return true;
       const one = built[visible[0] ?? 0]?.normal ?? [0, 0, 1];
       const two = built[visible[1] ?? 0]?.normal ?? [0, 0, 1];
-      return dot(one, two) < crease;
+      return dot(one, two) < CREASE;
     })
     .map(({ a, b }) => {
       const [ax, ay] = point(a);
