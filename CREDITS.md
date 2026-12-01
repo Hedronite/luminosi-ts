@@ -23,6 +23,7 @@ LuminosiTS is MIT OR Apache-2.0. It also carries open-source work by others, eac
 | The Gemini frontend design skill — reference data, distilled into `lumin-ui` | `assets/vendor/gemini-demolab/` | https://github.com/google-gemini/demolab (`cd0c1f85`) | Apache-2.0 (`LICENSE`) | Google (Google Gemini) — inspired by |
 | The Hershey Simplex stroke font (Roman Simplex, `rowmans.jhf`, ASCII 32 to 126) and the distribution's notice | `assets/vendor/hershey-fonts/` | https://github.com/kamalmostafa/hershey-fonts (`1356bf2f`) | The Hershey Fonts use notice (`COPYING`, Hershey section; see below) | Dr. A. V. Hershey (U.S. National Bureau of Standards); data format by James Hurt (Cognition, Inc.); distribution by Kamal Mostafa |
 | Icon packs generated from the icon sets above (Lucide, Famicons, CoreUI, Stash, isocons) | `packages/icons/src/packs/` | `assets/vendor/` via `tools/icons` | Each pack keeps its source's license (ISC, MIT, CC BY 4.0); see `iconPacks` | As for each source above |
+| Hedronite solids: the repo's own polyhedra, drawn isometrically as an icon pack | `packages/icons/src/packs/hedronite-solids.ts` | `packages/primitives` in this repository | MIT OR Apache-2.0 (`LICENSE`) | Hedronite |
 
 Ported from the vendored work above into the library, each with its `origin` in its manifest and a credit header above its code:
 
