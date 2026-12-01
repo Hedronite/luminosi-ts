@@ -20,6 +20,8 @@ const STROKE = "1.5";
 const STEP = 100;
 /** Two visible faces meeting at a shallower angle than this read as one surface, so the edge between them is not drawn. */
 const CREASE = 0.9063077870366499; // cos 25°, a literal: a libm call here would be the one non-portable number left
+/** A face whose normal is this close to the view plane is edge-on: it has no projected area and no side of the line of sight. */
+const EDGE_ON = 1e-9;
 /** A face smaller than this many grid units² is under a pixel at 16 px and would only add noise to the path. */
 const MIN_FACE_AREA = 0.6;
 /** The isometric camera, exactly: yaw 45°, pitch atan(1/√2) ≈ 35.264°. */
@@ -96,10 +98,14 @@ interface Face {
 
 /** The icon for one primitive id, built from its vertices and faces. */
 export function solidIcon(id: PrimitiveId): PackIcon {
-  const { vertices, faces } = primitive(id);
+  return solidIconFrom(id, primitive(id));
+}
+
+/** The same renderer over a supplied polyhedron, so a test can hand it the same solid with its loops rotated. */
+export function solidIconFrom(id: PrimitiveId, polyhedron: { readonly vertices: readonly Vec[]; readonly faces: readonly (readonly number[])[] }): PackIcon {
+  const { vertices, faces } = polyhedron;
   const source = vertices.map((v): Vec => [snapped(v[0]), snapped(v[1]), snapped(v[2])]);
   const rotated = source.map(rotate);
-  const rotatedNormals = faces.map((face) => normal(rotated, face));
   const projected = rotated.map((v): readonly [number, number] => [snapped(v[0]), snapped(-v[1])]);
   const extent = Math.max(...projected.flatMap(([x, y]) => [Math.abs(x), Math.abs(y)]), Number.EPSILON);
   const scale = RADIUS / extent;
@@ -110,13 +116,16 @@ export function solidIcon(id: PrimitiveId): PackIcon {
 
   const built: readonly Face[] = faces.map((face, index) => {
     const loop = canonicalLoop(face);
-    const n = rotatedNormals[index] ?? [0, 0, 1];
+    // The normal is a sum over the loop in its own order, so it is taken from the loop the path is drawn from: a face
+    // that is edge-on under the isometric view then reads the same whichever vertex its primitive starts at.
+    const n = normal(rotated, loop);
     const centre = loop.reduce<Vec>((sum, vertex) => add(sum, rotated[vertex] ?? [0, 0, 0]), [0, 0, 0]);
     const count = Math.max(loop.length, 1);
     return {
       index,
       loop,
-      visible: n[2] > 0,
+      // |n_z| under the epsilon is edge-on: zero projected area, and no side of the line of sight to be on.
+      visible: n[2] > EDGE_ON,
       normal: n,
       centroid: [centre[0] / count, centre[1] / count, centre[2] / count],
     };
