@@ -126,7 +126,16 @@ if (!hasNu && process.env["LUMIN_REQUIRE_NU"] === "1") throw new Error("LUMIN_RE
 
 interface Run {
   readonly code: number | null;
-  readonly envelope: { ok: boolean; command: string; kind?: string; exit?: number; matches?: string[]; data?: unknown };
+  readonly envelope: {
+    ok: boolean;
+    command: string;
+    kind?: string;
+    exit?: number;
+    matches?: string[];
+    data?: unknown;
+    /** What a run measured, when it can prove it: the contrast verb lists one entry per look and scheme (R38). */
+    measured?: readonly { readonly look: string; readonly scheme: string }[];
+  };
 }
 
 const isEnvelope = (value: unknown): value is Run["envelope"] => typeof value === "object" && value !== null && "ok" in value && "command" in value;
@@ -537,16 +546,29 @@ export const Broken = () => (
       expect(Array.isArray(rows) && rows.length).toBeGreaterThan(3);
       expect(JSON.stringify(rows)).toContain('"fg":"fg-muted","bg":"surface"');
       expect(JSON.stringify(rows)).toMatch(/"of":[1-9]\d/);
-      // One run that starts `bun` twice and reads every UI file: 2.57 to 3.12 s on CI (2.80 to 2.93 s on main), so three times the largest reading, rounded up to 5 s.
+      // One run that starts `bun` twice and reads every UI file: 2.57 to 3.12 s on CI (2.80 to 2.93 s on main), so three times the largest reading, rounded up to 10 s.
     }, 10_000);
 
-    it("contrast passes on each generated look, by name, from one measurement", () => {
-      // R30.4 keeps its by-name bar; R37 makes it one run. Four `--look` invocations cost four skill starts, and on CI
-      // that is what timed out — so the whole table is measured once and every generated look is asserted by name.
+    it("contrast measures every generated look and scheme, then names none as failing", () => {
+      // R30.4's by-name bar, R37's one run, and R38's proof of presence: a look that is not measured at all must fail the
+      // test, or a typo — or a filter that drops a look below AA — would pass by absence.
       const { code, envelope } = runSkill("lumin-ui", ["contrast"]);
       expect(code).toBe(0);
       const rows: readonly unknown[] = Array.isArray(envelope.data) ? envelope.data : [];
       expect(rows.length).toBeGreaterThan(3);
+
+      const seen = new Set((envelope.measured ?? []).map((entry) => `${entry.look} ${entry.scheme}`));
+      for (const pair of [
+        "generated-42 light",
+        "generated-42 dark",
+        "generated-1337 light",
+        "generated-1337 dark",
+        "generated-2027-light light",
+        "generated-8080-dark dark",
+      ] as const) {
+        expect(seen.has(pair)).toBe(true);
+      }
+
       const named = (row: unknown): readonly string[] =>
         typeof row === "object" && row !== null && "failing_looks" in row && Array.isArray(row.failing_looks) ? row.failing_looks.map(String) : [];
       const failingLooks = rows.flatMap(named);
@@ -555,8 +577,6 @@ export const Broken = () => (
       for (const look of ["generated-42", "generated-1337", "generated-2027-light", "generated-8080-dark"] as const) {
         expect(fails(look)).toEqual([]);
       }
-      // A look missing from the table would pass the line above by absence; `generateLook.test.ts` is where that is closed
-      // (one theme block per look per scheme), so this test can stay one measurement.
       // One run that starts `bun` twice and reads every UI file, the same work the test above does: 2.57 to 3.12 s on CI,
       // so three times the largest reading, rounded up to 10 s.
     }, 10_000);

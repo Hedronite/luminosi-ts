@@ -668,11 +668,15 @@ def "main scan" [--against: string = "", --area: string = "", ...paths: string] 
 # Contrast of every text and focus-ring token pair the UI uses, in every look and scheme (or one --look).
 def "main contrast" [--look: string = "", --failing, ...paths: string] {
   let root = (repo-root)
-  finish (run "contrast" {
+  let r = (run "contrast" {
     let files = (if ($paths | is-empty) { default-files $root } else { $paths | each {|p| rel $root ($p | path expand) } })
     let rows = (contrast-of $root $files $look)
     if $failing { $rows | where failing > 0 } else { $rows }
   })
+  # What the run measured, one entry per look and scheme: a caller can then prove a look was seen, instead of passing by
+  # absence when a look is not in the table at all (R38).
+  let measured = (palettes $root | where {|p| $look == "" or $p.look == $look } | each {|p| { look: $p.look, scheme: $p.scheme } })
+  finish ($r | insert measured $measured)
 }
 
 # The rendered checks against a running catalog (bun run --filter catalog preview, or the container).
