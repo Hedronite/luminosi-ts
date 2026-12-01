@@ -295,8 +295,8 @@ describe.runIf(hasNu)("skills through Nushell", () => {
     });
 
     describe("astro templates", () => {
-      // An .astro template's class attribute is read by the same element rules (R25(1)): the class is plain HTML, so the
-      // extractor hands it to the table the rules already read.
+      // An .astro template's markup is read into the same table the rules read (R25(1), R31 D1): attributes, text and
+      // ancestry come from the template, so a rule judges the element rather than an empty row.
       const fired = fixture(
         "PageFired.astro",
         `---
@@ -329,6 +329,99 @@ const title = "Docs";
       });
       it("stays quiet on the same template on the grid", () => {
         expect(rulesOf(runSkill("lumin-ui", ["scan", quiet]).envelope.data)).toEqual([]);
+      });
+
+      // R31 D1: the a11y element rules read attributes and text, so a correct element must stay quiet and the same
+      // element broken must fire.
+      const good = fixture(
+        "A11yGood.astro",
+        `---
+---
+<main class="mx-auto px-4 py-12">
+  <button type="button" class="px-3 py-2">Copy snippet</button>
+  <a href="/x" class="underline">Read the docs</a>
+  <img src="/a.png" alt="An octahedron" class="h-12 w-12" />
+  <label>Name <input type="text" class="px-3 py-2" /></label>
+</main>
+`,
+      );
+      const broken = fixture(
+        "A11yBroken.astro",
+        `---
+---
+<main class="mx-auto px-4 py-12">
+  <button type="button" class="px-3 py-2"><svg viewBox="0 0 10 10"></svg></button>
+  <a href="/x" class="underline"><Icon name="arrow" /></a>
+  <img src="/b.png" class="h-12 w-12" />
+  <input type="text" class="px-3 py-2" />
+</main>
+`,
+      );
+      it("stays quiet on correct markup, with its attributes, text and label", () => {
+        expect(rulesOf(runSkill("lumin-ui", ["scan", good]).envelope.data)).toEqual([]);
+      });
+      it("fires on the four broken shapes the same rules catch in TSX", () => {
+        const ids = rulesOf(runSkill("lumin-ui", ["scan", broken]).envelope.data);
+        expect(ids.filter((id) => id === "a11y.unnamed-control")).toHaveLength(2);
+        expect(ids).toContain("a11y.img-alt");
+        expect(ids).toContain("a11y.unlabelled-field");
+      });
+
+      // R31 D2: every class shape the template can write, and the two that are not markup at all.
+      const shapes = fixture(
+        "Shapes.astro",
+        `---
+const cls = "p-7";
+const on = true;
+---
+<main class="px-4 py-12">
+  <div class={"p-7"}></div>
+  <div class={on ? "p-7" : "p-4"}></div>
+  <div class={\`mt-14 \${on ? "p-7" : ""}\`}></div>
+  <div class={cls}></div>
+  <button type="button" onclick={() => on} class="p-7">Copy snippet</button>
+  <div class="p-4" class:list={["gap-16"]}></div>
+  <div class:list={[{ "p-7": on }]}></div>
+  <div
+    class="p-7"
+    id="multi"
+  ></div>
+  <div data-class="p-7"></div>
+  <!-- <div class="p-7">old</div> -->
+</main>
+`,
+      );
+      it("reads every class shape and ignores data-class and comments", () => {
+        const ids = rulesOf(runSkill("lumin-ui", ["scan", shapes]).envelope.data);
+        expect(ids.filter((id) => id === "space.off-scale")).toHaveLength(8);
+      });
+      it("names the file a template finding comes from by its path, not its basename", () => {
+        const data: unknown = runSkill("lumin-ui", ["scan", shapes]).envelope.data;
+        const findings: readonly unknown[] = typeof data === "object" && data !== null && "findings" in data && Array.isArray(data.findings) ? data.findings : [];
+        const files = findings.map((f) => (typeof f === "object" && f !== null && "file" in f ? String(f.file) : ""));
+        expect(files[0]).toContain("/");
+        expect(files[0]?.endsWith("Shapes.astro")).toBe(true);
+      });
+
+      // R31 D1: contrast reads an .astro element's class pairs, as it reads a TSX one's.
+      const pairs = fixture(
+        "Pairs.astro",
+        `---
+---
+<main class="bg-surface">
+  <button type="button" class="text-on-accent bg-surface">Copy snippet</button>
+  <p class="bg-surface-raised"><a href="/x" class="text-accent-text underline">Away</a></p>
+</main>
+`,
+      );
+      it("measures a template's token pairs in every look and scheme", () => {
+        const data: unknown = runSkill("lumin-ui", ["contrast", pairs]).envelope.data;
+        const rows: readonly unknown[] = Array.isArray(data) ? data : [];
+        const row = (fg: string, bg: string): Record<string, unknown> | undefined =>
+          rows.find((each): each is Record<string, unknown> => typeof each === "object" && each !== null && "fg" in each && each.fg === fg && "bg" in each && each.bg === bg);
+        expect(row("on-accent", "surface")).toMatchObject({ min: 4.5, uses: 1 });
+        expect(row("on-accent", "surface")?.failing).toBeGreaterThan(0);
+        expect(row("accent-text", "surface-raised")).toMatchObject({ failing: 0 });
       });
     });
 
