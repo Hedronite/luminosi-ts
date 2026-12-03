@@ -34,7 +34,19 @@ bun tools/lumin/src/cli.ts tokens export --look neutral --format dtcg
 bun tools/lumin/src/cli.ts tokens import FILE --format dtcg --id SLUG --name NAME [--dry-run] [--strict] [--out FILE]
 ```
 
-Export with `--out` refuses when the file already exists. Export without `--out` includes `data.document`; with `--out`, `data` holds `lookId`, `format`, `bytes`, `written` only. Import success returns the full `data.preset`, `contrast`, `adjustments`, `format`, `source`, `written`, `dryRun`. Errors use `kind`: `usage`, `unknown_look`, `invalid`, `contrast`, `exists`, `failed`.
+Export with `--out` refuses when the file already exists. Export without `--out` includes `data.document`; with `--out`, `data` holds `lookId`, `format`, `bytes`, `written` only. Import success returns the full `data.preset`, `contrast`, `adjustments`, `format`, `source`, `written`, `dryRun`. 
+
+`add` copies a registered asset's source, its smoke test, and merged credits into a consumer tree (`--dir`). Dry-run plans only; without `--force`, existing source or test paths fail with `kind: exists`. Credits merge idempotently.
+
+```bash
+nu lumin.nu add alert --dir=./components --dry-run
+nu lumin.nu add alert --dir=./components [--force]
+bun tools/lumin/src/cli.ts add alert --dir ./components [--dry-run] [--force]
+```
+
+Success `data` lists `files`, `peerDependencies`, and `creditsBytes`. Errors: `usage`, `unknown_asset`, `exists`, `failed`.
+
+Errors use `kind`: `usage`, `unknown_look`, `invalid`, `contrast`, `exists`, `failed`.
 
 Kinds: `icon`, `primitive`, `object`, `scene`, `material`, `shader`, `effect`. Ids are unique across packages.
 Use `show` for the import line before writing code against an asset; it is the same snippet the catalog shows.

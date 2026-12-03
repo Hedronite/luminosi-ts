@@ -1,8 +1,8 @@
 {
   "shards": 6,
   "longestSeconds": 82,
-  "mean": 261.9,
-  "slowest": 263.7,
+  "mean": 262.3,
+  "slowest": 264.7,
   "plan": [
     {
       "shard": 1,
@@ -39,17 +39,17 @@
         "e2e/a11y.spec.ts:470",
         "e2e/element.spec.ts:269",
         "e2e/stage-quality.spec.ts:223",
-        "e2e/catalog.spec.ts:581",
-        "e2e/catalog.spec.ts:234",
-        "e2e/catalog.spec.ts:314",
         "e2e/catalog.spec.ts:42",
-        "e2e/catalog.spec.ts:514",
-        "e2e/catalog.spec.ts:632"
+        "e2e/catalog.spec.ts:219",
+        "e2e/catalog.spec.ts:295",
+        "e2e/catalog.spec.ts:327",
+        "e2e/catalog.spec.ts:519",
+        "e2e/catalog.spec.ts:623"
       ]
     },
     {
       "shard": 2,
-      "seconds": 263.7,
+      "seconds": 263.4,
       "locations": [
         "e2e/effects.spec.ts:104",
         "e2e/effects.spec.ts:45",
@@ -74,13 +74,13 @@
         "e2e/objects.spec.ts:122",
         "e2e/objects.spec.ts:88",
         "e2e/stage-quality.spec.ts:397",
-        "e2e/catalog.spec.ts:193",
-        "e2e/catalog.spec.ts:226",
-        "e2e/catalog.spec.ts:305",
-        "e2e/catalog.spec.ts:374",
         "e2e/catalog.spec.ts:49",
-        "e2e/catalog.spec.ts:601",
-        "e2e/catalog.spec.ts:741"
+        "e2e/catalog.spec.ts:178",
+        "e2e/catalog.spec.ts:272",
+        "e2e/catalog.spec.ts:319",
+        "e2e/catalog.spec.ts:482",
+        "e2e/catalog.spec.ts:586",
+        "e2e/catalog.spec.ts:684"
       ]
     },
     {
@@ -112,14 +112,14 @@
         "e2e/element.spec.ts:252",
         "e2e/stage-quality.spec.ts:177",
         "e2e/stage-quality.spec.ts:376",
-        "e2e/catalog.spec.ts:483",
-        "e2e/catalog.spec.ts:595",
-        "e2e/catalog.spec.ts:725"
+        "e2e/catalog.spec.ts:488",
+        "e2e/catalog.spec.ts:600",
+        "e2e/catalog.spec.ts:730"
       ]
     },
     {
       "shard": 4,
-      "seconds": 263.1,
+      "seconds": 259.6,
       "locations": [
         "e2e/effects.spec.ts:125",
         "e2e/effects.spec.ts:142",
@@ -148,21 +148,20 @@
         "e2e/element.spec.ts:241",
         "e2e/stage-quality.spec.ts:141",
         "e2e/stage-quality.spec.ts:344",
-        "e2e/catalog.spec.ts:119",
-        "e2e/catalog.spec.ts:134",
-        "e2e/catalog.spec.ts:158",
-        "e2e/catalog.spec.ts:173",
-        "e2e/catalog.spec.ts:214",
-        "e2e/catalog.spec.ts:267",
-        "e2e/catalog.spec.ts:322",
-        "e2e/catalog.spec.ts:465",
-        "e2e/catalog.spec.ts:548",
-        "e2e/catalog.spec.ts:658"
+        "e2e/catalog.spec.ts:124",
+        "e2e/catalog.spec.ts:188",
+        "e2e/catalog.spec.ts:139",
+        "e2e/catalog.spec.ts:163",
+        "e2e/catalog.spec.ts:169",
+        "e2e/catalog.spec.ts:231",
+        "e2e/catalog.spec.ts:379",
+        "e2e/catalog.spec.ts:553",
+        "e2e/catalog.spec.ts:637"
       ]
     },
     {
       "shard": 5,
-      "seconds": 258.6,
+      "seconds": 264.7,
       "locations": [
         "e2e/effects.spec.ts:168",
         "e2e/effects.spec.ts:80",
@@ -200,8 +199,9 @@
         "e2e/a11y.spec.ts:486",
         "e2e/element.spec.ts:306",
         "e2e/stage-quality.spec.ts:318",
-        "e2e/catalog.spec.ts:500",
-        "e2e/catalog.spec.ts:618"
+        "e2e/catalog.spec.ts:505",
+        "e2e/catalog.spec.ts:606",
+        "e2e/catalog.spec.ts:746"
       ]
     },
     {
@@ -239,14 +239,14 @@
         "e2e/objects.spec.ts:111",
         "e2e/objects.spec.ts:148",
         "e2e/stage-quality.spec.ts:286",
-        "e2e/catalog.spec.ts:164",
-        "e2e/catalog.spec.ts:183",
         "e2e/catalog.spec.ts:22",
-        "e2e/catalog.spec.ts:290",
         "e2e/catalog.spec.ts:33",
-        "e2e/catalog.spec.ts:477",
-        "e2e/catalog.spec.ts:570",
-        "e2e/catalog.spec.ts:679"
+        "e2e/catalog.spec.ts:198",
+        "e2e/catalog.spec.ts:239",
+        "e2e/catalog.spec.ts:310",
+        "e2e/catalog.spec.ts:470",
+        "e2e/catalog.spec.ts:575",
+        "e2e/catalog.spec.ts:663"
       ]
     }
   ]

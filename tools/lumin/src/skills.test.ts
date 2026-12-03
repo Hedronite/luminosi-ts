@@ -236,6 +236,20 @@ describe.runIf(hasNu)("skills through Nushell", () => {
     rmSync(dir, { recursive: true, force: true });
   }, 30_000);
 
+
+  it("lumin add dry-run matches the CLI", () => {
+    const dir = join(tmpdir(), `lumin-add-skill-${String(Date.now())}`);
+    const argv = ["add", "alert", `--dir=${dir}`, "--dry-run"];
+    const direct = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), ...argv], { cwd: root, encoding: "utf8" });
+    const wrapped = runSkill("lumin", ["add", "alert", "--dir", dir, "--dry-run"]);
+    expect(wrapped.code).toBe(direct.status);
+    const cliLine = direct.stdout.trim().split("\n").filter((l) => l.startsWith("{")).at(-1) ?? "";
+    const cliParsed: unknown = JSON.parse(cliLine);
+    const cliEnvelope = isEnvelope(cliParsed) ? cliParsed : { ok: false, command: "" };
+    expect(JSON.stringify(wrapped.envelope.data)).toBe(JSON.stringify(cliEnvelope.ok ? cliEnvelope.data : undefined));
+    expect(wrapped.envelope.command).toBe("lumin add");
+  }, 30_000);
+
   describe("lumin-ui", () => {
     const fixture = (name: string, body: string): string => {
       const dir = mkdtempSync(join(tmpdir(), "lumin-ui-"));

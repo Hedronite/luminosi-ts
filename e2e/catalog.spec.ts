@@ -57,6 +57,11 @@ test("an asset opens in a dialog with snippets that copy", async ({ page }) => {
   const react = dialog.getByRole("region", { name: "React snippet" });
   await expect(react.locator("code")).toContainText('import { ArrowRight } from "@hedronite/lts-icons/react";');
 
+  const addCmd = dialog.getByRole("region", { name: "Lumin add command" });
+  await expect(addCmd.locator("code")).toContainText("lumin add arrow-right --dir ./components");
+  await addCmd.getByRole("button", { name: "Copy: lumin add command" }).click();
+  await expect(addCmd.getByRole("button", { name: "Copied: lumin add command" })).toBeVisible();
+
   await react.getByRole("button", { name: "Copy: React snippet" }).click();
   await expect(react.getByRole("button", { name: "Copied: React snippet" })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
