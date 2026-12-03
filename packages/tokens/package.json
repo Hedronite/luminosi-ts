@@ -4,12 +4,26 @@
   "license": "MIT OR Apache-2.0",
   "private": true,
   "type": "module",
-  "sideEffects": ["*.css"],
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-    "./theme.css": { "style": "./dist/theme.css", "default": "./dist/theme.css" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./theme.css": {
+      "style": "./dist/theme.css",
+      "default": "./dist/theme.css"
+    },
+    "./interchange": {
+      "types": "./dist/interchange.d.ts",
+      "import": "./dist/interchange.js"
+    }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && bun scripts/emit-css.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -18,5 +32,8 @@
   "devDependencies": {
     "fast-check": "catalog:",
     "vitest": "catalog:"
+  },
+  "dependencies": {
+    "zod": "catalog:"
   }
 }

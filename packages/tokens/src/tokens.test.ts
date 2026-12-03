@@ -4,7 +4,8 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, parseHex, relativeLuminance } from "./color.js";
 import { removedDefaults, themeCss } from "./css.js";
-import { presets, type Palette } from "./presets.js";
+import { TEXT_PAIRS } from "./interchange/contrastPairs.js";
+import { presets } from "./presets.js";
 import { easing, elevation, radius, spacing, type } from "./scales.js";
 
 const hex = fc
@@ -37,15 +38,7 @@ describe("color math", () => {
 });
 
 // WCAG 2.2: 4.5:1 for body text, 3:1 for UI components and large text.
-const textPairs: readonly (readonly [keyof Palette, keyof Palette])[] = [
-  ["fg", "surface"],
-  ["fg", "surfaceRaised"],
-  ["fgMuted", "surface"],
-  ["fgMuted", "surfaceRaised"],
-  ["accentText", "surface"],
-  ["accentText", "surfaceRaised"],
-  ["onAccent", "accent"],
-];
+const textPairs = TEXT_PAIRS;
 
 describe.each(presets.flatMap((preset) => [[preset.id, "light", preset.light] as const, [preset.id, "dark", preset.dark] as const]))(
   "%s preset, %s scheme",
