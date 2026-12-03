@@ -93,6 +93,9 @@
     },
     "site-css": {
       "gzipBytes": 4137
+    },
+    "finish-probe-css": {
+      "gzipBytes": 8244
     }
   },
   "icons": {

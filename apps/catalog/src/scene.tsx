@@ -1,3 +1,4 @@
+import { stageFramesOwed } from "@hedronite/lts-adapters";
 import { useReducedMotion } from "@hedronite/lts-adapters/motion";
 import { useFrame, useStore, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -184,6 +185,7 @@ export function GpuCounts({
   /** For a stage that owns its pass and has no scene handle: pipelines built, and the build that has drawn one. */
   readonly effectsPass?: RefObject<{ built: number; drawn: number } | undefined>;
 }) {
+  const store = useStore();
   const gl = useThree((state) => state.gl);
   const camera = useThree((state) => state.camera);
   const scene = useThree((state) => state.scene);
@@ -229,6 +231,7 @@ export function GpuCounts({
       if (watch?.current !== undefined) noteBuilds(watch.current, seen);
       const { x, y, z } = camera.position;
       const distance = Math.hypot(x, y, z);
+      element.dataset["stageOwed"] = String(stageFramesOwed(store.getState().internal.frames));
       element.dataset["frames"] = String(frames.current);
       element.dataset["stageIdle"] = String((performance.now() - lastFrameAt.current) | 0);
       element.dataset["backend"] = backendOf(gl);

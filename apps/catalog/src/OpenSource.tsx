@@ -177,9 +177,9 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
             </dd>
             <dt className="text-fg-muted">Policy</dt>
             <dd>
-              <ul data-testid="folder-policies" role="list" className="flex flex-col gap-1">
+              <ul data-testid="folder-policies" role="list" className="flex flex-col gap-y-0">
                 {mergePolicies(provenance.policies).map((policy) => (
-                  <li key={`${policy.class}:${policy.spdx}`}>
+                  <li key={`${policy.class}:${policy.spdx}`} className="py-1">
                     {policyTitles[policy.class]} · {policy.spdx} · {String(policy.fileCount)} {policy.fileCount === 1 ? "file" : "files"}
                   </li>
                 ))}
@@ -190,9 +190,9 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
               {provenance.sources.length === 0 ? (
                 <span>No repository: {provenance.keptReason ?? "the folder stays in the repo"}</span>
               ) : (
-                <ul role="list" className="flex flex-col gap-1">
+                <ul role="list" className="flex flex-col gap-y-0">
                   {provenance.sources.map((source) => (
-                    <li key={source.repo} className="min-w-0 break-words">
+                    <li key={source.repo} className="min-w-0 break-words py-1">
                       <a href={commitUrl(source)} className="text-accent-text underline decoration-accent decoration-2 underline-offset-2" rel="noreferrer">
                         {source.repo.replace(/^https:\/\//, "")} at {shortCommit(source.commit)}
                       </a>
@@ -210,9 +210,9 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
                     : "None recorded: copied from the site's published bundle, not from a commit."}
                 </span>
               ) : (
-                                <ul role="list" className="flex flex-col gap-1">
+                                <ul role="list" className="flex flex-col gap-y-0">
                   {provenance.transformations.map((change) => (
-                    <li key={`${change.kind}:${change.paths.join(",")}`}>
+                    <li key={`${change.kind}:${change.paths.join(",")}`} className="py-1">
                       <span className="font-mono text-xs">{change.kind}</span> — {change.reason}
                     </li>
                   ))}

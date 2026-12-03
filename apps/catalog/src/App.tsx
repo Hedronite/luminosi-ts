@@ -256,7 +256,7 @@ export function App() {
                     className="flex aspect-square w-full flex-col items-center justify-center gap-3 rounded-xl border border-line p-3 text-center hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <AssetPreview meta={meta} size={meta.kind === "icon" ? 32 : 56} />
-                    <span className="text-sm">{meta.name}</span>
+                    <span className="w-full min-w-0 truncate px-1 text-sm" title={meta.name}>{meta.name}</span>
                   </button>
                 </li>
               ))}

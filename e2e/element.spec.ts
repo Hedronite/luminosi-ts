@@ -203,7 +203,6 @@ test("a change of look recolours in place: the same builds and the same programs
 });
 
 test("a document that is not valid, and one that is not there, keep the poster, set the error state and dispatch an error event with the issues", async ({ page }) => {
-  await page.route("**/element/not-there.json", (route) => route.fulfill({ status: 404, body: "not found" }));
   await page.addInitScript(() => {
     const errors: ErrorRow[] = [];
     window.__elementErrors = errors;

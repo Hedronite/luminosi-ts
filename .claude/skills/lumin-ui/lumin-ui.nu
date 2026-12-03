@@ -495,6 +495,17 @@ def color-pairs [root: string, files: list<string>] {
   } | flatten
 }
 
+def scan-paths [root: string, ...paths: string] {
+  $paths | each {|p|
+    let abs = ($p | path expand)
+    if ($abs | path exists) and (($abs | path type) == "dir") {
+      glob $"($abs)/**" | where {|f| ($f | path type) == "file" }
+    } else {
+      [$abs]
+    }
+  } | flatten | each {|f| rel $root $f } | uniq
+}
+
 def contrast-of [root: string, files: list<string>, look: string] {
   let every = (palettes $root)
   let looks = ($every | where {|p| $look == "" or $p.look == $look })
@@ -529,10 +540,12 @@ def contrast-of [root: string, files: list<string>, look: string] {
   } | sort-by worst)
   # The distinct look and scheme across the checks actually computed, so a caller can prove a look was measured without a
   # second read of the palettes (R39).
-  let measured = ($grouped | each {|g| $g.checks | each {|c| $"($c.look) ($c.scheme)" } } | flatten | uniq | each {|pair|
-    let parts = ($pair | split row " ")
-    { look: ($parts | first), scheme: ($parts | last) }
-  })
+  let active = ($grouped | where {|g| ($g.checks | is-not-empty) })
+  let pair_count = ($active | length)
+  let measured = ($looks | each {|l|
+    let in_all = ($active | all {|g| ($g.checks | any {|c| $c.look == $l.look and $c.scheme == $l.scheme})})
+    if $in_all and $pair_count > 0 { { look: $l.look, scheme: $l.scheme } } else { null }
+  } | compact)
   { rows: $rows, measured: $measured }
 }
 
@@ -670,7 +683,7 @@ def "main scan" [--against: string = "", --area: string = "", ...paths: string] 
   if (not ($paths | is-empty)) and $against != "" { finish (failure "scan" "usage" "give paths or --against, not both") }
   finish (run "scan" {
     let scope = (if $against == "" { null } else { scope-of $root $against })
-    let files = (if not ($paths | is-empty) { $paths | each {|p| rel $root ($p | path expand) } } else if $scope == null { default-files $root } else { $scope.files | get file })
+    let files = (if not ($paths | is-empty) { scan-paths $root ...$paths } else if $scope == null { default-files $root } else { $scope.files | get file })
     let found = (scan-files $root $files)
     let found = (if $scope == null { $found } else { $found | with-status $scope })
     let wanted = (csv-list $area)
@@ -683,7 +696,7 @@ def "main scan" [--against: string = "", --area: string = "", ...paths: string] 
 def "main contrast" [--look: string = "", --failing, ...paths: string] {
   let root = (repo-root)
   let r = (run "contrast" {
-    let files = (if ($paths | is-empty) { default-files $root } else { $paths | each {|p| rel $root ($p | path expand) } })
+    let files = (if ($paths | is-empty) { default-files $root } else { scan-paths $root ...$paths })
     let of = (contrast-of $root $files $look)
     let rows = (if $failing { $of.rows | where failing > 0 } else { $of.rows })
     { rows: $rows, measured: $of.measured }

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -548,6 +548,27 @@ export const Broken = () => (
       expect(JSON.stringify(rows)).toMatch(/"of":[1-9]\d/);
       // One run that starts `bun` twice and reads every UI file: 2.57 to 3.12 s on CI (2.80 to 2.93 s on main), so three times the largest reading, rounded up to 10 s.
     }, 10_000);
+
+    it("contrast derives measured from full pair coverage, not the palette list alone (R39)", () => {
+      const { code, envelope } = runSkill("lumin-ui", ["contrast"]);
+      expect(code).toBe(0);
+      const rows: readonly { readonly of?: number }[] = Array.isArray(envelope.data) ? (envelope.data as { readonly of?: number }[]) : [];
+      const measured = envelope.measured ?? [];
+      expect(rows.length).toBeGreaterThan(3);
+      const ofs = [...new Set(rows.map((row) => row.of))];
+      expect(ofs.length).toBe(1);
+      expect(measured.length).toBe(ofs[0]);
+    });
+
+    it("scan accepts a directory path", () => {
+      const parent = mkdtempSync(join(tmpdir(), "lumin-ui-scan-"));
+      const folder = join(parent, "widgets");
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(join(folder, "Widget.tsx"), 'export const Widget = () => <button type="button">Go</button>;');
+      const { code, envelope } = runSkill("lumin-ui", ["scan", folder]);
+      expect(code).toBe(0);
+      expect(envelope.ok).toBe(true);
+    });
 
     it("contrast measures every generated look and scheme, then names none as failing", () => {
       // R30.4's by-name bar, R37's one run, and R38's proof of presence: a look that is not measured at all must fail the

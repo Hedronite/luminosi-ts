@@ -24,8 +24,14 @@
 	# Everything is same-origin. wasm-unsafe-eval: the meshopt decoder and three's WebGPU fallback
 	# compile WebAssembly; blob: covers workers three may start.
 	header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
-	try_files {path} /index.html
-	file_server
+	@element_json path /element/*.json
+	handle @element_json {
+		file_server
+	}
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
 }
 
 :8081 {

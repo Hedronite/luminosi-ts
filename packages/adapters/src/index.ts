@@ -15,3 +15,4 @@ export { Scene, type SceneProps } from "./scene.js";
 export { EffectClockProvider } from "./effectClock.js";
 export { useEffectMaterial, type ShaderParams } from "./effectMaterial.js";
 export { useReducedMotion } from "./motion.js";
+export { stageFramesOwed } from "./stageOwed.js";
