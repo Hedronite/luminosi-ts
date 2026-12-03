@@ -111,7 +111,7 @@ describe("the solids renderer", () => {
 
 /** The view-space normal of a face, the same Newell sum and `viewRotate` the renderer uses. */
 function normalOf(vertices: readonly (readonly number[])[], face: readonly number[]): readonly [number, number, number] {
-  const rotate = (v: readonly number[]): readonly [number, number, number] => viewRotate(v as [number, number, number]);
+  const rotate = (v: readonly number[]): readonly [number, number, number] => viewRotate([v[0] ?? 0, v[1] ?? 0, v[2] ?? 0]);
   const at = face.map((index) => rotate(vertices[index] ?? [0, 0, 0]));
   let x = 0;
   let y = 0;
