@@ -47,24 +47,34 @@ function expectPresetHexEqual(a: (typeof presets)[0], b: (typeof presets)[0]): v
 
 describe("token interchange", () => {
   it.each(presets.map((p) => [p.id, p] as const))("%s DTCG round-trip", (_id, preset) => {
-    const doc = toDtcg(preset);
-    const { preset: back } = fromDtcg(doc);
+    const { preset: back } = fromDtcg(toDtcg(preset));
     expectPresetHexEqual(preset, back);
+    expect(back.name).toBe(preset.name);
   });
 
   it.each(presets.map((p) => [p.id, p] as const))("%s Figma round-trip", (_id, preset) => {
-    const file = toFigmaVariables(preset);
-    const { preset: back } = fromFigmaVariables(file);
+    const { preset: back } = fromFigmaVariables(toFigmaVariables(preset));
     expectPresetHexEqual(preset, back);
+    expect(back.name).toBe(preset.name);
   });
 
   it("DTCG export is deterministic", () => {
-    const doc = toDtcg(presets[0]!);
-    expect(canonicalJson(doc)).toBe(canonicalJson(toDtcg(presets[0]!)));
+    const sample = presets.find((p) => p.id === "neutral");
+    expect(sample).toBeDefined();
+    if (sample === undefined) {
+      return;
+    }
+    const doc = toDtcg(sample);
+    expect(canonicalJson(doc)).toBe(canonicalJson(toDtcg(sample)));
   });
 
   it("includes all six scale families in DTCG when includeScales is true", () => {
-    const doc = toDtcg(presets[0]!);
+    const sample = presets.find((p) => p.id === "neutral");
+    expect(sample).toBeDefined();
+    if (sample === undefined) {
+      return;
+    }
+    const doc = toDtcg(sample);
     expect(doc.scales?.type).toBeDefined();
     expect(doc.scales?.spacing).toBeDefined();
     expect(doc.scales?.radius).toBeDefined();
@@ -74,12 +84,22 @@ describe("token interchange", () => {
   });
 
   it("omits scales when includeScales is false", () => {
-    const doc = toDtcg(presets[0]!, { includeScales: false });
+    const sample = presets.find((p) => p.id === "neutral");
+    expect(sample).toBeDefined();
+    if (sample === undefined) {
+      return;
+    }
+    const doc = toDtcg(sample, { includeScales: false });
     expect(doc.scales).toBeUndefined();
   });
 
   it("accepts W3C sRGB color objects on import", () => {
-    const doc = toDtcg(presets[0]!);
+    const sample = presets.find((p) => p.id === "neutral");
+    expect(sample).toBeDefined();
+    if (sample === undefined) {
+      return;
+    }
+    const doc = toDtcg(sample);
     const mutated = structuredClone(doc);
     mutated.light.fg = {
       $type: "color",
@@ -94,7 +114,12 @@ describe("token interchange", () => {
   });
 
   it("repairs low accentText and records adjustments", () => {
-    const doc = toDtcg(presets[0]!);
+    const sample = presets.find((p) => p.id === "neutral");
+    expect(sample).toBeDefined();
+    if (sample === undefined) {
+      return;
+    }
+    const doc = toDtcg(sample);
     const broken = structuredClone(doc);
     broken.light.accentText = { $type: "color", $value: "#888888" };
     const { contrast } = fromDtcg(broken);
@@ -103,14 +128,24 @@ describe("token interchange", () => {
   });
 
   it("strict mode rejects accentText repair", () => {
-    const doc = toDtcg(presets[0]!);
+    const sample = presets.find((p) => p.id === "neutral");
+    expect(sample).toBeDefined();
+    if (sample === undefined) {
+      return;
+    }
+    const doc = toDtcg(sample);
     const broken = structuredClone(doc);
     broken.light.accentText = { $type: "color", $value: "#888888" };
     expect(() => fromDtcg(broken, { strict: true })).toThrow(InterchangeContrastError);
   });
 
   it("throws when body text contrast cannot be met", () => {
-    const doc = toDtcg(presets[0]!);
+    const sample = presets.find((p) => p.id === "neutral");
+    expect(sample).toBeDefined();
+    if (sample === undefined) {
+      return;
+    }
+    const doc = toDtcg(sample);
     const broken = structuredClone(doc);
     broken.light.fg = { $type: "color", $value: "#cccccc" };
     expect(() => fromDtcg(broken)).toThrow(InterchangeContrastError);

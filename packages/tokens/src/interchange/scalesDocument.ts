@@ -11,25 +11,25 @@ export function scalesDtcgGroup(): Record<string, Record<string, DtcgLeaf | Reco
   const typeGroup: Record<string, Record<string, DtcgLeaf>> = {};
   for (const [name, step] of Object.entries(type)) {
     typeGroup[name] = {
-      size: dim(`${step.size}rem`),
-      lineBox: dim(`${step.lineBox}rem`),
+      size: dim(`${String(step.size)}rem`),
+      lineBox: dim(`${String(step.lineBox)}rem`),
       leading: num(step.leading),
     };
   }
 
   const spacingGroup: Record<string, DtcgLeaf> = {};
   for (const [name, rem] of Object.entries(spacing)) {
-    spacingGroup[name] = dim(`${rem}rem`);
+    spacingGroup[name] = dim(`${String(rem)}rem`);
   }
 
   const radiusGroup: Record<string, DtcgLeaf> = {};
   for (const [name, rem] of Object.entries(radius)) {
-    radiusGroup[name] = dim(`${rem}rem`);
+    radiusGroup[name] = dim(`${String(rem)}rem`);
   }
 
   const durationGroup: Record<string, DtcgLeaf> = {};
   for (const [name, ms] of Object.entries(duration)) {
-    durationGroup[name] = dim(`${ms}ms`);
+    durationGroup[name] = dim(`${String(ms)}ms`);
   }
 
   const elevationGroup: Record<string, DtcgLeaf> = {};

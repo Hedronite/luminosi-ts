@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { contrastRatio, parseHex, relativeLuminance } from "./color.js";
 import { removedDefaults, themeCss } from "./css.js";
 import { TEXT_PAIRS } from "./interchange/contrastPairs.js";
-import { presets, type Palette } from "./presets.js";
+import { presets } from "./presets.js";
 import { easing, elevation, radius, spacing, type } from "./scales.js";
 
 const hex = fc

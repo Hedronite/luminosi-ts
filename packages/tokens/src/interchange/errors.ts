@@ -1,5 +1,5 @@
 import type { ZodError } from "zod";
-import type { ContrastReport } from "./contrast.js";
+import type { ContrastReport } from "./contrastReport.js";
 
 export class InterchangeValidationError extends Error {
   readonly format = "zod" as const;

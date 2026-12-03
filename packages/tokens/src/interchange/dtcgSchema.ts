@@ -67,17 +67,15 @@ export const sceneGroupSchema = z.object({
   exposure: dtcgNumberTokenSchema,
 });
 
-export const metadataSchema = z
-  .object({
-    "luminosi-version": z.string(),
-    "preset.id": z.string(),
-    "preset.name": z.string(),
-    "preset.category": z.enum(["core", "virtualmachinist", "omarchy", "generated"]),
-    "preset.scheme": z.enum(["light", "dark"]).optional(),
-    "preset.credit": z.string().optional(),
-    "preset.generated.seed": z.number().optional(),
-  })
-  .passthrough();
+export const metadataSchema = z.looseObject({
+  "luminosi-version": z.string(),
+  "preset.id": z.string(),
+  "preset.name": z.string(),
+  "preset.category": z.enum(["core", "virtualmachinist", "omarchy", "generated"]),
+  "preset.scheme": z.enum(["light", "dark"]).optional(),
+  "preset.credit": z.string().optional(),
+  "preset.generated.seed": z.number().optional(),
+});
 
 export const dtcgDocumentSchema = z
   .object({

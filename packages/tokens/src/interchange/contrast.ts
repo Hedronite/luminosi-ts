@@ -3,34 +3,8 @@ import { deriveAccentText } from "../presets.js";
 import type { Hex } from "../color.js";
 import type { BasePalette, Palette, Preset, RawPreset } from "../types.js";
 import { TEXT_PAIRS } from "./contrastPairs.js";
+import type { ContrastAdjustment, ContrastPairResult, ContrastReport, InterchangeResult } from "./contrastReport.js";
 import { InterchangeContrastError } from "./errors.js";
-
-export type ContrastAdjustment = {
-  readonly token: string;
-  readonly scheme: "light" | "dark";
-  readonly reason: string;
-  readonly before: Hex;
-  readonly after: Hex;
-};
-
-export type ContrastPairResult = {
-  readonly scheme: "light" | "dark";
-  readonly fg: keyof Palette | "accent";
-  readonly bg: keyof Palette;
-  readonly ratio: number;
-  readonly pass: boolean;
-};
-
-export type ContrastReport = {
-  readonly ok: boolean;
-  readonly pairsChecked: readonly ContrastPairResult[];
-  readonly adjustments: readonly ContrastAdjustment[];
-};
-
-export type InterchangeResult = {
-  readonly preset: Preset;
-  readonly contrast: ContrastReport;
-};
 
 const ACCENT_UI_MIN = 3;
 
@@ -62,8 +36,8 @@ export function finalizeContrast(preset: Preset, raw: RawPreset, strict?: boolea
   ): Palette => {
     let next = palette;
     for (const [fgKey, bgKey] of TEXT_PAIRS) {
-      let ratio = contrastRatio(next[fgKey], next[bgKey]);
-      let pass = ratio >= 4.5;
+      const ratio = contrastRatio(next[fgKey], next[bgKey]);
+      const pass = ratio >= 4.5;
       pairsChecked.push({ scheme, fg: fgKey, bg: bgKey, ratio, pass });
 
       if (pass) {
@@ -112,7 +86,7 @@ export function finalizeContrast(preset: Preset, raw: RawPreset, strict?: boolea
 
       throw new InterchangeContrastError(
         { ok: false, pairsChecked, adjustments },
-        `${String(fgKey)} on ${String(bgKey)} below 4.5:1`,
+        `${fgKey} on ${bgKey} below 4.5:1`,
       );
     }
 

@@ -5,8 +5,8 @@ export {
   type ContrastPairResult,
   type ContrastReport,
   type InterchangeResult,
-  finalizeContrast,
-} from "./interchange/contrast.js";
+} from "./interchange/contrastReport.js";
+export { finalizeContrast } from "./interchange/contrast.js";
 export { toDtcg, fromDtcg } from "./interchange/dtcg.js";
 export {
   type DtcgDocument,

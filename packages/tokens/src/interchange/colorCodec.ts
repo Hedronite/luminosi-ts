@@ -3,13 +3,17 @@ import { parseHex, type Hex } from "../color.js";
 const HEX_RE = /^#[0-9a-f]{6}$/;
 
 /** Normalize to lowercase #rrggbb. */
+function isHexString(value: string): value is Hex {
+  return HEX_RE.test(value);
+}
+
 export function normalizeHex(hex: string): Hex {
   const raw = hex.startsWith("#") ? hex : `#${hex}`;
   const lower = raw.toLowerCase();
-  if (!HEX_RE.test(lower)) {
+  if (!isHexString(lower)) {
     throw new Error(`not a #rrggbb color: ${hex}`);
   }
-  return lower as Hex;
+  return lower;
 }
 
 export type DtcgSrgbColorObject = {
@@ -25,16 +29,14 @@ export function dtcgColorValueToHex(value: string | DtcgSrgbColorObject): Hex {
   if (value.hex !== undefined) {
     return normalizeHex(value.hex);
   }
-  if (value.colorSpace !== "srgb") {
-    throw new Error(`unsupported colorSpace: ${value.colorSpace}`);
-  }
   const [r, g, b] = value.components;
   const max = Math.max(r, g, b);
   const scale = max > 1 ? 1 : 255;
   const toByte = (channel: number): number =>
     Math.round(Math.min(255, Math.max(0, scale === 1 ? channel * 255 : channel)));
   const bytes = [toByte(r), toByte(g), toByte(b)];
-  return `#${bytes.map((c) => c.toString(16).padStart(2, "0")).join("")}` as Hex;
+  const merged = `#${bytes.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+  return normalizeHex(merged);
 }
 
 export type FigmaRgba255 = { readonly r: number; readonly g: number; readonly b: number; readonly a: number };
@@ -50,5 +52,6 @@ export function figmaRgba255ToHex(color: FigmaRgba255): Hex {
   const r = clamp(color.r);
   const g = clamp(color.g);
   const b = clamp(color.b);
-  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}` as Hex;
+  const merged = `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+  return normalizeHex(merged);
 }

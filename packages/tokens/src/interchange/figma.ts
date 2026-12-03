@@ -2,14 +2,15 @@ import { z } from "zod";
 import { duration, easing, elevation, radius, spacing, type } from "../scales.js";
 import { hydratePreset } from "../presets.js";
 import type { Hex } from "../color.js";
-import type { LookCategoryId, Preset, RawPreset, ToneMapping } from "../types.js";
+import type { Preset, RawPreset } from "../types.js";
 import { sortKeysDeep } from "./canonical.js";
-import { figmaRgba255ToHex, hexToFigmaRgba255, type FigmaRgba255 } from "./colorCodec.js";
+import { figmaRgba255ToHex, hexToFigmaRgba255 } from "./colorCodec.js";
 import { finalizeContrast } from "./contrast.js";
 import { InterchangeValidationError } from "./errors.js";
 import {
   figmaRgba255Schema,
   figmaVariablesFileSchema,
+  toneMappingSchema,
   type FigmaVariable,
   type FigmaVariablesFile,
 } from "./figmaSchema.js";
@@ -161,7 +162,7 @@ export function toFigmaVariables(preset: Preset, options?: InterchangeExportOpti
         ]
       : []),
   ];
-  return sortKeysDeep({ version: "1.0", collections });
+  return figmaVariablesFileSchema.parse(sortKeysDeep({ version: "1.0", collections }));
 }
 
 function readRgba(value: unknown): Hex {
@@ -223,7 +224,9 @@ function readSceneHex(vars: Map<string, FigmaVariable>, key: string): Hex {
 
 function rawFromLookCollection(collection: FigmaVariablesFile["collections"][0]): RawPreset {
   const vars = varMap(collection);
-  const category = readString(vars, "$metadata/preset.category") as LookCategoryId;
+  const category = z.enum(["core", "virtualmachinist", "omarchy", "generated"]).parse(
+    readString(vars, "$metadata/preset.category"),
+  );
   const id = readString(vars, "$metadata/preset.id");
   const name = readString(vars, "$metadata/preset.name");
   const schemeVar = vars.get("$metadata/preset.scheme");
@@ -257,7 +260,7 @@ function rawFromLookCollection(collection: FigmaVariablesFile["collections"][0])
     category,
     ...(schemeVar === undefined
       ? {}
-      : { scheme: readString(vars, "$metadata/preset.scheme") as "light" | "dark" }),
+      : { scheme: z.enum(["light", "dark"]).parse(readString(vars, "$metadata/preset.scheme")) }),
     ...(creditVar === undefined ? {} : { credit: readString(vars, "$metadata/preset.credit") }),
     ...(seedVar === undefined ? {} : { generated: { seed: readFloat(vars, "$metadata/preset.generated.seed") } }),
     light,
@@ -274,7 +277,7 @@ function rawFromLookCollection(collection: FigmaVariablesFile["collections"][0])
       ambient: readSceneHex(vars, "ambient"),
       sky: readSceneHex(vars, "sky"),
       ground: readSceneHex(vars, "ground"),
-      toneMapping: readString(vars, "scene/toneMapping") as ToneMapping,
+      toneMapping: toneMappingSchema.parse(readString(vars, "scene/toneMapping")),
       exposure: readFloat(vars, "scene/exposure"),
     },
   };

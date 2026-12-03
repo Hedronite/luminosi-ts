@@ -1,10 +1,10 @@
 import { hydratePreset } from "../presets.js";
 import type { Hex } from "../color.js";
-import type { LookCategoryId, RawPreset, Preset, SceneLookPalette, ToneMapping } from "../types.js";
+import type { LookCategoryId, RawPreset, Preset, SceneLookPalette } from "../types.js";
 import { sortKeysDeep } from "./canonical.js";
 import { dtcgColorValueToHex, normalizeHex } from "./colorCodec.js";
 import { finalizeContrast } from "./contrast.js";
-import { dtcgDocumentSchema, type DtcgDocument } from "./dtcgSchema.js";
+import { dtcgColorValueSchema, dtcgDocumentSchema, toneMappingSchema, type DtcgDocument } from "./dtcgSchema.js";
 import { InterchangeValidationError } from "./errors.js";
 import type { InterchangeExportOptions, InterchangeImportOptions } from "./options.js";
 import { scalesDtcgGroup } from "./scalesDocument.js";
@@ -64,16 +64,17 @@ export function toDtcg(preset: Preset, options?: InterchangeExportOptions): Dtcg
     scene: sceneGroup(hydrated.scene),
     ...(includeScales ? { scales: scalesDtcgGroup() } : {}),
   };
-  return sortKeysDeep(doc);
+  return dtcgDocumentSchema.parse(sortKeysDeep(doc));
 }
 
 function readColor(token: { readonly $value: unknown }): Hex {
-  return dtcgColorValueToHex(token.$value as Parameters<typeof dtcgColorValueToHex>[0]);
+  const parsed = dtcgColorValueSchema.parse(token.$value);
+  return dtcgColorValueToHex(parsed);
 }
 
 function mapRaw(doc: DtcgDocument): RawPreset {
   const meta = doc.$metadata;
-  const category = meta["preset.category"] as LookCategoryId;
+  const category: LookCategoryId = meta["preset.category"];
   const raw: RawPreset = {
     id: meta["preset.id"],
     name: meta["preset.name"],
@@ -115,7 +116,7 @@ function mapRaw(doc: DtcgDocument): RawPreset {
       ambient: readColor(doc.scene.ambient),
       sky: readColor(doc.scene.sky),
       ground: readColor(doc.scene.ground),
-      toneMapping: doc.scene.toneMapping.$value as ToneMapping,
+      toneMapping: toneMappingSchema.parse(doc.scene.toneMapping.$value),
       exposure: doc.scene.exposure.$value,
     },
   };

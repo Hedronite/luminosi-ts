@@ -1,14 +1,17 @@
-export function sortKeysDeep<T>(value: T): T {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function sortKeysDeep(value: unknown): unknown {
   if (Array.isArray(value)) {
-    return value.map((entry) => sortKeysDeep(entry)) as T;
+    return value.map((entry) => sortKeysDeep(entry));
   }
-  if (value !== null && typeof value === "object") {
-    const record = value as Record<string, unknown>;
+  if (isPlainObject(value)) {
     const sorted: Record<string, unknown> = {};
-    for (const key of Object.keys(record).sort()) {
-      sorted[key] = sortKeysDeep(record[key]);
+    for (const key of Object.keys(value).sort()) {
+      sorted[key] = sortKeysDeep(value[key]);
     }
-    return sorted as T;
+    return sorted;
   }
   return value;
 }
