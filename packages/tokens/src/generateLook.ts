@@ -166,5 +166,18 @@ export function generateLook(seed: number, options: GenerateOptions = {}): Prese
   };
 }
 
+export type InterfaceBandKey = keyof typeof BANDS.light;
+
+/** Target relative luminance the generator aimed this interface token at (for tests). */
+export function constructionLuminanceTarget(seed: number, scheme: Scheme, key: InterfaceBandKey): number {
+  const band = BANDS[scheme];
+  return between(seed, `${scheme}.${key}`, band[key][0], band[key][1]);
+}
+
+/** Whether a realised token should sit above or below its construction target after rounding. */
+export function tokenLuminanceSide(scheme: Scheme, key: string): "up" | "down" {
+  return isBackground(key) ? (scheme === "light" ? "up" : "down") : scheme === "light" ? "down" : "up";
+}
+
 /** The relative luminance a colour ended at, for a reader checking a pair by hand. */
 export const luminanceOf = (hex: Hex): number => luminanceOfLinear(toLinear(hex));

@@ -113,6 +113,7 @@ interface StyleLine {
 const styles: Readonly<Record<string, StyleLine>> = {
   // The catalog's one compiled stylesheet (Tailwind's output), which every view in it shares.
   "catalog-css": { dist: "apps/catalog/dist", pages: ["index.html"] },
+  "finish-probe-css": { dist: "apps/catalog/dist", pages: ["finish-probe.html"] },
   // The site's one compiled stylesheet: the page that ships it is the whole site.
   "site-css": { dist: "apps/site/dist", pages: ["index.html"] },
 };

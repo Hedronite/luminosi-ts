@@ -5,7 +5,7 @@ const sceneKeys = ["base", "accent", "metal", "glass", "emissive"] as const sati
 /** One scheme's colors as a small sample: surfaces, text, a line, accent-colored text and the accent with its text. */
 function Sample({ palette, label }: { readonly palette: Palette; readonly label: string }) {
   return (
-    <span className="flex min-w-0 flex-1 flex-col gap-2 p-3" style={{ background: palette.surface, color: palette.fg }}>
+    <span className="flex min-w-0 flex-1 flex-col gap-1 p-2" style={{ background: palette.surface, color: palette.fg }}>
       <span className="text-xs uppercase tracking-wide" style={{ color: palette.fgMuted }}>
         {label}
       </span>
@@ -59,8 +59,8 @@ export function Looks({ current, onPick }: { readonly current: Preset; readonly 
                       <span key={key} className="flex-1" style={{ background: preset.scene[key] }} />
                     ))}
                   </span>
-                  <span className="flex flex-col px-3 py-2">
-                    <span className="font-medium">{preset.name}</span>
+                  <span className="flex min-w-0 flex-col px-2 py-1">
+                    <span className="min-w-0 truncate font-medium" title={preset.name}>{preset.name}</span>
                     <span className="text-xs text-fg-muted">
                       {preset.scheme === undefined ? "Follows your light or dark setting" : `${preset.scheme === "dark" ? "Dark" : "Light"} only`}
                       {preset.credit === undefined ? "" : ` · ${preset.credit}`}

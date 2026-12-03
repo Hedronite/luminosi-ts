@@ -4,7 +4,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, relativeLuminance } from "./color.js";
-import { DEAD_BAND, FOCUS_TARGET, TEXT_TARGET, generateLook, luminanceOf } from "./generateLook.js";
+import { constructionLuminanceTarget, DEAD_BAND, FOCUS_TARGET, TEXT_TARGET, generateLook, luminanceOf, tokenLuminanceSide, type InterfaceBandKey } from "./generateLook.js";
 import { themeCss } from "./css.js";
 
 /** Ten thousand seeds per property, the same count on every host, plus the edge seeds the PM named. */
@@ -179,4 +179,38 @@ describe("generateLook", () => {
     expect(css).toContain("--lts-accent-text:");
     expect(luminanceOf("#000000")).toBe(0);
   });
+  it("lands every interface token on the safe side of its construction luminance target", () => {
+    const keys: readonly InterfaceBandKey[] = ["surface", "raised", "fg", "muted", "line", "accent", "accentText"];
+    const paletteKey: Record<InterfaceBandKey, keyof ReturnType<typeof generateLook>["light"]> = {
+      surface: "surface",
+      raised: "surfaceRaised",
+      fg: "fg",
+      muted: "fgMuted",
+      line: "line",
+      accent: "accent",
+      accentText: "accentText",
+    };
+    const misses: string[] = [];
+    fc.assert(
+      fc.property(seed(), (value) => {
+        const look = generateLook(value);
+        for (const scheme of ["light", "dark"] as const) {
+          const palette = scheme === "light" ? look.light : look.dark;
+          for (const key of keys) {
+            const role = paletteKey[key];
+            const hex = palette[role];
+            const target = constructionLuminanceTarget(value, scheme, key);
+            const lum = relativeLuminance(hex);
+            const side = tokenLuminanceSide(scheme, role);
+            const ok = side === "up" ? lum + 1e-4 >= target : lum <= target + 1e-4;
+            if (!ok) misses.push(`${String(value)} ${scheme} ${role}: ${lum.toFixed(4)} vs ${target.toFixed(4)} (${side})`);
+          }
+        }
+        return misses.length === 0;
+      }),
+      { numRuns: RUNS },
+    );
+    expect(misses.slice(0, 5)).toEqual([]);
+  }, 120_000);
+
 });

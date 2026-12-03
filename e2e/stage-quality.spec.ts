@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { builds, counted, expect, expectRenderer, settledBuilds, test } from "./fixtures.js";
+import { waitFrameCounterSettled } from "./stage-hold.js";
 
 // The stage controls (room, quality, shadows, bloom, depth of field, tone mapping, exposure) write to a stage that is already built:
 // nothing is built again. Each switch below must also show that it did something (the scene graph, the render targets or the picture),
@@ -262,20 +263,7 @@ async function everything(page: Page): Promise<void> {
   await room(page).selectOption("noir");
 }
 
-/** The frame count, once it has held still for `quiet` ms. A stage that never stops drawing fails here, and says so. */
-/**
- * Waits until the page reports the stage idle for `quiet` ms (`data-stage-idle`, ms since the last frame drawn) and
- * returns its frame count. The stage publishes that itself, so the wait follows a real quiet state rather than a gap
- * between two readings; a stage that keeps drawing never claims it, so the poll fails on its timeout instead of passing.
- */
-/**
- * The frame count of a stage that has settled, held for one strict window.
- *
- * The named signal first: `data-stage-effects` is `settled` once the screen-effect pipeline the document asks for is built
- * and has drawn a pass since (`none` when it asks for none). The attribute must exist and carry one of those two words —
- * a missing or renamed attribute fails here, never falls through to `none` — then `data-stage-idle` must reach `quiet`,
- * and one window with no retry: a frame or a build start inside it is red.
- */
+/** Frame count after effect settle, idle, owed = 0, and a strict held window with no new frames or build starts. */
 async function held(host: Locator, quiet = 1500): Promise<number> {
   await expect(host, "the stage publishes data-stage-effects").toHaveAttribute("data-stage-effects", /^(settled|none|pending)$/);
   await expect
@@ -287,25 +275,7 @@ async function held(host: Locator, quiet = 1500): Promise<number> {
   await expect
     .poll(async () => number(host, "data-stage-idle"), { message: "the stage reports a settled idle", timeout: 30_000 })
     .toBeGreaterThanOrEqual(quiet);
-  // A stable pair as well as a quiet one: a main thread blocked under load can report a large idle across the block and
-  // then drain the frames it queued the moment it unfreezes, which is a starvation artefact, not a stage that draws.
-  let frames = await number(host, "data-frames");
-  let since = Date.now();
-  await expect
-    .poll(
-      async () => {
-        const now = await number(host, "data-frames");
-        const idle = await number(host, "data-stage-idle");
-        if (now !== frames) {
-          frames = now;
-          since = Date.now();
-          return "moving";
-        }
-        return idle >= quiet && Date.now() - since >= 400 ? "still" : "moving";
-      },
-      { message: "the frame count holds still out of view", timeout: 30_000, intervals: [200, 300, 500] },
-    )
-    .toBe("still");
+  const frames = await waitFrameCounterSettled(host, { sampleMs: 200, steadySamples: 2, timeout: 30_000 });
   const starts = await counted(host, "data-build-starts");
   await host.page().waitForTimeout(quiet);
   expect(await number(host, "data-frames"), "no frame in the held window").toBe(frames);
