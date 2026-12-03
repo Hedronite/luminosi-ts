@@ -5,7 +5,6 @@ import { canonicalJson } from "./interchange/canonical.js";
 import { InterchangeContrastError, InterchangeValidationError } from "./interchange/errors.js";
 import { fromDtcg, toDtcg } from "./interchange/dtcg.js";
 import { fromFigmaVariables, toFigmaVariables } from "./interchange/figma.js";
-import { dtcgColorValueToHex } from "./interchange/colorCodec.js";
 
 const HEX_KEYS = [
   "surface",
@@ -93,20 +92,47 @@ describe("token interchange", () => {
     expect(doc.scales).toBeUndefined();
   });
 
-  it("accepts W3C sRGB color objects on import", () => {
-    const sample = presets.find((p) => p.id === "neutral");
-    expect(sample).toBeDefined();
-    if (sample === undefined) {
-      return;
+  describe("W3C sRGB color objects on import", () => {
+    const neutral = presets.find((p) => p.id === "neutral");
+
+    function colorFromComponents(
+      slot: { group: "light"; key: "fg" } | { group: "scene"; key: "base" },
+      components: readonly [number, number, number],
+      hex?: string,
+    ): string {
+      expect(neutral).toBeDefined();
+      if (neutral === undefined) {
+        throw new Error("neutral preset missing");
+      }
+      const doc = structuredClone(toDtcg(neutral));
+      const triple: [number, number, number] = [components[0], components[1], components[2]];
+      const leaf = {
+        $type: "color" as const,
+        $value:
+          hex === undefined
+            ? { colorSpace: "srgb" as const, components: triple }
+            : { colorSpace: "srgb" as const, components: triple, hex },
+      };
+      if (slot.group === "light") {
+        doc.light[slot.key] = leaf;
+        return fromDtcg(doc).preset.light[slot.key];
+      }
+      doc.scene[slot.key] = leaf;
+      return fromDtcg(doc).preset.scene[slot.key];
     }
-    const doc = toDtcg(sample);
-    const mutated = structuredClone(doc);
-    mutated.light.fg = {
-      $type: "color",
-      $value: { colorSpace: "srgb", components: [0.09, 0.09, 0.09] },
-    };
-    const { preset } = fromDtcg(mutated);
-    expect(preset.light.fg).toBe(dtcgColorValueToHex({ colorSpace: "srgb", components: [0.09, 0.09, 0.09] }));
+
+    it.each([
+      [{ group: "light" as const, key: "fg" as const }, [0.09, 0.09, 0.09], "#171717"],
+      [{ group: "light" as const, key: "fg" as const }, [23, 23, 23], "#171717"],
+      [{ group: "scene" as const, key: "base" as const }, [0, 0.5, 1], "#0080ff"],
+      [{ group: "light" as const, key: "fg" as const }, [0.145, 0.388, 0.922], "#2563eb"],
+    ] as const)("components %j → %s", (slot, components, expected) => {
+      expect(colorFromComponents(slot, components)).toBe(expected);
+    });
+
+    it("prefers hex when both hex and components are present", () => {
+      expect(colorFromComponents({ group: "scene", key: "base" }, [0, 0, 0], "#2563eb")).toBe("#2563eb");
+    });
   });
 
   it("throws InterchangeValidationError on malformed DTCG", () => {

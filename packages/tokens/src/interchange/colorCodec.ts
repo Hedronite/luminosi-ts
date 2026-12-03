@@ -31,9 +31,9 @@ export function dtcgColorValueToHex(value: string | DtcgSrgbColorObject): Hex {
   }
   const [r, g, b] = value.components;
   const max = Math.max(r, g, b);
-  const scale = max > 1 ? 1 : 255;
+  const unitInterval = max <= 1;
   const toByte = (channel: number): number =>
-    Math.round(Math.min(255, Math.max(0, scale === 1 ? channel * 255 : channel)));
+    Math.round(Math.min(255, Math.max(0, unitInterval ? channel * 255 : channel)));
   const bytes = [toByte(r), toByte(g), toByte(b)];
   const merged = `#${bytes.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
   return normalizeHex(merged);
