@@ -36,6 +36,16 @@ describe("tokens export", () => {
     const envelope = tokensExport({ look: "neutralx", format: "dtcg", includeScales: true });
     expect(envelope).toMatchObject({ ok: false, kind: "unknown_look", exit: 1 });
   });
+
+  it("refuses existing --out", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lumin-tokens-"));
+    const out = join(dir, "taken.json");
+    writeFileSync(out, "{}", "utf8");
+    const envelope = tokensExport({ look: "neutral", format: "dtcg", out, includeScales: true });
+    expect(envelope).toMatchObject({ ok: false, kind: "exists", exit: 1 });
+    expect(readFileSync(out, "utf8")).toBe("{}");
+    rmSync(dir, { recursive: true, force: true });
+  });
 });
 
 describe("tokens import", () => {

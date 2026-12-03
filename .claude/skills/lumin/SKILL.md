@@ -34,7 +34,7 @@ bun tools/lumin/src/cli.ts tokens export --look neutral --format dtcg
 bun tools/lumin/src/cli.ts tokens import FILE --format dtcg --id SLUG --name NAME [--dry-run] [--strict] [--out FILE]
 ```
 
-Export without `--out` includes `data.document`; with `--out`, `data` holds `lookId`, `format`, `bytes`, `written` only. Import success returns the full `data.preset`, `contrast`, `adjustments`, `format`, `source`, `written`, `dryRun`. Errors use `kind`: `usage`, `unknown_look`, `invalid`, `contrast`, `exists`, `failed`.
+Export with `--out` refuses when the file already exists. Export without `--out` includes `data.document`; with `--out`, `data` holds `lookId`, `format`, `bytes`, `written` only. Import success returns the full `data.preset`, `contrast`, `adjustments`, `format`, `source`, `written`, `dryRun`. Errors use `kind`: `usage`, `unknown_look`, `invalid`, `contrast`, `exists`, `failed`.
 
 Kinds: `icon`, `primitive`, `object`, `scene`, `material`, `shader`, `effect`. Ids are unique across packages.
 Use `show` for the import line before writing code against an asset; it is the same snippet the catalog shows.

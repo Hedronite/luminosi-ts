@@ -111,7 +111,11 @@ export function tokensImport(input: TokensImportInput): Envelope {
 
   const outPath = resolve(input.out);
   const text = serializeImported(input.format, preset);
-  writeFileSync(outPath, text, "utf8");
+  try {
+    writeFileSync(outPath, text, "utf8");
+  } catch (error: unknown) {
+    return fail(command, "failed", error instanceof Error ? error.message : String(error));
+  }
   written = outPath;
   return ok(command, { ...payload, written });
 }

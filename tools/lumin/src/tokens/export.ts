@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { canonicalJson, toDtcg, toFigmaVariables } from "@hedronite/lts-tokens/interchange";
 import { fail, ok, type Envelope } from "../envelope.js";
@@ -28,7 +28,14 @@ export function tokensExport(input: TokensExportInput): Envelope {
   const bytes = Buffer.byteLength(text, "utf8");
   if (input.out !== undefined) {
     const target = resolve(input.out);
-    writeFileSync(target, text, "utf8");
+    if (existsSync(target)) {
+      return fail(command, "exists", `refusing to overwrite existing file: ${target}`);
+    }
+    try {
+      writeFileSync(target, text, "utf8");
+    } catch (error: unknown) {
+      return fail(command, "failed", error instanceof Error ? error.message : String(error));
+    }
     return ok(command, { lookId: preset.id, format: input.format, bytes, written: target });
   }
   const document: unknown = JSON.parse(text.trimEnd());
