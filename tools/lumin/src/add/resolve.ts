@@ -82,8 +82,11 @@ export function isExternalPeer(specifier: string): boolean {
 
 export function externalPackageName(specifier: string): string {
   if (specifier.startsWith("@")) {
-    const idx = specifier.indexOf("/");
-    return idx === -1 ? specifier : specifier.slice(0, idx);
+    const parts = specifier.split("/");
+    const scope = parts[0];
+    const name = parts[1];
+    if (scope !== undefined && name !== undefined) return `${scope}/${name}`;
+    return specifier;
   }
   const idx = specifier.indexOf("/");
   return idx === -1 ? specifier : specifier.slice(0, idx);

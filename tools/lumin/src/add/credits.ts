@@ -19,7 +19,9 @@ export function buildCreditsSection(asset: AssetMeta, vendorSlugs: readonly stri
     }
     lines.push("");
   }
+  const originVendor = asset.origin?.vendor;
   for (const slug of vendorSlugs) {
+    if (slug === originVendor) continue;
     const vendor = vendorCredits[slug];
     if (vendor === undefined) continue;
     lines.push(`## Vendor: ${slug}`);

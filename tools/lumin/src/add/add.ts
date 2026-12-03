@@ -33,11 +33,11 @@ export function luminAdd(input: LuminAddInput, ctx: LuminAddContext): Envelope {
     plan = planAdd(input.id, ctx.repoRoot);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
-    if (message.includes("unknown asset")) return fail(command, "usage", message);
+    if (message.includes("unknown asset")) return fail(command, "unknown_asset", message);
     return fail(command, "failed", message);
   }
 
-  const root = resolveConsumerDir(input.dir);
+  const root = resolveConsumerDir(input.dir, input.dryRun);
   plan = { ...plan, dir: root };
 
   try {

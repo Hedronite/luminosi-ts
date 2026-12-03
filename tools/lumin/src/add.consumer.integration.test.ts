@@ -51,15 +51,29 @@ function packageDir(name: string): string | undefined {
 function linkDeps(consumerDir: string, peers: Record<string, string>) {
   const target = join(consumerDir, "node_modules");
   mkdirSync(target, { recursive: true });
-  const names = new Set([...Object.keys(peers), "three", "zod"]);
-  for (const tool of ["typescript", "vitest", "@types/three"]) names.add(tool);
-  for (const name of names) {
+  for (const name of Object.keys(peers)) {
     const src = packageDir(name);
     if (src === undefined || !existsSync(src)) continue;
     const dest = join(target, name);
     if (existsSync(dest)) continue;
     mkdirSync(dirname(dest), { recursive: true });
     symlinkSync(src, dest, "dir");
+  }
+  for (const tool of ["typescript", "vitest"] as const) {
+    const src = packageDir(tool);
+    if (src === undefined) continue;
+    const dest = join(target, tool);
+    if (!existsSync(dest)) symlinkSync(src, dest, "dir");
+  }
+  if (Object.hasOwn(peers, "three")) {
+    const types = packageDir("@types/three");
+    if (types !== undefined) {
+      const dest = join(target, "@types/three");
+      if (!existsSync(dest)) {
+        mkdirSync(join(target, "@types"), { recursive: true });
+        symlinkSync(types, dest, "dir");
+      }
+    }
   }
 }
 
@@ -84,12 +98,12 @@ export default defineConfig({ test: { include: ["src/**/smoke.test.ts"] } });
           target: "ES2022",
           module: "ESNext",
           moduleResolution: "bundler",
-          strict: false,
+          strict: true,
           skipLibCheck: true,
           noEmit: true,
           types: [],
         },
-        include: ["src/**/entry.ts", "src/**/lib/**/*.ts"],
+        include: ["src/**/*.ts"],
       },
       null,
       2,

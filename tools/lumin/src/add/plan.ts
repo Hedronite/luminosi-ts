@@ -31,6 +31,7 @@ describe(${JSON.stringify(asset.id)}, () => {
   it("loads the copied entry", () => {
     expect(entry).toBeDefined();
     expect(Object.keys(entry).length).toBeGreaterThan(0);
+    expect(Object.values(entry).every((value) => value !== undefined)).toBe(true);
   });
 });
 `;
@@ -63,8 +64,10 @@ function rewriteClosure(
 
 function readCatalog(repoRoot: string): Record<string, string> {
   const parsed: unknown = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"));
-  if (typeof parsed !== "object" || parsed === null || !("catalog" in parsed)) return {};
-  const catalog = Reflect.get(parsed, "catalog");
+  if (typeof parsed !== "object" || parsed === null || !("workspaces" in parsed)) return {};
+  const workspaces = Reflect.get(parsed, "workspaces");
+  if (typeof workspaces !== "object" || workspaces === null || !("catalog" in workspaces)) return {};
+  const catalog = Reflect.get(workspaces, "catalog");
   if (typeof catalog !== "object" || catalog === null) return {};
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(catalog)) {
@@ -79,9 +82,6 @@ function catalogPeers(repoRoot: string): Record<string, string> {
   for (const [name, ver] of Object.entries(catalog)) {
     if (typeof ver === "string" && !ver.startsWith("workspace:")) versions[name] = ver;
   }
-  if (!Object.hasOwn(versions, "three")) versions.three = "0.187.0";
-  if (!Object.hasOwn(versions, "zod")) versions.zod = "4.6.7";
-  if (!Object.hasOwn(versions, "react")) versions.react = "19.3.1";
   return versions;
 }
 

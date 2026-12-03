@@ -1,10 +1,26 @@
 import { existsSync, lstatSync, mkdirSync, realpathSync } from "node:fs";
-import { join, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 
-export function resolveConsumerDir(dir: string): string {
+export function resolveConsumerDir(dir: string, dryRun: boolean): string {
   const abs = resolve(dir);
-  mkdirSync(abs, { recursive: true });
-  return realpathSync(abs);
+  if (!dryRun) {
+    mkdirSync(abs, { recursive: true });
+    return realpathSync(abs);
+  }
+  if (existsSync(abs)) return realpathSync(abs);
+  let probe = abs;
+  const missing: string[] = [];
+  while (!existsSync(probe)) {
+    missing.unshift(basename(probe));
+    const parent = dirname(probe);
+    if (parent === probe) break;
+    probe = parent;
+  }
+  if (existsSync(probe)) {
+    const base = realpathSync(probe);
+    return missing.length === 0 ? base : resolve(base, ...missing);
+  }
+  return abs;
 }
 
 export function assertOutputUnderDir(root: string, rel: string): string {
