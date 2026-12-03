@@ -35,7 +35,7 @@
       "gzipBytes": 284461
     },
     "catalog-docs": {
-      "gzipBytes": 5876838
+      "gzipBytes": 5877788
     },
     "site-lazy": {
       "gzipBytes": 362561
@@ -101,7 +101,7 @@
   "icons": {
     "hedronite-solids": {
       "count": 35,
-      "maxPathBytes": 3966,
+      "maxPathBytes": 4204,
       "totalBytes": 63523
     }
   }
