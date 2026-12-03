@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { parseScene } from "@hedronite/lts-scene";
+import { neutral } from "@hedronite/lts-tokens";
+import { canonicalJson, toDtcg } from "@hedronite/lts-tokens/interchange";
 import { root } from "./commands.js";
 
 const canon = join(root, ".agents/skills");
@@ -202,6 +204,37 @@ describe.runIf(hasNu)("skills through Nushell", () => {
     expect(refused.code).toBe(2);
     expect(refused.envelope.kind).toBe("usage");
   });
+
+
+  it("lumin tokens export matches the CLI", () => {
+    const argv = ["tokens", "export", "--look=neutral", "--format=dtcg", "--no-include-scales"];
+    const direct = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), ...argv], { cwd: root, encoding: "utf8" });
+    const wrapped = runSkill("lumin", ["tokens-export", "--look", "neutral", "--format", "dtcg", "--no-include-scales"]);
+    expect(wrapped.code).toBe(direct.status);
+    const cliLine = direct.stdout.trim();
+    const cliParsed: unknown = JSON.parse(cliLine);
+    const cliEnvelope = isEnvelope(cliParsed) ? cliParsed : { ok: false, command: "" };
+    expect(JSON.stringify(wrapped.envelope.data)).toBe(JSON.stringify(cliEnvelope.ok ? cliEnvelope.data : undefined));
+    expect(wrapped.envelope.command).toBe("tokens export");
+    expect(wrapped.envelope.exit).toBe(0);
+  }, 20_000);
+
+  it("lumin tokens import dry-run matches the CLI", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lumin-tokens-skill-"));
+    const file = join(dir, "neutral.dtcg.json");
+    writeFileSync(file, `${canonicalJson(toDtcg(neutral))}
+`, "utf8");
+    const argv = ["tokens", "import", file, "--format=dtcg", "--id=skill-neutral", "--name=Skill Neutral", "--dry-run"];
+    const direct = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), ...argv], { cwd: root, encoding: "utf8" });
+    const wrapped = runSkill("lumin", ["tokens-import", file, "--format", "dtcg", "--id", "skill-neutral", "--name", "Skill Neutral", "--dry-run"]);
+    expect(wrapped.code).toBe(direct.status);
+    const cliLine = direct.stdout.trim();
+    const cliParsed: unknown = JSON.parse(cliLine);
+    const cliEnvelope = isEnvelope(cliParsed) ? cliParsed : { ok: false, command: "" };
+    expect(JSON.stringify(wrapped.envelope.data)).toBe(JSON.stringify(cliEnvelope.ok ? cliEnvelope.data : undefined));
+    expect(wrapped.envelope.command).toBe("tokens import");
+    rmSync(dir, { recursive: true, force: true });
+  }, 30_000);
 
   describe("lumin-ui", () => {
     const fixture = (name: string, body: string): string => {

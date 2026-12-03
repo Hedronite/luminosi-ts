@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { decodePng } from "../tools/stills/src/png.js";
@@ -507,6 +508,41 @@ test("looks: every look as a card, and picking one applies it", async ({ page })
   await expect(page.getByLabel("Look", { exact: true })).toHaveValue("hedron-light");
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+});
+
+
+test("looks: export bar copies DTCG and Figma for the active look", async ({ page }) => {
+  await page.goto("/?view=looks");
+  await page.getByRole("button", { name: /^Hedron Light/ }).click();
+  await expect(page.getByRole("button", { name: "Copy DTCG" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Copy DTCG" }).click();
+  await expect(page.getByRole("status")).toContainText("Copied: DTCG JSON", { timeout: 15_000 });
+  expect(JSON.parse(await page.evaluate(() => navigator.clipboard.readText()))).toMatchObject({
+    $metadata: { "preset.id": "hedron-light" },
+  });
+
+  await page.getByRole("button", { name: "Copy Figma" }).click();
+  await expect(page.getByRole("status")).toContainText("Copied: Figma Variables JSON", { timeout: 15_000 });
+  expect(JSON.parse(await page.evaluate(() => navigator.clipboard.readText()))).toMatchObject({ version: "1.0" });
+
+  const dtcgDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download DTCG" }).click();
+  const dtcgFile = await dtcgDownload;
+  expect(dtcgFile.suggestedFilename()).toBe("hedron-light.dtcg.json");
+  const dtcgPath = await dtcgFile.path();
+  expect(dtcgPath).not.toBeNull();
+  expect(JSON.parse(await readFile(dtcgPath, "utf8"))).toMatchObject({
+    $metadata: { "preset.id": "hedron-light" },
+  });
+
+  const figmaDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download Figma" }).click();
+  const figmaFile = await figmaDownload;
+  expect(figmaFile.suggestedFilename()).toBe("hedron-light.figma-variables.json");
+  const figmaPath = await figmaFile.path();
+  expect(figmaPath).not.toBeNull();
+  expect(JSON.parse(await readFile(figmaPath, "utf8"))).toMatchObject({ version: "1.0" });
 });
 
 test("open source: folders by kind, each with its credit, and their pages readable in place", async ({ page }) => {
