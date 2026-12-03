@@ -24,10 +24,10 @@ const EDGE_ON = 1e-9;
 /** A face smaller than this many grid units² is under a pixel at 16 px and would only add noise to the path. */
 const MIN_FACE_AREA = 0.6;
 /** Dimetric view: asymmetric rational Pythagorean yaw and pitch (zero libm trig in `rotate`). */
-export const VIEW_YAW_C = 4 / 5;
-export const VIEW_YAW_S = -3 / 5;
-export const VIEW_PITCH_C = 12 / 13;
-export const VIEW_PITCH_S = 5 / 13;
+const VIEW_YAW_C = 4 / 5;
+const VIEW_YAW_S = -3 / 5;
+const VIEW_PITCH_C = 12 / 13;
+const VIEW_PITCH_S = 5 / 13;
 const STEP_TOP = "0.26";
 const STEP_SIDE = "0.18";
 const STEP_UNDER = "0.1";
