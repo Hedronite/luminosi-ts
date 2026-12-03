@@ -259,7 +259,7 @@ export function GpuCounts({
     return () => {
       clearInterval(timer);
     };
-  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, shown, buildStarts, effectsSettled, effectsPass]);
+  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, shown, buildStarts, effectsSettled, effectsPass, store]);
   return null;
 }
 

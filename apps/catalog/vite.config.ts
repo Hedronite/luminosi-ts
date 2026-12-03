@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
@@ -24,7 +25,7 @@ const posterFiles = (): readonly string[] =>
 
 /** Missing JSON under `/element/` is a real 404 in preview and dev, like deploy/Caddyfile. */
 function elementJson404(): Plugin {
-  const serve = (root: string, request: import("node:http").IncomingMessage, response: import("node:http").ServerResponse, next: () => void): void => {
+  const serve = (root: string, request: IncomingMessage, response: ServerResponse, next: () => void): void => {
     const path = (request.url ?? "").split("?")[0] ?? "";
     if (!path.startsWith("/element/") || !path.endsWith(".json")) {
       next();
@@ -42,11 +43,11 @@ function elementJson404(): Plugin {
     name: "lts-element-json-404",
     configureServer(server) {
       const root = server.config.root;
-      server.middlewares.use((request, response, next) => serve(root, request, response, next));
+      server.middlewares.use((request, response, next) => { serve(root, request, response, next); });
     },
     configurePreviewServer(server) {
       const root = join(server.config.root, server.config.build.outDir);
-      server.middlewares.use((request, response, next) => serve(root, request, response, next));
+      server.middlewares.use((request, response, next) => { serve(root, request, response, next); });
     },
   };
 }

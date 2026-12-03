@@ -552,10 +552,13 @@ export const Broken = () => (
     it("contrast derives measured from full pair coverage, not the palette list alone (R39)", () => {
       const { code, envelope } = runSkill("lumin-ui", ["contrast"]);
       expect(code).toBe(0);
-      const rows: readonly { readonly of?: number }[] = Array.isArray(envelope.data) ? (envelope.data as { readonly of?: number }[]) : [];
+      const data: unknown = envelope.data;
+      expect(Array.isArray(data)).toBe(true);
+      if (!Array.isArray(data)) throw new Error("expected contrast rows");
+      const contrastRows = data.filter((row): row is { readonly of?: number } => typeof row === "object" && row !== null && "of" in row);
       const measured = envelope.measured ?? [];
-      expect(rows.length).toBeGreaterThan(3);
-      const ofs = [...new Set(rows.map((row) => row.of))];
+      expect(contrastRows.length).toBeGreaterThan(3);
+      const ofs = [...new Set(contrastRows.map((row) => row.of))];
       expect(ofs.length).toBe(1);
       expect(measured.length).toBe(ofs[0]);
     });
