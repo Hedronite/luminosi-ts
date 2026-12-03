@@ -209,7 +209,10 @@ describe.runIf(hasNu)("skills through Nushell", () => {
     const direct = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), ...argv], { cwd: root, encoding: "utf8" });
     const wrapped = runSkill("lumin", ["tokens-export", "--look", "neutral", "--format", "dtcg", "--no-include-scales"]);
     expect(wrapped.code).toBe(direct.status);
-    expect(JSON.stringify(wrapped.envelope.data)).toBe(JSON.stringify(JSON.parse(direct.stdout.trim()).data));
+    const cliLine = direct.stdout.trim();
+    const cliParsed: unknown = JSON.parse(cliLine);
+    const cliEnvelope = isEnvelope(cliParsed) ? cliParsed : { ok: false, command: "" };
+    expect(JSON.stringify(wrapped.envelope.data)).toBe(JSON.stringify(cliEnvelope.ok ? cliEnvelope.data : undefined));
     expect(wrapped.envelope.command).toBe("tokens export");
     expect(wrapped.envelope.exit).toBe(0);
   }, 20_000);
@@ -219,14 +222,20 @@ describe.runIf(hasNu)("skills through Nushell", () => {
     const file = join(dir, "neutral.dtcg.json");
     const exported = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), "tokens", "export", "--look=neutral", "--format=dtcg"], { cwd: root, encoding: "utf8" });
     expect(JSON.parse(exported.stdout.trim())).toMatchObject({ ok: true });
-    const document = JSON.parse(exported.stdout.trim()).data.document;
+    const exportLine = exported.stdout.trim();
+    const exportParsed: unknown = JSON.parse(exportLine);
+    const exportEnvelope = isEnvelope(exportParsed) ? exportParsed : { ok: false, command: "" };
+    const document = exportEnvelope.ok ? exportEnvelope.data : undefined;
     writeFileSync(file, `${JSON.stringify(document)}
 `, "utf8");
     const argv = ["tokens", "import", file, "--format=dtcg", "--id=skill-neutral", "--name=Skill Neutral", "--dry-run"];
     const direct = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), ...argv], { cwd: root, encoding: "utf8" });
     const wrapped = runSkill("lumin", ["tokens-import", file, "--format", "dtcg", "--id", "skill-neutral", "--name", "Skill Neutral", "--dry-run"]);
     expect(wrapped.code).toBe(direct.status);
-    expect(JSON.stringify(wrapped.envelope.data)).toBe(JSON.stringify(JSON.parse(direct.stdout.trim()).data));
+    const cliLine = direct.stdout.trim();
+    const cliParsed: unknown = JSON.parse(cliLine);
+    const cliEnvelope = isEnvelope(cliParsed) ? cliParsed : { ok: false, command: "" };
+    expect(JSON.stringify(wrapped.envelope.data)).toBe(JSON.stringify(cliEnvelope.ok ? cliEnvelope.data : undefined));
     expect(wrapped.envelope.command).toBe("tokens import");
     rmSync(dir, { recursive: true, force: true });
   }, 30_000);
