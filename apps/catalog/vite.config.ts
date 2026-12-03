@@ -45,7 +45,7 @@ function elementJson404(): Plugin {
       server.middlewares.use((request, response, next) => serve(root, request, response, next));
     },
     configurePreviewServer(server) {
-      const root = server.config.preview?.outDir ?? join(server.config.root, "dist");
+      const root = join(server.config.root, server.config.build.outDir);
       server.middlewares.use((request, response, next) => serve(root, request, response, next));
     },
   };
