@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { builds, counted, expect, expectRenderer, settledBuilds, test } from "./fixtures.js";
+import { waitFrameCounterSettled } from "./stage-hold.js";
 
 // The stage controls (room, quality, shadows, bloom, depth of field, tone mapping, exposure) write to a stage that is already built:
 // nothing is built again. Each switch below must also show that it did something (the scene graph, the render targets or the picture),

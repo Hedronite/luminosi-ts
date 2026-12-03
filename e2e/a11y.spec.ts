@@ -53,8 +53,8 @@ async function framesHeld(host: Locator): Promise<number> {
 }
 
 /** Paused stage counters after owed = 0 and a steady frame count. */
-async function heldCounters(host: Locator): Promise<{ readonly frames: number; readonly time: number }> {
-  const frames = await waitFrameCounterSettled(host, { sampleMs: 400, steadySamples: 2, timeout: 15_000 });
+async function heldCounters(host: Locator, steadySamples = 2): Promise<{ readonly frames: number; readonly time: number }> {
+  const frames = await waitFrameCounterSettled(host, { sampleMs: 400, steadySamples, timeout: 15_000 });
   return { frames, time: await number(host, "data-time") };
 }
 
