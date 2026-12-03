@@ -28,8 +28,7 @@
     },
     "tools/lumin": {
       "entry": [
-        "src/cli.ts",
-        "src/add.ts"
+        "src/cli.ts"
       ],
       "project": [
         "src/**/*.ts"

@@ -86,6 +86,13 @@ def "main boundaries" [--package: string = ""] {
 }
 
 
+# Copy a registered asset's source, smoke test, and credits into a consumer tree.
+def "main add" [id: string, --dir: string = "", --dry-run, --force] {
+  let base = [$id] ++ (opt "dir" $dir)
+  let flags = (if $dry_run { $base ++ ["--dry-run"] } else { $base }) ++ (if $force { ["--force"] } else { [] })
+  finish (lumin "add" $flags)
+}
+
 # Export a shipped look as DTCG or Figma Variables JSON.
 def "main tokens-export" [--look: string = "", --format: string = "", --out: string = "", --include-scales, --no-include-scales] {
   let base = ["export"] ++ (opt "look" $look) ++ (opt "format" $format) ++ (opt "out" $out)
@@ -101,5 +108,5 @@ def "main tokens-import" [file: string, --format: string = "", --id: string = ""
 }
 
 def main [] {
-  finish { ok: false, command: "lumin", error: "usage: nu lumin.nu (search|show|list|kinds|packages|budgets|boundaries|tokens-export|tokens-import) …", kind: "usage", exit: 2 }
+  finish { ok: false, command: "lumin", error: "usage: nu lumin.nu (search|show|list|kinds|packages|budgets|boundaries|tokens-export|tokens-import|add) …", kind: "usage", exit: 2 }
 }

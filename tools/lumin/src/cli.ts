@@ -11,7 +11,7 @@ const commands = () => import("./commands.js");
 /** The repository root: this file sits three levels down. */
 const root = resolve(import.meta.dirname, "../../..");
 
-const usage = "commands: kinds | scene validate|diff|patch|export|render (a scene document: lumin scene, or the lumin-scene skill) | mcp [--root PATH]... [--allow-write] [--allow-render] (the scene and asset tools over stdio, for an MCP client) | list [--kind --package --tag --limit --newest] | search QUERY [--kind --limit] | show ID | packages | icon-packs | budgets | boundaries [--package] | check [--only a,b --keep-going] | new-icon ID --name N --tags a,b (--svg FILE | --stdin) [--dry-run] | new-object ID (--from-image IMG | --from-workspace DIR) [--name N --tags a,b --dry-run] | review-object --spec FILE --reference IMG [--out DIR --look L --yaw D --pitch D] | study VENDOR[/PATH] [--limit] | adopt VENDOR/PATH --as KIND --id ID [--name N --dry-run] | adopt-skill VENDOR/SKILL-DIR [--dry-run --force] | vendor fetch [FOLDER...] [--force] | vendor verify [FOLDER...] | ui-facts FILE... | ui-render --url URL [--views a,b] (for the lumin-ui skill) | tokens export --look ID --format dtcg|figma [--out FILE] [--include-scales|--no-include-scales] | tokens import FILE --format dtcg|figma --id SLUG --name NAME [--dry-run] [--strict] [--out FILE]";
+const usage = "commands: kinds | scene validate|diff|patch|export|render (a scene document: lumin scene, or the lumin-scene skill) | mcp [--root PATH]... [--allow-write] [--allow-render] (the scene and asset tools over stdio, for an MCP client) | list [--kind --package --tag --limit --newest] | search QUERY [--kind --limit] | show ID | packages | icon-packs | budgets | boundaries [--package] | check [--only a,b --keep-going] | new-icon ID --name N --tags a,b (--svg FILE | --stdin) [--dry-run] | new-object ID (--from-image IMG | --from-workspace DIR) [--name N --tags a,b --dry-run] | review-object --spec FILE --reference IMG [--out DIR --look L --yaw D --pitch D] | study VENDOR[/PATH] [--limit] | adopt VENDOR/PATH --as KIND --id ID [--name N --dry-run] | adopt-skill VENDOR/SKILL-DIR [--dry-run --force] | vendor fetch [FOLDER...] [--force] | vendor verify [FOLDER...] | ui-facts FILE... | ui-render --url URL [--views a,b] (for the lumin-ui skill) | tokens export --look ID --format dtcg|figma [--out FILE] [--include-scales|--no-include-scales] | tokens import FILE --format dtcg|figma --id SLUG --name NAME [--dry-run] [--strict] [--out FILE] | add <id> --dir DIR [--dry-run] [--force]";
 
 async function readStdin(): Promise<string> {
   const chunks: Buffer[] = [];
@@ -22,6 +22,7 @@ async function readStdin(): Promise<string> {
 async function run(argv: readonly string[]): Promise<Envelope> {
   const [command = "", ...rest] = argv;
   if (command === "tokens") return (await import("./tokens/command.js")).tokensCommand(rest);
+  if (command === "add") return (await import("./add/command.js")).addCommand(rest, root);
   // The scene operations take their flags from the operation table, so they are read before the fixed list below.
   if (command === "scene") return (await import("./scene/command.js")).sceneCommand(rest);
   let parsed;

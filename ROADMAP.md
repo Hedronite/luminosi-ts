@@ -179,9 +179,9 @@ Each line is one PR. Order holds in one place: Stage 6, then 7, then 8; Stages 9
 
 - [ ] F1 Release mechanics: changesets, API reports, packs split by license, published to npm under `@hedronite/` (decided 2026-11-20; publishing needs a go-ahead)
 - [ ] F2 Public catalog on HTTPS with share links, hosted on Cloudflare Pages (decided 2026-11-20)
-- [ ] F3 `lumin add`: copy a component's source, tests and credits into a project
+- [x] F3 `lumin add`: copy a component's source, tests and credits into a project (#134, #135)
 - [ ] F4 Studio: the playground graduated to an app, over the scene document (needs a decision on which studio)
-- [ ] F5 Token interchange: W3C design tokens and Figma variables in and out
+- [x] F5 Token interchange: W3C design tokens and Figma variables in and out (#132, #133)
 - [ ] F6 Stills and video: deterministic frames from a scene
 
 ### Stage 12 (G) — Proof

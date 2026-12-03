@@ -224,6 +224,16 @@ export function DetailDialog({ meta, onClose, onStep, position }: DetailDialogPr
             </Suspense>
           )}
 
+          <section className="mt-6" aria-label="Lumin add command">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-medium">Lumin add</h3>
+              <CopyButton text={`lumin add ${meta.id} --dir ./components`} what="lumin add command" />
+            </div>
+            <pre className="mt-2 whitespace-pre-wrap break-all rounded-lg bg-surface-raised p-3 text-xs">
+              <code>{`lumin add ${meta.id} --dir ./components`}</code>
+            </pre>
+          </section>
+
           {snippetsFailed ? (
             <p role="alert" className="mt-6 text-sm text-fg-muted">
               The usage snippets could not be loaded. Reload the page and open this asset again.
