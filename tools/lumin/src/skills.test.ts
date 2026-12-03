@@ -203,6 +203,34 @@ describe.runIf(hasNu)("skills through Nushell", () => {
     expect(refused.envelope.kind).toBe("usage");
   });
 
+
+  it("lumin tokens export matches the CLI", () => {
+    const argv = ["tokens", "export", "--look=neutral", "--format=dtcg", "--no-include-scales"];
+    const direct = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), ...argv], { cwd: root, encoding: "utf8" });
+    const wrapped = runSkill("lumin", ["tokens-export", "--look", "neutral", "--format", "dtcg", "--no-include-scales"]);
+    expect(wrapped.code).toBe(direct.status);
+    expect(JSON.stringify(wrapped.envelope.data)).toBe(JSON.stringify(JSON.parse(direct.stdout.trim()).data));
+    expect(wrapped.envelope.command).toBe("tokens export");
+    expect(wrapped.envelope.exit).toBe(0);
+  }, 20_000);
+
+  it("lumin tokens import dry-run matches the CLI", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lumin-tokens-skill-"));
+    const file = join(dir, "neutral.dtcg.json");
+    const exported = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), "tokens", "export", "--look=neutral", "--format=dtcg"], { cwd: root, encoding: "utf8" });
+    expect(JSON.parse(exported.stdout.trim())).toMatchObject({ ok: true });
+    const document = JSON.parse(exported.stdout.trim()).data.document;
+    writeFileSync(file, `${JSON.stringify(document)}
+`, "utf8");
+    const argv = ["tokens", "import", file, "--format=dtcg", "--id=skill-neutral", "--name=Skill Neutral", "--dry-run"];
+    const direct = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), ...argv], { cwd: root, encoding: "utf8" });
+    const wrapped = runSkill("lumin", ["tokens-import", file, "--format", "dtcg", "--id", "skill-neutral", "--name", "Skill Neutral", "--dry-run"]);
+    expect(wrapped.code).toBe(direct.status);
+    expect(JSON.stringify(wrapped.envelope.data)).toBe(JSON.stringify(JSON.parse(direct.stdout.trim()).data));
+    expect(wrapped.envelope.command).toBe("tokens import");
+    rmSync(dir, { recursive: true, force: true });
+  }, 30_000);
+
   describe("lumin-ui", () => {
     const fixture = (name: string, body: string): string => {
       const dir = mkdtempSync(join(tmpdir(), "lumin-ui-"));

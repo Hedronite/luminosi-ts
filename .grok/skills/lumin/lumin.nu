@@ -85,6 +85,21 @@ def "main boundaries" [--package: string = ""] {
   finish (lumin "boundaries" (opt "package" $package))
 }
 
+
+# Export a shipped look as DTCG or Figma Variables JSON.
+def "main tokens-export" [--look: string = "", --format: string = "", --out: string = "", --include-scales, --no-include-scales] {
+  let base = ["export"] ++ (opt "look" $look) ++ (opt "format" $format) ++ (opt "out" $out)
+  let flags = if $no_include_scales { $base ++ ["--no-include-scales"] } else { $base }
+  finish (lumin "tokens" $flags)
+}
+
+# Import interchange JSON into a validated Preset (metadata overrides only; never edits FILE).
+def "main tokens-import" [file: string, --format: string = "", --id: string = "", --name: string = "", --out: string = "", --dry-run, --strict] {
+  let base = ["import", $file] ++ (opt "format" $format) ++ (opt "id" $id) ++ (opt "name" $name) ++ (opt "out" $out)
+  let flags = (if $dry_run { $base ++ ["--dry-run"] } else { $base }) ++ (if $strict { ["--strict"] } else { [] })
+  finish (lumin "tokens" $flags)
+}
+
 def main [] {
-  finish { ok: false, command: "lumin", error: "usage: nu lumin.nu (search|show|list|kinds|packages|budgets|boundaries) …", kind: "usage", exit: 2 }
+  finish { ok: false, command: "lumin", error: "usage: nu lumin.nu (search|show|list|kinds|packages|budgets|boundaries|tokens-export|tokens-import) …", kind: "usage", exit: 2 }
 }

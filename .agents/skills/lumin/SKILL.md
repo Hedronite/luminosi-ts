@@ -23,5 +23,18 @@ nu lumin.nu budgets                                          # pipeline output v
 nu lumin.nu boundaries [--package objects]                   # import rules from .dependency-cruiser.cjs
 ```
 
+
+`tokens export` and `tokens import` read and write look presets through `@hedronite/lts-tokens/interchange` (DTCG or Figma Variables JSON). The input file on import is **never** modified; use `--out` only for a new path (refuses if it exists or equals the input).
+
+```bash
+nu lumin.nu tokens-export --look=neutral --format=dtcg
+nu lumin.nu tokens-export --look=neutral --format=figma --no-include-scales
+nu lumin.nu tokens-import ./neutral.dtcg.json --format=dtcg --id=my-look --name="My Look" --dry-run
+bun tools/lumin/src/cli.ts tokens export --look neutral --format dtcg
+bun tools/lumin/src/cli.ts tokens import FILE --format dtcg --id SLUG --name NAME [--dry-run] [--strict] [--out FILE]
+```
+
+Export without `--out` includes `data.document`; with `--out`, `data` holds `lookId`, `format`, `bytes`, `written` only. Import success returns the full `data.preset`, `contrast`, `adjustments`, `format`, `source`, `written`, `dryRun`. Errors use `kind`: `usage`, `unknown_look`, `invalid`, `contrast`, `exists`, `failed`.
+
 Kinds: `icon`, `primitive`, `object`, `scene`, `material`, `shader`, `effect`. Ids are unique across packages.
 Use `show` for the import line before writing code against an asset; it is the same snippet the catalog shows.

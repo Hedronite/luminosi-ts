@@ -509,6 +509,22 @@ test("looks: every look as a card, and picking one applies it", async ({ page })
   expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
 });
 
+
+test("looks: export bar copies DTCG and Figma for the active look", async ({ page }) => {
+  await page.goto("/?view=looks");
+  await page.getByRole("button", { name: /^Hedron Light/ }).click();
+  await expect(page.getByRole("button", { name: "Copy DTCG" })).toBeVisible();
+  await page.getByRole("button", { name: "Copy DTCG" }).click();
+  await expect(page.getByRole("status")).toContainText("Copied: DTCG JSON", { timeout: 15_000 });
+  const dtcg = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+  expect(dtcg.$metadata["preset.id"]).toBe("hedron-light");
+
+  await page.getByRole("button", { name: "Copy Figma" }).click();
+  await expect(page.getByRole("status")).toContainText("Copied: Figma Variables JSON", { timeout: 15_000 });
+  const figma = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+  expect(figma.version).toBe("1.0");
+});
+
 test("open source: folders by kind, each with its credit, and their pages readable in place", async ({ page }) => {
   await page.goto("/?view=open-source");
   await expect(page.getByRole("heading", { name: "Open source", exact: true })).toBeVisible();
