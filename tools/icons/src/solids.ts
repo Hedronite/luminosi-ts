@@ -1,9 +1,8 @@
-// The repo's own solids as isometric icons: every primitive in `packages/primitives` projected with one fixed camera,
+// The repo's own solids as dimetric icons: every primitive in `packages/primitives` projected with one fixed camera,
 // shaded by face opacity, and drawn as one outline plus the visible creases. No colours: the fills are `currentColor` at
 // three opacities and the stroke is `currentColor`, so an icon takes the text colour wherever it is placed.
 //
-// Determinism is part of the contract, not a happy accident: the projection uses only exact closed forms (`sqrt(1/2)`,
-// `sqrt(2/3)`, `sqrt(1/3)` — IEEE `sqrt` is correctly rounded everywhere), the crease cosine is a literal, every vertex is
+// Determinism is part of the contract, not a happy accident: the view uses only exact rational Pythagorean sine/cosine pairs in `rotate()` (no libm yaw/pitch), the crease cosine is a literal, every vertex is
 // snapped to a 1e-9 grid before it is projected so a last-ulp difference in a platform's libm cannot survive, and every
 // printed number goes through one integer step with `-0` canonicalised. Two hosts produce the same bytes (proved by
 // generating in a Linux container and on macOS and comparing).
@@ -24,11 +23,11 @@ const CREASE = 0.9063077870366499; // cos 25°, a literal: a libm call here woul
 const EDGE_ON = 1e-9;
 /** A face smaller than this many grid units² is under a pixel at 16 px and would only add noise to the path. */
 const MIN_FACE_AREA = 0.6;
-/** The isometric camera, exactly: yaw 45°, pitch atan(1/√2) ≈ 35.264°. */
-const COS_45 = Math.SQRT1_2;
-const SIN_45 = Math.SQRT1_2;
-const COS_PITCH = Math.sqrt(2 / 3);
-const SIN_PITCH = Math.sqrt(1 / 3);
+/** Dimetric view: asymmetric rational Pythagorean yaw and pitch (zero libm trig in `rotate`). */
+const VIEW_YAW_C = 4 / 5;
+const VIEW_YAW_S = -3 / 5;
+const VIEW_PITCH_C = 12 / 13;
+const VIEW_PITCH_S = 5 / 13;
 const STEP_TOP = "0.26";
 const STEP_SIDE = "0.18";
 const STEP_UNDER = "0.1";
@@ -48,12 +47,14 @@ const add = (a: Vec, b: Vec): Vec => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const dot = (a: Vec, b: Vec): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const length = (v: Vec): number => Math.sqrt(dot(v, v));
 
-/** The isometric camera: yaw about y, then pitch about x, both in closed form. Returns model space as the camera sees it. */
-function rotate([x, y, z]: Vec): Vec {
-  const x1 = x * COS_45 + z * SIN_45;
-  const z1 = -x * SIN_45 + z * COS_45;
-  return [x1, y * COS_PITCH - z1 * SIN_PITCH, y * SIN_PITCH + z1 * COS_PITCH];
+/** View rotation: yaw about y, then pitch about x, with rational trig constants only. */
+export function viewRotate([x, y, z]: Vec): Vec {
+  const x1 = x * VIEW_YAW_C + z * VIEW_YAW_S;
+  const z1 = -x * VIEW_YAW_S + z * VIEW_YAW_C;
+  return [x1, y * VIEW_PITCH_C - z1 * VIEW_PITCH_S, y * VIEW_PITCH_S + z1 * VIEW_PITCH_C];
 }
+
+const rotate = viewRotate;
 
 /** A face's index loop starting at its lowest vertex: the same polygon, whichever vertex a primitive happens to start at. */
 function canonicalLoop(loop: readonly number[]): readonly number[] {
@@ -117,7 +118,7 @@ export function solidIconFrom(id: PrimitiveId, polyhedron: { readonly vertices: 
   const built: readonly Face[] = faces.map((face, index) => {
     const loop = canonicalLoop(face);
     // The normal is a sum over the loop in its own order, so it is taken from the loop the path is drawn from: a face
-    // that is edge-on under the isometric view then reads the same whichever vertex its primitive starts at.
+    // that is edge-on under the view then reads the same whichever vertex its primitive starts at.
     const n = normal(rotated, loop);
     const centre = loop.reduce<Vec>((sum, vertex) => add(sum, rotated[vertex] ?? [0, 0, 0]), [0, 0, 0]);
     const count = Math.max(loop.length, 1);
