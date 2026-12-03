@@ -299,6 +299,9 @@
     "packages/tokens": {
       "name": "@hedronite/lts-tokens",
       "version": "0.0.0",
+      "dependencies": {
+        "zod": "catalog:",
+      },
       "devDependencies": {
         "fast-check": "catalog:",
         "vitest": "catalog:",
