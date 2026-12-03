@@ -604,7 +604,7 @@ export const Broken = () => (
         checkLine,
         'if $l.look == "generated-42" and $p.fg == "fg-muted" { null } else if $a == null or $b == null { null } else { { look: $l.look, scheme: $l.scheme, ratio: (ratio $a $b) } }',
       );
-      const planted = join(canon, "lumin-ui", `contrast-plant-${process.pid}.nu`);
+      const planted = join(canon, "lumin-ui", `contrast-plant-${String(process.pid)}.nu`);
       try {
         writeFileSync(planted, skillSrc);
         const baseline = runSkill("lumin-ui", ["contrast"]);
