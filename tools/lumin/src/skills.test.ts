@@ -225,7 +225,8 @@ describe.runIf(hasNu)("skills through Nushell", () => {
     const exportLine = exported.stdout.trim();
     const exportParsed: unknown = JSON.parse(exportLine);
     const exportEnvelope = isEnvelope(exportParsed) ? exportParsed : { ok: false, command: "" };
-    const document = exportEnvelope.ok ? exportEnvelope.data : undefined;
+    const exportData = exportEnvelope.ok && typeof exportEnvelope.data === "object" && exportEnvelope.data !== null ? exportEnvelope.data : undefined;
+    const document = exportData !== undefined && "document" in exportData ? (exportData as { document: unknown }).document : undefined;
     writeFileSync(file, `${JSON.stringify(document)}
 `, "utf8");
     const argv = ["tokens", "import", file, "--format=dtcg", "--id=skill-neutral", "--name=Skill Neutral", "--dry-run"];
