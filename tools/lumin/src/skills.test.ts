@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { parseScene } from "@hedronite/lts-scene";
+import { neutral } from "@hedronite/lts-tokens";
+import { canonicalJson, toDtcg } from "@hedronite/lts-tokens/interchange";
 import { root } from "./commands.js";
 
 const canon = join(root, ".agents/skills");
@@ -220,14 +222,7 @@ describe.runIf(hasNu)("skills through Nushell", () => {
   it("lumin tokens import dry-run matches the CLI", () => {
     const dir = mkdtempSync(join(tmpdir(), "lumin-tokens-skill-"));
     const file = join(dir, "neutral.dtcg.json");
-    const exported = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), "tokens", "export", "--look=neutral", "--format=dtcg"], { cwd: root, encoding: "utf8" });
-    expect(JSON.parse(exported.stdout.trim())).toMatchObject({ ok: true });
-    const exportLine = exported.stdout.trim();
-    const exportParsed: unknown = JSON.parse(exportLine);
-    const exportEnvelope = isEnvelope(exportParsed) ? exportParsed : { ok: false, command: "" };
-    const exportData = exportEnvelope.ok && typeof exportEnvelope.data === "object" && exportEnvelope.data !== null ? exportEnvelope.data : undefined;
-    const document = exportData !== undefined && "document" in exportData ? (exportData as { document: unknown }).document : undefined;
-    writeFileSync(file, `${JSON.stringify(document)}
+    writeFileSync(file, `${canonicalJson(toDtcg(neutral))}
 `, "utf8");
     const argv = ["tokens", "import", file, "--format=dtcg", "--id=skill-neutral", "--name=Skill Neutral", "--dry-run"];
     const direct = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), ...argv], { cwd: root, encoding: "utf8" });

@@ -3,7 +3,7 @@ import type { Preset } from "@hedronite/lts-tokens";
 import { distance } from "../commands.js";
 
 /** Preset ids for interchange export. */
-export const lookIds = (): readonly string[] => presets.map((preset) => preset.id);
+function lookIds(): readonly string[] { return presets.map((preset) => preset.id); }
 
 export function presetById(id: string): Preset | undefined {
   return presets.find((preset) => preset.id === id);

@@ -12,7 +12,7 @@ import {
 } from "@hedronite/lts-tokens/interchange";
 import { fail, ok, type Envelope } from "../envelope.js";
 
-export const LOOK_ID = /^[a-z0-9][a-z0-9-]*$/;
+const LOOK_ID = /^[a-z0-9][a-z0-9-]*$/;
 
 export type TokensImportInput = {
   readonly file: string;

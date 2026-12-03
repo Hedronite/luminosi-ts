@@ -1,4 +1,5 @@
 import { presetsByCategory, type Palette, type Preset, type ScenePalette } from "@hedronite/lts-tokens";
+import { LooksExportBar } from "./LooksExportBar.js";
 
 const sceneKeys = ["base", "accent", "metal", "glass", "emissive"] as const satisfies readonly (keyof ScenePalette)[];
 
@@ -27,6 +28,7 @@ export function Looks({ current, onPick }: { readonly current: Preset; readonly 
         Looks
       </h2>
       <p className="mt-1 max-w-prose text-sm text-fg-muted">A look is a set of interface and scene colors that passes WCAG contrast. Pick one to apply it to the whole catalog.</p>
+      <LooksExportBar preset={current} />
       {presetsByCategory().map(({ category, presets: group }) => (
         <section key={category.id} aria-labelledby={`looks-${category.id}`} className="mt-6">
           <h3 id={`looks-${category.id}`} className="text-sm font-semibold text-fg-muted">
