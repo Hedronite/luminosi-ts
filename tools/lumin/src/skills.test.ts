@@ -570,7 +570,8 @@ export const Broken = () => (
       const ofs = [...new Set(contrastRows.map((row) => row.of))];
       expect(ofs.length).toBe(1);
       expect(measured.length).toBe(ofs[0]);
-    });
+      // R5: Linux CI unit 144018130826 read this contrast pass at 6499 ms (default Vitest 5000 ms); sibling row uses 10_000 ms.
+    }, 15_000);
 
     it("scan accepts a directory path", () => {
       const parent = mkdtempSync(join(tmpdir(), "lumin-ui-scan-"));
