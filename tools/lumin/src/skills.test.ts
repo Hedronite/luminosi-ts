@@ -148,6 +148,15 @@ const runSkill = (skill: string, args: readonly string[]): Run => {
   return { code: result.status, envelope };
 };
 
+const runNuFile = (nuPath: string, args: readonly string[]): Run => {
+  const result = spawnSync("nu", [nuPath, ...args], { cwd: root, encoding: "utf8" });
+  const line = result.stdout.trim().split("\n").filter((l) => l.startsWith("{")).at(-1) ?? "{}";
+  const parsed: unknown = JSON.parse(line);
+  const envelope = isEnvelope(parsed) ? parsed : { ok: false, command: "" };
+  return { code: result.status, envelope };
+};
+
+
 describe.runIf(hasNu)("skills through Nushell", () => {
   it("lumin search returns ranked rows and exits 0", () => {
     const { code, envelope } = runSkill("lumin", ["search", "cube", "--limit", "3"]);
@@ -565,13 +574,54 @@ export const Broken = () => (
 
     it("scan accepts a directory path", () => {
       const parent = mkdtempSync(join(tmpdir(), "lumin-ui-scan-"));
-      const folder = join(parent, "widgets");
-      mkdirSync(folder, { recursive: true });
-      writeFileSync(join(folder, "Widget.tsx"), 'export const Widget = () => <button type="button">Go</button>;');
-      const { code, envelope } = runSkill("lumin-ui", ["scan", folder]);
-      expect(code).toBe(0);
-      expect(envelope.ok).toBe(true);
+      try {
+        const folder = join(parent, "widgets");
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(
+          join(folder, "Widget.tsx"),
+          'export const Widget = () => <button type="button" className="transition-all">Save changes</button>;',
+        );
+        writeFileSync(join(folder, "NOTES.md"), "# keep out\n\nMarkdown must not be scanned.\n");
+        const { code, envelope } = runSkill("lumin-ui", ["scan", folder]);
+        expect(code).toBe(0);
+        expect(envelope.ok).toBe(true);
+        expect(rulesOf(envelope.data)).toContain("ui.transition-all");
+      } finally {
+        rmSync(parent, { recursive: true, force: true });
+      }
     });
+
+    it("contrast measured drops looks skipped inside contrast-of (R39 derivation plant)", () => {
+      const skillPath = join(canon, "lumin-ui", "lumin-ui.nu");
+      let skillSrc = readFileSync(skillPath, "utf8");
+      const looksLine = 'let looks = ($every | where {|p| $look == "" or $p.look == $look })';
+      const checkLine = "if $a == null or $b == null { null } else { { look: $l.look, scheme: $l.scheme, ratio: (ratio $a $b) } }";
+      skillSrc = skillSrc.replace(
+        looksLine,
+        'let looks = ($every | where {|p| ($look == "" or $p.look == $look) and $p.look != "generated-1337" })',
+      );
+      skillSrc = skillSrc.replace(
+        checkLine,
+        'if $l.look == "generated-42" and $p.fg == "fg-muted" { null } else if $a == null or $b == null { null } else { { look: $l.look, scheme: $l.scheme, ratio: (ratio $a $b) } }',
+      );
+      const planted = join(canon, "lumin-ui", `contrast-plant-${process.pid}.nu`);
+      try {
+        writeFileSync(planted, skillSrc);
+        const baseline = runSkill("lumin-ui", ["contrast"]);
+        const { code, envelope } = runNuFile(planted, ["contrast"]);
+        expect(code).toBe(0);
+        const baseMeasured = baseline.envelope.measured ?? [];
+        const plantedMeasured = envelope.measured ?? [];
+        expect(baseMeasured.some((m) => m.look === "generated-1337")).toBe(true);
+        expect(plantedMeasured.some((m) => m.look === "generated-1337")).toBe(false);
+        expect(baseMeasured.some((m) => m.look === "generated-42")).toBe(true);
+        expect(plantedMeasured.some((m) => m.look === "generated-42")).toBe(false);
+        expect(plantedMeasured.length).toBeLessThan(baseMeasured.length);
+      } finally {
+        rmSync(planted, { force: true });
+      }
+    }, 15_000);
+
 
     it("contrast measures every generated look and scheme, then names none as failing", () => {
       // R30.4's by-name bar, R37's one run, and R38's proof of presence: a look that is not measured at all must fail the

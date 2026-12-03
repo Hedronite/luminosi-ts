@@ -499,12 +499,14 @@ def scan-paths [root: string, ...paths: string] {
   $paths | each {|p|
     let abs = ($p | path expand)
     if ($abs | path exists) and (($abs | path type) == "dir") {
-      glob $"($abs)/**" | where {|f| ($f | path type) == "file" }
+      glob $"($abs)/**" | where {|f| ($f | path type) == "file" } | each {|f| rel $root $f } | where {|r| ui-file $r }
     } else {
-      [$abs]
+      let r = (rel $root $abs)
+      if (ui-file $r) { [$r] } else { [] }
     }
-  } | flatten | each {|f| rel $root $f } | uniq
+  } | flatten | uniq | sort
 }
+
 
 def contrast-of [root: string, files: list<string>, look: string] {
   let every = (palettes $root)

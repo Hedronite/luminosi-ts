@@ -60,7 +60,7 @@ export function Looks({ current, onPick }: { readonly current: Preset; readonly 
                     ))}
                   </span>
                   <span className="flex min-w-0 flex-col px-2 py-1">
-                    <span className="min-w-0 truncate font-medium">{preset.name}</span>
+                    <span className="min-w-0 truncate font-medium" title={preset.name}>{preset.name}</span>
                     <span className="text-xs text-fg-muted">
                       {preset.scheme === undefined ? "Follows your light or dark setting" : `${preset.scheme === "dark" ? "Dark" : "Light"} only`}
                       {preset.credit === undefined ? "" : ` · ${preset.credit}`}
