@@ -10,6 +10,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./addSource": {
+      "types": "./src/addSource.ts",
+      "import": "./src/addSource.ts"
     }
   },
   "files": [
