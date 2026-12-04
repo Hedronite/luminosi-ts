@@ -19,6 +19,16 @@ describe("icon packs", () => {
     }
   });
 
+  it("name, for each pack, a module that holds the very pack its loader imports", async () => {
+    const wrong = await Promise.all(
+      iconPacks.map(async ({ id, from }) => {
+        const named: unknown = await import(/* @vite-ignore */ from);
+        return named === (await loadIconPack[id]?.()) ? [] : [`${id}: ${from}`];
+      }),
+    );
+    expect(wrong.flat()).toEqual([]);
+  });
+
   it.each(iconPacks.map((p) => [p.id]))("%s: every icon has a valid grid, path data and paint, and ids and names are unique", async (id) => {
     const load = loadIconPack[id];
     if (load === undefined) throw new Error(`no loader for ${id}`);
