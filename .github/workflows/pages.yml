@@ -1,8 +1,8 @@
 name: Pages
 
-# Run by hand only. Uploads the built catalog and site to their two Cloudflare Pages projects (direct upload). Until the
-# repository holds an API token, an account id and both project names it does nothing but say which are missing, and the
-# run passes. After the first deploy, run `bun tools/release/src/deploy/verify.ts` against both addresses: see RELEASING.md.
+# Run by hand only, from main, in the `pages` environment. Uploads the built catalog and site to their two Cloudflare Pages
+# projects (direct upload). Until it is given an API token, an account id and both project names it does nothing but say
+# which are missing, and the run passes. After the first deploy, run `bun tools/release/src/deploy/verify.ts` against both addresses: see RELEASING.md.
 on:
   workflow_dispatch:
 
@@ -15,6 +15,8 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
+    environment: pages
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

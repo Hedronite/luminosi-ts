@@ -144,7 +144,13 @@ export function everyWorkflowProblems(all: Readonly<Record<string, string>>): re
     // Every mention of the secrets context, however it is written, outside comments.
     const mentions = source.replace(/^\s*#.*$/gm, "").match(/\bsecrets\b(\.[A-Za-z_][A-Za-z0-9_]*)?/g) ?? [];
     const named = mentions.filter((mention) => !(file === "pages.yml" && pagesInputs.some((name) => mention === `secrets.${name}`)));
-    return [...refused.map((uses) => `${file} uses ${uses}, which is not an allowed action pinned to a commit`), ...named.map((mention) => `${file} names ${mention}`)];
+    // Only the Pages workflow deploys: no other may so much as run the tool, with or without a token.
+    const deploys = file === "pages.yml" ? [] : (source.replace(/^\s*#.*$/gm, "").match(/\bwrangler\b|\bpages\s+deploy\b/gi) ?? []);
+    return [
+      ...refused.map((uses) => `${file} uses ${uses}, which is not an allowed action pinned to a commit`),
+      ...named.map((mention) => `${file} names ${mention}`),
+      ...deploys.map((mention) => `${file} deploys: ${mention}`),
+    ];
   });
 }
 
@@ -161,12 +167,19 @@ export function pagesProblems(source: string): readonly string[] {
   say(Object.keys(parsed.on).join() === "workflow_dispatch", `pages is triggered by ${Object.keys(parsed.on).join(", ")}, not by dispatch alone`);
   say(JSON.stringify(parsed.permissions) === '{"contents":"read"}' && Object.values(parsed.jobs).every((one) => one.permissions === undefined), "pages has more than read access");
   say(Object.keys(parsed.jobs).join() === "deploy", "pages has a job beside deploy");
+  const deploy = parsed.jobs["deploy"];
+  say(deploy?.if === "github.ref == 'refs/heads/main'", `pages deploys if: ${deploy?.if ?? "always"}`);
+  say(deploy?.environment === "pages", "pages does not run in the pages environment");
   const steps = parsed.jobs["deploy"]?.steps ?? [];
   const [check, ...rest] = steps;
   say(check?.id === "inputs" && check.if === undefined && pagesInputs.every((name) => check.run?.includes(name) === true), "pages does not first check its four inputs");
   say(rest.length > 0 && rest.every((step) => step.if === ready), "a step of pages runs without the check having passed");
   const uploads = steps.map((step) => step.run ?? "").filter((run) => /wrangler/.test(run));
   say(JSON.stringify(uploads) === JSON.stringify([upload("catalog"), upload("site")]), `pages runs wrangler as: ${uploads.join("; ") || "never"}`);
+  // The API token: in the env of the check and of the two uploads, and nowhere else in the file.
+  const tokens = (value: unknown): number => JSON.stringify(value ?? null).match(/secrets\.CLOUDFLARE_API_TOKEN/g)?.length ?? 0;
+  const using = steps.filter((step) => step.id === "inputs" || /wrangler/.test(step.run ?? ""));
+  say(tokens(parsed) === using.reduce((sum, step) => sum + tokens(step.env), 0), "pages gives the API token to more than the check and the uploads");
   return problems;
 }
 
@@ -197,6 +210,14 @@ describe("every workflow", () => {
     expect(everyWorkflowProblems(withStep("ci.yml", step)).join("\n")).toContain(problem);
   });
 
+  it.each([
+    ["wrangler uploading from the pull request's pack job, with no secret", "ci.yml", "      - run: bunx wrangler@4.171.0 pages deploy apps/site/dist\n", "ci.yml deploys: wrangler"],
+    ["another way to say the same", "ci.yml", "      - run: npx cf pages  deploy apps/site/dist\n", "ci.yml deploys: pages  deploy"],
+    ["wrangler in the release workflow", "release.yml", "      - run: npx Wrangler deploy\n", "release.yml deploys: Wrangler"],
+  ])("would not pass %s", (_label, file, step, problem) => {
+    expect(everyWorkflowProblems(withStep(file, step)).join("\n")).toContain(problem);
+  });
+
   it("would not pass a third secret in pages.yml, or inherited secrets", () => {
     expect(everyWorkflowProblems({ ...all, "pages.yml": edit(pages, "secrets.CLOUDFLARE_ACCOUNT_ID }}\n        run:", "secrets.OTHER }}\n        run:") }).join()).toContain("pages.yml names secrets.OTHER");
     expect(everyWorkflowProblems({ ...all, "x.yml": "on:\n  push:\njobs:\n  a:\n    uses: o/r/.github/workflows/w.yml@main\n    secrets: inherit\n" }).join()).toContain("x.yml names secrets");
@@ -215,6 +236,12 @@ describe("the Pages workflow", () => {
     ["another folder uploaded", "pages deploy apps/site/dist", "pages deploy apps/site", "pages runs wrangler as"],
     ["write access", "permissions:\n  contents: read\n", "permissions:\n  contents: write\n", "more than read access"],
     ["an input left out of the check", "CF_PAGES_PROJECT_CATALOG CF_PAGES_PROJECT_SITE; do", "CF_PAGES_PROJECT_CATALOG; do", "does not first check"],
+    ["the main guard gone", "    if: github.ref == 'refs/heads/main'\n", "", "pages deploys if: always"],
+    ["a guard for another branch", "github.ref == 'refs/heads/main'", "github.ref != 'refs/heads/main'", "pages deploys if:"],
+    ["no environment", "    environment: pages\n", "", "not run in the pages environment"],
+    ["the token given to the whole job", "    env:\n      CF_PAGES_PROJECT_CATALOG:", "    env:\n      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}\n      CF_PAGES_PROJECT_CATALOG:", "more than the check and the uploads"],
+    ["the token given to every job", "permissions:\n  contents: read\n", "permissions:\n  contents: read\nenv:\n  T: ${{ secrets.CLOUDFLARE_API_TOKEN }}\n", "more than the check and the uploads"],
+    ["the token given to the build", "      - run: bun run build\n", "      - run: bun run build\n        env:\n          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}\n", "more than the check and the uploads"],
   ])("would not be with %s", (_label, from, to, problem) => {
     expect(pagesProblems(edit(pages, from, to)).join("\n")).toContain(problem);
   });

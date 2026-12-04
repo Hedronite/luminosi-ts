@@ -14,15 +14,18 @@ Do these in this order.
 2. **The go-ahead change.** Every package is `private: true`, and publishing refuses a private package. One change removes it from all 19 and from the release lint that requires it (`tools/release/src/manifest.ts`).
 3. **One manual first publish for each of the 19 packages.** npm accepts a trusted publisher only for a package that already exists. Build, pack with `bun tools/release/src/release-pack.ts <folder>` (always `bun pm pack`: npm would leave workspace ranges in), then `npm publish <tarball> --access public` for each, dependencies first.
 4. **A trusted publisher for each package**, on npmjs.com: this repository, the workflow file `release.yml`, the environment `npm`. No npm token is stored anywhere.
-5. **The `npm` environment in the repository's settings, with required reviewers.** Create it before step 6: a job that names an environment which does not exist makes GitHub create it with no protection.
+5. **The `npm` environment** in the repository's settings, with required reviewers and its deployment branches limited to `main`. Create it before step 6: a job that names an environment which does not exist makes GitHub create it with no protection.
 6. **The repository variable `LTS_PUBLISH_ENABLED`**, set to `true`. Without it the `publish` job does not run.
 7. **The repository variables `RELEASE_GIT_NAME` and `RELEASE_GIT_EMAIL`**: the author of the release commit. The `version` step stops without them.
 
 ## What the owner supplies for Cloudflare Pages
 
+Do these in this order too.
+
 1. **Two Pages projects** (direct upload), one for the catalog and one for the site.
-2. **The repository secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.** The token needs the permission Account › Cloudflare Pages › Edit, and nothing else.
-3. **The repository variables `CF_PAGES_PROJECT_CATALOG` and `CF_PAGES_PROJECT_SITE`**: the two project names.
+2. **The `pages` environment** in the repository's settings, with required reviewers and its deployment branches limited to `main`. Create it before you run the workflow or add a secret, for the same reason as `npm`.
+3. **`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, as secrets of the `pages` environment**, not of the repository: any branch can read a repository secret through a workflow edited on that branch. The token needs the permission Account › Cloudflare Pages › Edit, and nothing else.
+4. **The repository variables `CF_PAGES_PROJECT_CATALOG` and `CF_PAGES_PROJECT_SITE`**: the two project names.
 
 Until all four are there, `pages.yml` says which are missing, does nothing else, and passes.
 
@@ -35,7 +38,7 @@ Until all four are there, `pages.yml` says which are missing, does nothing else,
 
 ## Deploying
 
-1. Run the **Pages** workflow.
+1. Run the **Pages** workflow on `main` (from another branch its job is skipped). A reviewer of the `pages` environment approves it.
 2. **Verify the live sites first, before telling anyone the address:**
 
    ```bash
@@ -44,7 +47,6 @@ Until all four are there, `pages.yml` says which are missing, does nothing else,
 
    It asks both for every row of the hosting table (`tools/release/src/deploy/table.ts`) and prints each difference. The table's Pages column comes from Cloudflare's documentation, not from an emulator or an earlier deploy, so this is where it is first tested. Look in particular for:
    - `access-control-allow-origin`: the `_headers` files detach the one Pages adds by default, and the documentation does not say a detach removes a platform header;
-   - the headers on 404 answers, and on a missing file under `/assets/`;
-   - `/index.html` redirecting to `/`.
+   - the pretty-URL redirects (`/index.html` to `/`) answering 308.
 
 The hosting table also lists where Pages and the Caddy deploy (`deploy/Caddyfile`) differ, each with its reason. Any other difference is a failing test.
