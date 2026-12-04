@@ -130,6 +130,15 @@ describe("the two hosts", () => {
     expect(problems(change(built())).join("\n")).toMatch(message);
   });
 
+  it("go red for the Caddyfile that removed Server inside the header block: its 404s lose the security headers", () => {
+    const old = edit(caddyfile(), '\t\tPermissions-Policy "camera=(), microphone=(), geolocation=()"\n\t}\n\theader -Server\n', '\t\tPermissions-Policy "camera=(), microphone=(), geolocation=()"\n\t\t-Server\n\t}\n');
+    const found = problems({ ...built(), caddy: old });
+    const lost = ["catalog /element/missing.json", "site /missing", "site /deep/missing", "site /_astro/missing.js", "site /_headers", "site /404.html"];
+    expect(lost.filter((row) => !found.some((problem) => problem.startsWith(`${row}: caddy answers`) && !problem.split(", the table says")[0]?.includes("nosniff")))).toEqual([]);
+    // Only 404s lose them: every other row still agrees.
+    expect(found).toHaveLength(lost.length);
+  });
+
   it("refuse a _redirects file, whatever it says", () => {
     const given = built();
     expect(() => problems({ ...given, files: { ...given.files, catalog: new Set([...given.files.catalog, "/_redirects"]) } })).toThrow("_redirects: none may be shipped");
