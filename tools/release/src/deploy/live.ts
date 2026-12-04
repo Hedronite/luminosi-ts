@@ -43,13 +43,13 @@ function against(side: Side, served: Served, index: string): readonly string[] {
   return problems;
 }
 
-/** What each of the table's Caddy 404s carries on the running server: the status and the three security headers. */
+/** What each of the table's Caddy 404s carries on the running server: the status, the three security headers and Cache-Control. */
 export async function notFoundHeaders(base: string, app: App): Promise<readonly { readonly path: string; readonly status: number; readonly headers: readonly (string | null)[] }[]> {
   const rows = [...table.filter((row) => row.app === app), ...unchanged.filter((one) => one.app === app)].filter((row) => row.caddy.status === 404);
   return Promise.all(
     rows.map(async (row) => {
       const served = await get(base, row.path);
-      return { path: row.path, status: served.status, headers: ["x-content-type-options", "referrer-policy", "permissions-policy"].map((name) => served.headers.get(name)) };
+      return { path: row.path, status: served.status, headers: ["x-content-type-options", "referrer-policy", "permissions-policy", "cache-control"].map((name) => served.headers.get(name)) };
     }),
   );
 }

@@ -7,7 +7,7 @@ import { root } from "../packages.js";
 import { caddyfile, filesOf, headersOfBuild } from "./built.js";
 import { caddyAnswer, caddyPathMatches, readCaddyfile } from "./caddy.js";
 import { foldersAbove, pagesAnswer, pagesSite, readHeaders } from "./pages.js";
-import { comparable, differing, immutable, pagesOnly, policies, reasons, requestFor, revalidate, table, unchanged, type App, type Row } from "./table.js";
+import { comparable, differing, immutable, noStore, pagesOnly, policies, reasons, requestFor, revalidate, table, unchanged, type App, type Row } from "./table.js";
 
 const ports: Readonly<Record<App, string>> = { catalog: ":8080", site: ":8081" };
 const apps = ["catalog", "site"] as const;
@@ -80,7 +80,15 @@ describe("the table", () => {
     expect(rows.filter((row) => row.caddy.status !== 404 || row.pages.status !== 404)).toEqual([]);
   });
 
-  it("holds, wherever _headers sets Cache-Control, that value and never Pages' own", () => {
+  it("lets no 404 be kept: no-store on every 404 of either host", () => {
+    const sides = [...table.flatMap((row) => [row.caddy, row.pages]), ...unchanged.map((one) => one.caddy)];
+    const missing = sides.filter((one) => one.status === 404);
+    expect(table.filter((row) => row.pages.status === 404)).toHaveLength(7);
+    expect(missing.length).toBeGreaterThan(7);
+    expect(missing.filter((one) => one.headers["cache-control"] !== noStore)).toEqual([]);
+  });
+
+  it("holds, wherever _headers sets Cache-Control on anything but a 404, that value and never Pages' own", () => {
     const given = built();
     const covered = table.flatMap((row) => {
       const path = requestFor(row, [...given.files[row.app]]).split("?")[0] ?? "";
@@ -90,7 +98,7 @@ describe("the table", () => {
       return set.length === 0 ? [] : [{ row, set: set.join(", ") }];
     });
     expect(covered.length).toBeGreaterThan(3);
-    expect(covered.filter(({ row, set }) => row.pages.headers["cache-control"] !== set).map(({ row }) => `${row.app} ${row.path}`)).toEqual([]);
+    expect(covered.filter(({ row, set }) => row.pages.status !== 404 && row.pages.headers["cache-control"] !== set).map(({ row }) => `${row.app} ${row.path}`)).toEqual([]);
   });
 
   it("holds the contract on both hosts: a revalidated index, the single-page fallback and an honest 404", () => {
@@ -139,12 +147,22 @@ describe("the two hosts", () => {
     expect(found).toHaveLength(lost.length);
   });
 
+  it("go red for the Caddyfile with no handle_errors: its 404s can be kept", () => {
+    const old = edit(caddyfile(), "\thandle_errors 404 {\n\t\theader Cache-Control no-store\n\t}\n", "");
+    const found = problems({ ...built(), caddy: old });
+    const kept = ["catalog /element/missing.json", "site /missing", "site /deep/missing", "site /_astro/missing.js", "site /_headers", "site /404.html"];
+    expect(kept.filter((row) => !found.some((problem) => problem.startsWith(`${row}: caddy answers`) && !problem.split(", the table says")[0]?.includes(noStore)))).toEqual([]);
+    expect(found).toHaveLength(kept.length);
+    // The site's missing hashed asset was kept for a year.
+    expect(found.find((problem) => problem.startsWith("site /_astro/missing.js"))?.split(", the table says")[0]).toContain(immutable);
+  });
+
   it("refuse a _redirects file, whatever it says", () => {
     const given = built();
     expect(() => problems({ ...given, files: { ...given.files, catalog: new Set([...given.files.catalog, "/_redirects"]) } })).toThrow("_redirects: none may be shipped");
   });
 
-  it.each(["\treverse_proxy localhost:9", "\trewrite * /x", "\thandle_path /x/* {\n\t\tfile_server\n\t}", "\theader +X-Y z", "\ttry_files {path} /other.html", "\trespond 200", "\tfile_server browse"])(
+  it.each(["\treverse_proxy localhost:9", "\trewrite * /x", "\thandle_path /x/* {\n\t\tfile_server\n\t}", "\theader +X-Y z", "\ttry_files {path} /other.html", "\trespond 200", "\tfile_server browse", "\thandle_errors {\n\t\theader Cache-Control no-store\n\t}", "\thandle_errors 404 {\n\t\trespond 200\n\t}", "\thandle_errors 404 {\n\t\theader -Server\n\t}"])(
     "refuse a Caddyfile directive that is not modelled: %s",
     (directive) => {
       const planted = edit(caddyfile(), "\troot * /srv/site\n", `\troot * /srv/site\n${directive}\n`);
@@ -168,6 +186,13 @@ describe("the readers", () => {
     // A site with no 404 page anywhere falls back to its index; one with neither answers 404.
     expect(pagesAnswer(pagesSite(new Set(["/index.html"]), ""), "/x/y/z")).toMatchObject({ status: 200, body: "index" });
     expect(pagesAnswer(pagesSite(new Set(), ""), "/x")).toMatchObject({ status: 404, body: "empty" });
+  });
+
+  it("send a Pages 404 as no-store, whatever _headers says for its path", () => {
+    const site = pagesSite(new Set(["/index.html", "/a/404.html", "/a/b.js"]), `/a/*\n  Cache-Control: ${immutable}\n`);
+    expect(pagesAnswer(site, "/a/missing.js")).toMatchObject({ status: 404, headers: { "cache-control": noStore } });
+    expect(pagesAnswer(pagesSite(new Set(), ""), "/x").headers["cache-control"]).toBe(noStore);
+    expect(pagesAnswer(site, "/a/b.js").headers["cache-control"]).toBe(immutable);
   });
 
   it("join a header two rules set, detach one, and refuse what they do not know", () => {

@@ -3,7 +3,9 @@
 // - `/x.html` and `/x/index.html` redirect to `/x` and `/x/`, and `/x` serves `x.html`;
 // - a path with no file gets the closest `404.html` up the tree, with status 404, and where there is none at all, the
 //   root `index.html` with status 200 (the single-page fallback);
-// - every `_headers` rule whose pattern matches adds its headers; `! Name` removes one; Pages adds some of its own.
+// - every `_headers` rule whose pattern matches adds its headers; `! Name` removes one; Pages adds some of its own;
+// - a 404 goes out with `Cache-Control: no-store`, whatever `_headers` says. This one is not in those pages: it is in
+//   the asset server's source (cloudflare/workers-sdk, packages/pages-shared/asset-server/handler.ts).
 // No emulator and no Pages project was used to confirm any of it: `deploy/verify.ts` runs the same table against the live
 // site, and that is the first thing to do after a deploy.
 import { pathOf, type Answer } from "./response.js";
@@ -76,6 +78,8 @@ function headersFor(site: PagesSite, path: string, status: number): Readonly<Rec
       set.add(name);
     }
   }
+  // Applied last, so no rule can make a 404 cacheable.
+  if (status === 404) headers.set("cache-control", "no-store");
   return Object.fromEntries(headers);
 }
 

@@ -15,7 +15,7 @@ for (const [app, url] of [["catalog", process.env["E2E_CATALOG_URL"]], ["site", 
     expect(await checkHost(url, app, "caddy")).toEqual([]);
   });
 
-  test(`caddy sends the three security headers on every 404 of the table: ${app}`, async () => {
+  test(`caddy sends the security headers and no-store on every 404 of the table: ${app}`, async () => {
     if (url === undefined) {
       console.log(`skipped: ${reason}`);
       test.skip(true, reason);
@@ -24,6 +24,6 @@ for (const [app, url] of [["catalog", process.env["E2E_CATALOG_URL"]], ["site", 
     const found = await notFoundHeaders(url, app);
     for (const one of found) console.log(`${app} ${one.path}: ${String(one.status)} | ${one.headers.map(String).join(" | ")}`);
     expect(found.length).toBeGreaterThan(0);
-    expect(found.filter((one) => one.status !== 404 || one.headers.join("|") !== "nosniff|strict-origin-when-cross-origin|camera=(), microphone=(), geolocation=()")).toEqual([]);
+    expect(found.filter((one) => one.status !== 404 || one.headers.join("|") !== "nosniff|strict-origin-when-cross-origin|camera=(), microphone=(), geolocation=()|no-store")).toEqual([]);
   });
 }
