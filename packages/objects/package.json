@@ -1,10 +1,21 @@
 {
   "name": "@hedronite/lts-objects",
   "version": "0.0.0",
-  "license": "MIT OR Apache-2.0",
+  "license": "(MIT OR Apache-2.0) AND LicenseRef-HersheyFonts",
   "private": true,
   "type": "module",
   "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hedronite/luminosi-ts.git",
+    "directory": "packages/objects"
+  },
+  "engines": {
+    "node": ">=22.11"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -32,7 +43,12 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "CREDITS.md",
+    "licenses"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -48,7 +64,7 @@
     "@hedronite/lts-primitives": "workspace:*",
     "@hedronite/lts-shaders": "workspace:*",
     "@hedronite/lts-tokens": "workspace:*",
-    "zod": "catalog:"
+    "zod": "catalog:published"
   },
   "devDependencies": {
     "@gltf-transform/core": "catalog:",

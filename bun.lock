@@ -33,6 +33,7 @@
       "dependencies": {
         "@hedronite/lts-adapters": "workspace:*",
         "@hedronite/lts-core": "workspace:*",
+        "@hedronite/lts-icon-packs": "workspace:*",
         "@hedronite/lts-icons": "workspace:*",
         "@hedronite/lts-materials": "workspace:*",
         "@hedronite/lts-objects": "workspace:*",
@@ -115,10 +116,25 @@
       "name": "@hedronite/lts-core",
       "version": "0.0.0",
       "dependencies": {
-        "zod": "catalog:",
+        "zod": "catalog:published",
       },
       "devDependencies": {
         "fast-check": "catalog:",
+        "vitest": "catalog:",
+      },
+    },
+    "packages/icon-packs": {
+      "name": "@hedronite/lts-icon-packs",
+      "version": "0.0.0",
+      "dependencies": {
+        "@hedronite/lts-icons": "workspace:*",
+        "@hedronite/lts-icons-coreui": "workspace:*",
+        "@hedronite/lts-icons-famicons": "workspace:*",
+        "@hedronite/lts-icons-isocons": "workspace:*",
+        "@hedronite/lts-icons-lucide": "workspace:*",
+        "@hedronite/lts-icons-stash": "workspace:*",
+      },
+      "devDependencies": {
         "vitest": "catalog:",
       },
     },
@@ -127,7 +143,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@hedronite/lts-core": "workspace:*",
-        "zod": "catalog:",
+        "zod": "catalog:published",
       },
       "devDependencies": {
         "@types/react": "catalog:",
@@ -143,13 +159,48 @@
         "react",
       ],
     },
+    "packages/icons-coreui": {
+      "name": "@hedronite/lts-icons-coreui",
+      "version": "0.0.0",
+      "dependencies": {
+        "@hedronite/lts-icons": "workspace:*",
+      },
+    },
+    "packages/icons-famicons": {
+      "name": "@hedronite/lts-icons-famicons",
+      "version": "0.0.0",
+      "dependencies": {
+        "@hedronite/lts-icons": "workspace:*",
+      },
+    },
+    "packages/icons-isocons": {
+      "name": "@hedronite/lts-icons-isocons",
+      "version": "0.0.0",
+      "dependencies": {
+        "@hedronite/lts-icons": "workspace:*",
+      },
+    },
+    "packages/icons-lucide": {
+      "name": "@hedronite/lts-icons-lucide",
+      "version": "0.0.0",
+      "dependencies": {
+        "@hedronite/lts-icons": "workspace:*",
+      },
+    },
+    "packages/icons-stash": {
+      "name": "@hedronite/lts-icons-stash",
+      "version": "0.0.0",
+      "dependencies": {
+        "@hedronite/lts-icons": "workspace:*",
+      },
+    },
     "packages/materials": {
       "name": "@hedronite/lts-materials",
       "version": "0.0.0",
       "dependencies": {
         "@hedronite/lts-core": "workspace:*",
         "@hedronite/lts-tokens": "workspace:*",
-        "zod": "catalog:",
+        "zod": "catalog:published",
       },
       "devDependencies": {
         "@types/three": "catalog:",
@@ -169,7 +220,7 @@
         "@hedronite/lts-primitives": "workspace:*",
         "@hedronite/lts-shaders": "workspace:*",
         "@hedronite/lts-tokens": "workspace:*",
-        "zod": "catalog:",
+        "zod": "catalog:published",
       },
       "devDependencies": {
         "@gltf-transform/core": "catalog:",
@@ -190,7 +241,7 @@
       "dependencies": {
         "@hedronite/lts-core": "workspace:*",
         "@hedronite/lts-tokens": "workspace:*",
-        "zod": "catalog:",
+        "zod": "catalog:published",
       },
       "devDependencies": {
         "@types/three": "catalog:",
@@ -207,7 +258,7 @@
       "dependencies": {
         "@hedronite/lts-core": "workspace:*",
         "@hedronite/lts-tokens": "workspace:*",
-        "zod": "catalog:",
+        "zod": "catalog:published",
       },
       "devDependencies": {
         "@types/three": "catalog:",
@@ -248,7 +299,7 @@
         "@hedronite/lts-registry": "workspace:*",
         "@hedronite/lts-shaders": "workspace:*",
         "@hedronite/lts-tokens": "workspace:*",
-        "zod": "catalog:",
+        "zod": "catalog:published",
       },
       "devDependencies": {
         "@types/three": "catalog:",
@@ -268,7 +319,7 @@
         "@hedronite/lts-materials": "workspace:*",
         "@hedronite/lts-primitives": "workspace:*",
         "@hedronite/lts-tokens": "workspace:*",
-        "zod": "catalog:",
+        "zod": "catalog:published",
       },
       "devDependencies": {
         "@types/three": "catalog:",
@@ -285,7 +336,7 @@
       "dependencies": {
         "@hedronite/lts-core": "workspace:*",
         "@hedronite/lts-tokens": "workspace:*",
-        "zod": "catalog:",
+        "zod": "catalog:published",
       },
       "devDependencies": {
         "@types/three": "catalog:",
@@ -300,7 +351,7 @@
       "name": "@hedronite/lts-tokens",
       "version": "0.0.0",
       "dependencies": {
-        "zod": "catalog:",
+        "zod": "catalog:published",
       },
       "devDependencies": {
         "fast-check": "catalog:",
@@ -372,7 +423,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@hedronite/lts-core": "workspace:*",
-        "@hedronite/lts-icons": "workspace:*",
+        "@hedronite/lts-icon-packs": "workspace:*",
         "@hedronite/lts-objects": "workspace:*",
         "@hedronite/lts-registry": "workspace:*",
         "@hedronite/lts-scene": "workspace:*",
@@ -393,6 +444,33 @@
       "version": "0.0.0",
       "dependencies": {
         "@hedronite/lts-objects": "workspace:*",
+        "zod": "catalog:",
+      },
+    },
+    "tools/release": {
+      "name": "tool-release",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@hedronite/lts-adapters": "workspace:*",
+        "@hedronite/lts-core": "workspace:*",
+        "@hedronite/lts-icon-packs": "workspace:*",
+        "@hedronite/lts-icons": "workspace:*",
+        "@hedronite/lts-icons-coreui": "workspace:*",
+        "@hedronite/lts-icons-famicons": "workspace:*",
+        "@hedronite/lts-icons-isocons": "workspace:*",
+        "@hedronite/lts-icons-lucide": "workspace:*",
+        "@hedronite/lts-icons-stash": "workspace:*",
+        "@hedronite/lts-materials": "workspace:*",
+        "@hedronite/lts-objects": "workspace:*",
+        "@hedronite/lts-postfx": "workspace:*",
+        "@hedronite/lts-primitives": "workspace:*",
+        "@hedronite/lts-registry": "workspace:*",
+        "@hedronite/lts-scene": "workspace:*",
+        "@hedronite/lts-scenes": "workspace:*",
+        "@hedronite/lts-shaders": "workspace:*",
+        "@hedronite/lts-tokens": "workspace:*",
+        "tool-vendor": "workspace:*",
+        "vitest": "catalog:",
         "zod": "catalog:",
       },
     },
@@ -472,6 +550,11 @@
     "vite": "8.3.8",
     "vitest": "5.1.0",
     "zod": "4.6.7",
+  },
+  "catalogs": {
+    "published": {
+      "zod": "^4.6.7",
+    },
   },
   "packages": {
     "@astrojs/astro2tsx": ["@astrojs/astro2tsx@0.1.4", "", { "dependencies": { "@emnapi/core": "1.11.3", "@emnapi/runtime": "1.11.3", "@napi-rs/wasm-runtime": "1.2.4" } }, "sha512-5dJqY4i1AlXxcsSFHkaegnrgdVs9J4U93y/YF0xmvmSOcNYVQnf4db3IhvqHZ5v8biLPlPlFmlYsqHj0c4/ZSA=="],
@@ -634,7 +717,19 @@
 
     "@hedronite/lts-core": ["@hedronite/lts-core@workspace:packages/core"],
 
+    "@hedronite/lts-icon-packs": ["@hedronite/lts-icon-packs@workspace:packages/icon-packs"],
+
     "@hedronite/lts-icons": ["@hedronite/lts-icons@workspace:packages/icons"],
+
+    "@hedronite/lts-icons-coreui": ["@hedronite/lts-icons-coreui@workspace:packages/icons-coreui"],
+
+    "@hedronite/lts-icons-famicons": ["@hedronite/lts-icons-famicons@workspace:packages/icons-famicons"],
+
+    "@hedronite/lts-icons-isocons": ["@hedronite/lts-icons-isocons@workspace:packages/icons-isocons"],
+
+    "@hedronite/lts-icons-lucide": ["@hedronite/lts-icons-lucide@workspace:packages/icons-lucide"],
+
+    "@hedronite/lts-icons-stash": ["@hedronite/lts-icons-stash@workspace:packages/icons-stash"],
 
     "@hedronite/lts-materials": ["@hedronite/lts-materials@workspace:packages/materials"],
 
@@ -1885,6 +1980,8 @@
     "tool-looks": ["tool-looks@workspace:tools/looks"],
 
     "tool-objects": ["tool-objects@workspace:tools/objects"],
+
+    "tool-release": ["tool-release@workspace:tools/release"],
 
     "tool-scene-emit": ["tool-scene-emit@workspace:tools/scene-emit"],
 

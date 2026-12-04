@@ -1,0 +1,34 @@
+{
+  "name": "tool-release",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@hedronite/lts-adapters": "workspace:*",
+    "@hedronite/lts-core": "workspace:*",
+    "@hedronite/lts-icon-packs": "workspace:*",
+    "@hedronite/lts-icons": "workspace:*",
+    "@hedronite/lts-icons-coreui": "workspace:*",
+    "@hedronite/lts-icons-famicons": "workspace:*",
+    "@hedronite/lts-icons-isocons": "workspace:*",
+    "@hedronite/lts-icons-lucide": "workspace:*",
+    "@hedronite/lts-icons-stash": "workspace:*",
+    "@hedronite/lts-materials": "workspace:*",
+    "@hedronite/lts-objects": "workspace:*",
+    "@hedronite/lts-postfx": "workspace:*",
+    "@hedronite/lts-primitives": "workspace:*",
+    "@hedronite/lts-registry": "workspace:*",
+    "@hedronite/lts-scene": "workspace:*",
+    "@hedronite/lts-scenes": "workspace:*",
+    "@hedronite/lts-shaders": "workspace:*",
+    "@hedronite/lts-tokens": "workspace:*",
+    "tool-vendor": "workspace:*",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  }
+}

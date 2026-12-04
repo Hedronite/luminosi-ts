@@ -1,6 +1,6 @@
 import { iconToSvg, packIconToSvg, type IconPackInfo, type PackIcon as PackIconData } from "@hedronite/lts-icons";
 import { allIcons } from "@hedronite/lts-icons/manifest";
-import { iconPacks, loadIconPack } from "@hedronite/lts-icons/packs";
+import { iconPacks, loadIconPack } from "@hedronite/lts-icon-packs";
 import { PackIcon } from "@hedronite/lts-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { CopyButton } from "./CopyButton";

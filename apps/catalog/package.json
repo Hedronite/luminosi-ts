@@ -14,6 +14,7 @@
   "dependencies": {
     "@hedronite/lts-adapters": "workspace:*",
     "@hedronite/lts-core": "workspace:*",
+    "@hedronite/lts-icon-packs": "workspace:*",
     "@hedronite/lts-icons": "workspace:*",
     "@hedronite/lts-materials": "workspace:*",
     "@hedronite/lts-objects": "workspace:*",

@@ -97,7 +97,8 @@ function packageSourceFiles(packagesRoot: string): string[] {
     }
   };
   for (const pkg of readdirSync(packagesRoot)) {
-    if (pkg === "tokens" || pkg === "icons") continue;
+    // Tokens own the colors; the icon packages hold other people's icons, with the colors their sets draw them in.
+    if (pkg === "tokens" || pkg === "icons" || /^icons-[a-z]+$/.test(pkg)) continue;
     const full = join(packagesRoot, pkg);
     if (statSync(full).isDirectory()) walk(full);
   }

@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@hedronite/lts-core": "workspace:*",
-    "@hedronite/lts-icons": "workspace:*",
+    "@hedronite/lts-icon-packs": "workspace:*",
     "@hedronite/lts-objects": "workspace:*",
     "@hedronite/lts-registry": "workspace:*",
     "@hedronite/lts-scene": "workspace:*",

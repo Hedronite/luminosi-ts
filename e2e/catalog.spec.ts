@@ -494,7 +494,7 @@ test("icon packs: pick a pack, see its credit, search it and copy an icon", asyn
   await expect(page.getByText(/^\d+ of 1808 icons$/)).toBeVisible();
   await page.getByRole("list", { name: "Lucide icons" }).getByRole("button", { name: "Arrow right", exact: true }).click();
   const detail = page.getByRole("complementary", { name: "Arrow right, from Lucide" });
-  await expect(detail).toContainText('import { arrowRight } from "@hedronite/lts-icons/packs/lucide";');
+  await expect(detail).toContainText('import { arrowRight } from "@hedronite/lts-icons-lucide/lucide";');
   await page.getByRole("combobox", { name: "Pack", exact: true }).selectOption("isocons-rounded-left");
   await expect(page.getByTestId("pack-credit")).toContainText("CC-BY-4.0");
   await expect(page.getByRole("list", { name: "Isocons rounded left icons" }).locator("svg").first()).toBeVisible();

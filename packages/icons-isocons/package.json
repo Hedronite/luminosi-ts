@@ -1,0 +1,38 @@
+{
+  "name": "@hedronite/lts-icons-isocons",
+  "version": "0.0.0",
+  "license": "CC-BY-4.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "description": "Isocons icons as data, for @hedronite/lts-icons. The icons keep their own license.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hedronite/luminosi-ts.git",
+    "directory": "packages/icons-isocons"
+  },
+  "engines": {
+    "node": ">=22.11"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    "./*": {
+      "types": "./dist/packs/*.d.ts",
+      "import": "./dist/packs/*.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "CREDITS.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@hedronite/lts-icons": "workspace:*"
+  }
+}

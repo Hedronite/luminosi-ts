@@ -10,7 +10,7 @@ describe("read commands", () => {
     const text = JSON.stringify(data(iconPacks()));
     expect(text).toContain('"id":"lucide"');
     expect(text).toContain('"license":"ISC"');
-    expect(text).toContain('"import":"@hedronite/lts-icons/packs/lucide"');
+    expect(text).toContain('"import":"@hedronite/lts-icons-lucide/lucide"');
   });
 
   it("counts every kind", () => {

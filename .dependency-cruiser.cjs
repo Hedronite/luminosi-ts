@@ -3,6 +3,8 @@
 // unresolved "@hedronite/lts-*" name before that; every rule matches both forms.
 const pkg = (names) => `^(packages/(${names})/|@hedronite/lts-(${names})$)`;
 const anyPackage = "^(packages/|@hedronite/lts-)";
+// The icon packages are imported by subpath, so the unresolved name may go on past the package.
+const iconPackage = (names) => `^(packages/(${names})/|@hedronite/lts-(${names})(/|$))`;
 const react = "(^|/)(react|react-dom|@react-three/[^/]+)(/|$)";
 
 /** @type {import('dependency-cruiser').IConfiguration} */
@@ -28,6 +30,20 @@ module.exports = {
       severity: "error",
       from: { path: "^packages/(icons|primitives|materials|shaders|postfx)/" },
       to: { path: anyPackage, pathNot: [pkg("core|tokens"), "^(packages/$1/|@hedronite/lts-$1$)"] },
+    },
+    {
+      name: "icon-sources-use-the-icon-types",
+      comment: "A package of one source's icons holds data: it imports the icons package (for its types) and nothing else.",
+      severity: "error",
+      from: { path: "^packages/(icons-[a-z]+)/" },
+      to: { path: anyPackage, pathNot: [iconPackage("icons"), "^(packages/$1/|@hedronite/lts-$1(/|$))"] },
+    },
+    {
+      name: "icon-index-lists-the-packs",
+      comment: "The index of icon packs imports the icons package and the pack packages, nothing else.",
+      severity: "error",
+      from: { path: "^packages/icon-packs/" },
+      to: { path: anyPackage, pathNot: [iconPackage("icons|icons-[a-z]+"), "^(packages/icon-packs/|@hedronite/lts-icon-packs$)"] },
     },
     {
       name: "objects-compose-only",
@@ -61,7 +77,7 @@ module.exports = {
       name: "pure-typescript-core",
       comment: "No React or React Three Fiber outside icons/react, adapters and the apps.",
       severity: "error",
-      from: { path: ["^packages/(core|tokens|primitives|objects|scenes|materials|shaders|postfx|registry)/", "^packages/icons/src/(?!react/)"] },
+      from: { path: ["^packages/(core|tokens|primitives|objects|scenes|materials|shaders|postfx|registry|icon-packs|icons-[a-z]+)/", "^packages/icons/src/(?!react/)"] },
       to: { path: react },
     },
     {

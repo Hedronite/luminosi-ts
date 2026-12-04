@@ -1,0 +1,48 @@
+{
+  "name": "@hedronite/lts-icon-packs",
+  "version": "0.0.0",
+  "license": "MIT OR Apache-2.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "description": "Every LuminosiTS icon pack listed, with its license and credit, and a loader for each. Holds no icon data.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hedronite/luminosi-ts.git",
+    "directory": "packages/icon-packs"
+  },
+  "engines": {
+    "node": ">=22.11"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "LICENSE-APACHE",
+    "LICENSE-MIT"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hedronite/lts-icons": "workspace:*",
+    "@hedronite/lts-icons-coreui": "workspace:*",
+    "@hedronite/lts-icons-famicons": "workspace:*",
+    "@hedronite/lts-icons-isocons": "workspace:*",
+    "@hedronite/lts-icons-lucide": "workspace:*",
+    "@hedronite/lts-icons-stash": "workspace:*"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}
