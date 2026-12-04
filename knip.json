@@ -52,6 +52,8 @@
         "@hedronite/lts-icons-lucide",
         "@hedronite/lts-icons-stash",
         "@hedronite/lumin",
+        "catalog",
+        "site",
         "@hedronite/lts-materials",
         "@hedronite/lts-objects",
         "@hedronite/lts-postfx",
