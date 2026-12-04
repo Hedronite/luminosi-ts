@@ -6,7 +6,7 @@ import { z } from "zod";
 
 export const root = resolve(import.meta.dirname, "../../..");
 
-export const packagesDir = join(root, "packages");
+const packagesDir = join(root, "packages");
 
 /** The command line's folder name here: the one publishable package that is not under packages/. */
 export const cli = "lumin";
