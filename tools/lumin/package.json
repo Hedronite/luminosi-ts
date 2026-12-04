@@ -1,32 +1,54 @@
 {
-  "name": "lumin",
+  "name": "@hedronite/lumin",
   "version": "0.0.0",
+  "license": "(MIT OR Apache-2.0) AND MIT",
   "private": true,
-  "license": "MIT OR Apache-2.0",
   "type": "module",
-  "description": "The LuminosiTS agent CLI and the shared registry, search and snippet logic behind the lumin skills, the catalog and validate.",
-  "exports": {
-    "./study": "./src/study.ts"
+  "sideEffects": false,
+  "description": "The LuminosiTS command line: find, show and add assets, work with scene documents and design tokens, and serve them to an MCP client.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hedronite/luminosi-ts.git",
+    "directory": "tools/lumin"
   },
+  "engines": {
+    "node": ">=22.11"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "lumin": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "CREDITS.md",
+    "licenses"
+  ],
   "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && bun src/build-package.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
     "@hedronite/lts-core": "workspace:*",
-    "@hedronite/lts-icon-packs": "workspace:*",
-    "@hedronite/lts-objects": "workspace:*",
+    "@hedronite/lts-materials": "workspace:*",
     "@hedronite/lts-registry": "workspace:*",
     "@hedronite/lts-scene": "workspace:*",
     "@hedronite/lts-tokens": "workspace:*",
+    "zod": "catalog:published"
+  },
+  "devDependencies": {
+    "@hedronite/lts-icon-packs": "workspace:*",
+    "@hedronite/lts-objects": "workspace:*",
+    "@playwright/test": "catalog:",
+    "fast-check": "catalog:",
     "img-to-object": "workspace:*",
     "tool-vendor": "workspace:*",
     "typescript": "6.0.3",
-    "zod": "catalog:"
-  },
-  "devDependencies": {
-    "@playwright/test": "catalog:",
-    "fast-check": "catalog:",
     "vitest": "catalog:"
   }
 }

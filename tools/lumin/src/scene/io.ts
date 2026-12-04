@@ -7,7 +7,7 @@ import { finishDescriptor, finishIds, isFinishId } from "@hedronite/lts-material
 import { loadDescriptors } from "@hedronite/lts-registry";
 import { assetCredit, checkRefs, lookCredit, migrate, SCENE_VERSION, SHARE_LIMITS, type RefKind, type Resolve, type Scene } from "@hedronite/lts-scene";
 import { presets } from "@hedronite/lts-tokens";
-import { distance } from "../commands.js";
+import { distance } from "../catalog.js";
 import { fail, type Envelope } from "../envelope.js";
 
 /** The most a document may be, in bytes: what a document inflated from a link may be. A larger one is refused unread, never cut to fit. */

@@ -5,7 +5,7 @@ export type Envelope =
       readonly ok: false;
       readonly command: string;
       readonly error: string;
-      /** A stable machine-readable reason: usage, unknown_asset, not_built, exists, invalid, failed. */
+      /** A stable machine-readable reason: usage, unknown_asset, not_built, needs_checkout, exists, invalid, failed. */
       readonly kind: string;
       /** The process exit code: 1 for a domain error, 2 for a usage error. */
       readonly exit: number;

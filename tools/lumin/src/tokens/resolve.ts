@@ -1,6 +1,6 @@
 import { presets } from "@hedronite/lts-tokens";
 import type { Preset } from "@hedronite/lts-tokens";
-import { distance } from "../commands.js";
+import { distance } from "../catalog.js";
 
 /** Preset ids for interchange export. */
 function lookIds(): readonly string[] { return presets.map((preset) => preset.id); }

@@ -420,23 +420,27 @@
       },
     },
     "tools/lumin": {
-      "name": "lumin",
+      "name": "@hedronite/lumin",
       "version": "0.0.0",
+      "bin": {
+        "lumin": "./dist/bin.js",
+      },
       "dependencies": {
         "@hedronite/lts-core": "workspace:*",
-        "@hedronite/lts-icon-packs": "workspace:*",
-        "@hedronite/lts-objects": "workspace:*",
+        "@hedronite/lts-materials": "workspace:*",
         "@hedronite/lts-registry": "workspace:*",
         "@hedronite/lts-scene": "workspace:*",
         "@hedronite/lts-tokens": "workspace:*",
+        "zod": "catalog:published",
+      },
+      "devDependencies": {
+        "@hedronite/lts-icon-packs": "workspace:*",
+        "@hedronite/lts-objects": "workspace:*",
+        "@playwright/test": "catalog:",
+        "fast-check": "catalog:",
         "img-to-object": "workspace:*",
         "tool-vendor": "workspace:*",
         "typescript": "6.0.3",
-        "zod": "catalog:",
-      },
-      "devDependencies": {
-        "@playwright/test": "catalog:",
-        "fast-check": "catalog:",
         "vitest": "catalog:",
       },
     },
@@ -780,6 +784,8 @@
     "@hedronite/lts-shaders": ["@hedronite/lts-shaders@workspace:packages/shaders"],
 
     "@hedronite/lts-tokens": ["@hedronite/lts-tokens@workspace:packages/tokens"],
+
+    "@hedronite/lumin": ["@hedronite/lumin@workspace:tools/lumin"],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 
@@ -1658,8 +1664,6 @@
     "longest-streak": ["longest-streak@3.1.0", "", {}, "sha512-9Ri+o0JYgehTaVBBDoMqIl8GXtbWg711O3srftcHhZ0dqnETqLaoIK0x17fUw9rFSlK/0NlsKe0Ahhyl5pXE2g=="],
 
     "lru-cache": ["lru-cache@11.5.3", "", {}, "sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg=="],
-
-    "lumin": ["lumin@workspace:tools/lumin"],
 
     "magic-string": ["magic-string@1.4.5", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.6.0" } }, "sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w=="],
 

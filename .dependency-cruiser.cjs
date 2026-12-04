@@ -117,7 +117,7 @@ module.exports = {
         "The one exception is a .glb model the asset pipeline builds, which the catalog serves as a file and does not run.",
       severity: "error",
       from: { path: "^(packages|apps)/" },
-      to: { path: ["^tools/", "^(lumin|tool-[a-z]+|img-to-object)(/|$)"], pathNot: ["^tools/assets/dist/models/[^/]+\\.glb$", "^tool-assets/models/[^/]+\\.glb$"] },
+      to: { path: ["^tools/", "^(@hedronite/lumin|tool-[a-z]+|img-to-object)(/|$)"], pathNot: ["^tools/assets/dist/models/[^/]+\\.glb$", "^tool-assets/models/[^/]+\\.glb$"] },
     },
     {
       name: "registry-is-data-only",
