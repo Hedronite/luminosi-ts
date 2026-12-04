@@ -1,0 +1,70 @@
+name: Pages
+
+# Run by hand only. Uploads the built catalog and site to their two Cloudflare Pages projects (direct upload). Until the
+# repository holds an API token, an account id and both project names it does nothing but say which are missing, and the
+# run passes. After the first deploy, run `bun tools/release/src/deploy/verify.ts` against both addresses: see RELEASING.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CF_PAGES_PROJECT_CATALOG: ${{ vars.CF_PAGES_PROJECT_CATALOG }}
+      CF_PAGES_PROJECT_SITE: ${{ vars.CF_PAGES_PROJECT_SITE }}
+    steps:
+      - name: Say what is missing, or go on
+        id: inputs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=()
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_PAGES_PROJECT_CATALOG CF_PAGES_PROJECT_SITE; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::notice::No deploy: this repository does not hold ${missing[*]}"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.inputs.outputs.ready == 'true'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.inputs.outputs.ready == 'true'
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.inputs.outputs.ready == 'true'
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+        if: steps.inputs.outputs.ready == 'true'
+      - run: bun run vendor:fetch
+        if: steps.inputs.outputs.ready == 'true'
+      - run: bun run build
+        if: steps.inputs.outputs.ready == 'true'
+      # The hosting table among them: what is uploaded answers as the table says.
+      - run: bunx turbo run test --filter=tool-release
+        if: steps.inputs.outputs.ready == 'true'
+      - name: Upload the catalog
+        run: bunx wrangler@4.171.0 pages deploy apps/catalog/dist --project-name="$CF_PAGES_PROJECT_CATALOG"
+        if: steps.inputs.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Upload the site
+        run: bunx wrangler@4.171.0 pages deploy apps/site/dist --project-name="$CF_PAGES_PROJECT_SITE"
+        if: steps.inputs.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
