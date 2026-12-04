@@ -88,19 +88,21 @@ const CSS_NAMED_COLORS = new Set([
 
 function packageSourceFiles(packagesRoot: string): string[] {
   const out: string[] = [];
-  const walk = (dir: string): void => {
+  const walk = (dir: string, skip?: string): void => {
     for (const name of readdirSync(dir)) {
       if (name === "dist" || name === "node_modules") continue;
       const full = join(dir, name);
-      if (statSync(full).isDirectory()) walk(full);
+      if (full === skip) continue;
+      if (statSync(full).isDirectory()) walk(full, skip);
       else if (PACKAGE_SOURCE_EXT.test(name) && !name.includes(".test.") && !name.endsWith(".d.ts")) out.push(full);
     }
   };
   for (const pkg of readdirSync(packagesRoot)) {
-    // Tokens own the colors; the icon packages hold other people's icons, with the colors their sets draw them in.
-    if (pkg === "tokens" || pkg === "icons" || /^icons-[a-z]+$/.test(pkg)) continue;
+    // Tokens own the colors, and the icons package draws them.
+    if (pkg === "tokens" || pkg === "icons") continue;
     const full = join(packagesRoot, pkg);
-    if (statSync(full).isDirectory()) walk(full);
+    // In a package of one source's icons only the generated data is exempt: other people's icons, in the colors their sets draw them in.
+    if (statSync(full).isDirectory()) walk(full, /^icons-[a-z]+$/.test(pkg) ? join(full, "src", "packs") : undefined);
   }
   return out.sort();
 }
@@ -397,6 +399,14 @@ export function findRawColorLiterals(packagesRoot: string): string[] {
 }
 
 describe("raw color literal tripwire", () => {
+  it("exempts only the generated data of an icon source's package, and nothing beside it", () => {
+    const tree = mkdtempSync(join(scratch, "icon-source-"));
+    const literal = 'export const paint = "#71717a";\n';
+    mkdirSync(join(tree, "icons-example/src/packs"), { recursive: true });
+    for (const path of ["icons-example/src/packs/one.ts", "icons-example/src/pack.ts"]) writeFileSync(join(tree, path), literal);
+    expect(findRawColorLiterals(tree)).toEqual(["icons-example/src/pack.ts:1: #71717a"]);
+  });
+
   it("finds zero raw color literals in non-token, non-icon package source", () => {
     expect(findRawColorLiterals(join(root, "packages"))).toEqual([]);
   });
