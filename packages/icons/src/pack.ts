@@ -4,8 +4,9 @@
  * whether it is filled or stroked and how. Every black in the source becomes `currentColor`, so a pack
  * icon takes the text color like a core one.
  *
- * Packs keep their sources' licenses (ISC, MIT, CC BY 4.0); `IconPackInfo` carries the license and
- * credit, and CREDITS.md lists them. Import a pack from `@hedronite/lts-icons/packs/<id>`.
+ * Packs keep their sources' licenses (ISC, MIT, CC BY 4.0), so each source ships as its own package,
+ * `@hedronite/lts-icons-<source>`; the repo's own solids are `@hedronite/lts-icons/packs/hedronite-solids`.
+ * `IconPackInfo` carries the license and credit, and `@hedronite/lts-icon-packs` lists them all.
  */
 
 /** How a path or an icon is painted. Values are SVG presentation attributes, already validated. */

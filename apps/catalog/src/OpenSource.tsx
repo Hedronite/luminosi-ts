@@ -1,7 +1,7 @@
 /* eslint-disable jsx-a11y/no-redundant-roles -- every list here is a flex column (list-style removed), and a flex list
    loses its list semantics in VoiceOver without an explicit role, which the rule would call redundant */
 import type { AssetMeta } from "@hedronite/lts-core";
-import { iconPacks } from "@hedronite/lts-icons/packs";
+import { iconPacks } from "@hedronite/lts-icon-packs";
 import { ChevronLeft, ExternalLink } from "@hedronite/lts-icons/react";
 import { useEffect, useState } from "react";
 import { vendored } from "./generated/vendor";

@@ -1,6 +1,6 @@
 import { iconToSvg, packIconToSvg, type IconPackInfo, type PackIcon as PackIconData } from "@hedronite/lts-icons";
 import { allIcons } from "@hedronite/lts-icons/manifest";
-import { iconPacks, loadIconPack } from "@hedronite/lts-icons/packs";
+import { iconPacks, loadIconPack } from "@hedronite/lts-icon-packs";
 import { PackIcon } from "@hedronite/lts-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { CopyButton } from "./CopyButton";
@@ -45,10 +45,15 @@ const svgOf = (packId: string, icon: PackIconData): string => {
   return core === undefined ? packIconToSvg(icon, { title: icon.name }) : iconToSvg(core, { title: icon.name });
 };
 
-const snippetOf = (packId: string, icon: PackIconData): string =>
-  packId === CORE
+/** The module each listed pack is imported from; the core icons are not a listed pack. */
+const modules: ReadonlyMap<string, string> = new Map(iconPacks.map((pack) => [pack.id, pack.from]));
+
+const snippetOf = (packId: string, icon: PackIconData): string => {
+  const from = modules.get(packId);
+  return from === undefined
     ? `import { ${pascal(icon.importName)} } from "@hedronite/lts-icons/react";\n\n<${pascal(icon.importName)} title="${icon.name}" />`
-    : `import { ${icon.importName} } from "@hedronite/lts-icons/packs/${packId}";\nimport { PackIcon } from "@hedronite/lts-icons/react";\n\n<PackIcon icon={${icon.importName}} title="${icon.name}" />`;
+    : `import { ${icon.importName} } from "${from}";\nimport { PackIcon } from "@hedronite/lts-icons/react";\n\n<PackIcon icon={${icon.importName}} title="${icon.name}" />`;
+};
 
 /** Our own icons and other people's open-source sets: pick a pack, search it, copy an icon. Packs load on demand. */
 export function IconPacks({ startPack }: { readonly startPack?: string | undefined }) {

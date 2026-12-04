@@ -123,7 +123,13 @@ Monorepo managed with Bun workspaces and Turborepo, with a Nix flake for the rep
 |---------|-------|----------------|-------|
 | `core` | `@hedronite/lts-core` | Asset registry, typed metadata (Zod), manifests, versioning, shared types | Zero runtime deps beyond Zod. Pure TS. |
 | `tokens` | `@hedronite/lts-tokens` | Design tokens: interface scales, scene lighting, colors, looks, and seed-based look generation with CSS output | Pure TS. Every text pair in every look is contrast-tested. |
-| `icons` | `@hedronite/lts-icons` | Tree-shakeable SVG data, optional React components, and generated/vendored icon packs | Dual export: pure TS + `/react` TSX. React optional peer. |
+| `icons` | `@hedronite/lts-icons` | Tree-shakeable SVG data, optional React components, pack types, and the repo's own `hedronite-solids` pack | Dual export: pure TS + `/react` TSX. React optional peer. |
+| `icon-packs` | `@hedronite/lts-icon-packs` | Every icon pack listed with its license, credit and module, and a lazy loader for each | Holds no icon data. |
+| `icons-lucide` | `@hedronite/lts-icons-lucide` | Lucide icons as data | Generated. ISC and MIT. |
+| `icons-famicons` | `@hedronite/lts-icons-famicons` | Famicons as data | Generated. MIT. |
+| `icons-stash` | `@hedronite/lts-icons-stash` | Stash icons, five styles | Generated. MIT. |
+| `icons-coreui` | `@hedronite/lts-icons-coreui` | CoreUI Icons Free as data | Generated. CC BY 4.0. |
+| `icons-isocons` | `@hedronite/lts-icons-isocons` | Isocons, six edge variants | Generated. CC BY 4.0. |
 | `primitives` | `@hedronite/lts-primitives` | Three.js geometric primitives, polyhedra, helpers | Pure TS. Style-agnostic. Data root + `./three` builders. |
 | `objects` | `@hedronite/lts-objects` | Composable 3D objects, typed GLTF/GLB wrappers, `ObjectSpec` v2 procedural generators | Pure TS. Lazy `./ops` builders and per-part shaders. |
 | `scenes` | `@hedronite/lts-scenes` | Prebuilt scene kits, environments, lighting setups, camera presets | Pure TS. Kits recolor in place on look changes. |

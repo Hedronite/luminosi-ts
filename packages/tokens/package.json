@@ -1,12 +1,23 @@
 {
   "name": "@hedronite/lts-tokens",
   "version": "0.0.0",
-  "license": "MIT OR Apache-2.0",
+  "license": "(MIT OR Apache-2.0) AND MIT",
   "private": true,
   "type": "module",
   "sideEffects": [
     "*.css"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hedronite/luminosi-ts.git",
+    "directory": "packages/tokens"
+  },
+  "engines": {
+    "node": ">=22.11"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -22,7 +33,12 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "CREDITS.md",
+    "licenses"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json && bun scripts/emit-css.ts",
@@ -34,6 +50,6 @@
     "vitest": "catalog:"
   },
   "dependencies": {
-    "zod": "catalog:"
+    "zod": "catalog:published"
   }
 }

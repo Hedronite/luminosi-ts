@@ -22,7 +22,7 @@ LuminosiTS is MIT OR Apache-2.0. It also carries open-source work by others, eac
 | Agent skills for motion and scroll, material finishes, lighting, sky and water, and two AI-design audits — reference data, distilled into `lumin-motion` and `lumin-ui`, with a port ledger for the rest | `assets/vendor/mengto-skills/` | https://github.com/MengTo/Skills (`a7f25b25`) | MIT (`LICENSE`) | Meng To — inspired by |
 | The Gemini frontend design skill — reference data, distilled into `lumin-ui` | `assets/vendor/gemini-demolab/` | https://github.com/google-gemini/demolab (`cd0c1f85`) | Apache-2.0 (`LICENSE`) | Google (Google Gemini) — inspired by |
 | The Hershey Simplex stroke font (Roman Simplex, `rowmans.jhf`, ASCII 32 to 126) and the distribution's notice | `assets/vendor/hershey-fonts/` | https://github.com/kamalmostafa/hershey-fonts (`1356bf2f`) | The Hershey Fonts use notice (`COPYING`, Hershey section; see below) | Dr. A. V. Hershey (U.S. National Bureau of Standards); data format by James Hurt (Cognition, Inc.); distribution by Kamal Mostafa |
-| Icon packs generated from the icon sets above (Lucide, Famicons, CoreUI, Stash, isocons) | `packages/icons/src/packs/` | `assets/vendor/` via `tools/icons` | Each pack keeps its source's license (ISC, MIT, CC BY 4.0); see `iconPacks` | As for each source above |
+| Icon packs generated from the icon sets above (Lucide, Famicons, CoreUI, Stash, isocons) | `packages/icons-{lucide,famicons,stash,coreui,isocons}/src/packs/`, one package per source, each with its license text and `CREDITS.md` | `assets/vendor/` via `tools/icons` | Each pack keeps its source's license (ISC, MIT, CC BY 4.0); see `iconPacks` | As for each source above |
 | Hedronite solids: the repo's own polyhedra, drawn isometrically as an icon pack | `packages/icons/src/packs/hedronite-solids.ts` | `packages/primitives` in this repository | MIT OR Apache-2.0 (`LICENSE`) | Hedronite |
 
 Ported from the vendored work above into the library, each with its `origin` in its manifest and a credit header above its code:
@@ -42,4 +42,4 @@ The Hershey Fonts use notice asks that these acknowledgements be distributed wit
 
 The font data may be converted into any other format except the one distributed by the U.S. NTIS; the glyph module is a different format.
 
-The looks converted from these palettes (`packages/tokens/src/generated/looks.ts`) carry each scheme's credit in their `credit` field.
+The looks converted from these palettes (`packages/tokens/src/generated/looks.ts`) carry each scheme's credit in their `credit` field. Each scheme's license text, with the repository and commit it was taken at, is in `packages/tokens/licenses/` (Gruvbox ships no license text upstream, so its file quotes what upstream states); `packages/tokens/CREDITS.md` lists them.

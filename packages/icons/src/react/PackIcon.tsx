@@ -9,7 +9,7 @@ export interface PackIconProps extends Omit<SVGProps<SVGSVGElement>, "children" 
   readonly title?: string;
 }
 
-/** Renders an icon from a pack (`@hedronite/lts-icons/packs/<id>`), in its own grid and paint. */
+/** Renders an icon from a pack (see `@hedronite/lts-icon-packs`), in its own grid and paint. */
 export function PackIcon({ icon, size = 24, title, ...rest }: PackIconProps) {
   const titleId = useId();
   const a11y = title === undefined ? { "aria-hidden": true } : { role: "img", "aria-labelledby": titleId };

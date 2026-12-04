@@ -5,6 +5,17 @@
   "private": true,
   "type": "module",
   "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hedronite/luminosi-ts.git",
+    "directory": "packages/materials"
+  },
+  "engines": {
+    "node": ">=22.11"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -36,7 +47,10 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE",
+    "LICENSE-APACHE",
+    "LICENSE-MIT"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -49,7 +63,7 @@
   "dependencies": {
     "@hedronite/lts-core": "workspace:*",
     "@hedronite/lts-tokens": "workspace:*",
-    "zod": "catalog:"
+    "zod": "catalog:published"
   },
   "devDependencies": {
     "@types/three": "catalog:",

@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { assetKinds, type AssetMeta } from "@hedronite/lts-core";
-import { iconPacks as packList } from "@hedronite/lts-icons/packs";
+import { iconPacks as packList } from "@hedronite/lts-icon-packs";
 import { kindCounts, loadRegistry, rankAssets, snippetsFor, type KindFilter } from "@hedronite/lts-registry";
 import { fail, ok, type Envelope } from "./envelope.js";
 
@@ -235,5 +235,5 @@ export function newIcon(id: string, options: NewIconOptions): Envelope {
 
 /** The icon packs (other people's open-source icon sets, as data): id, size, license and credit. */
 export function iconPacks(): Envelope {
-  return ok("icon-packs", { packs: packList.map((pack) => ({ ...pack, import: `@hedronite/lts-icons/packs/${pack.id}` })), total: packList.reduce((sum, pack) => sum + pack.count, 0) });
+  return ok("icon-packs", { packs: packList.map(({ from, ...pack }) => ({ ...pack, import: from })), total: packList.reduce((sum, pack) => sum + pack.count, 0) });
 }

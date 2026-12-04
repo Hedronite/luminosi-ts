@@ -14,6 +14,12 @@ export interface SourceRoots {
 
 const PKG_ROOT: Readonly<Record<string, string>> = {
   "@hedronite/lts-icons": "packages/icons",
+  "@hedronite/lts-icon-packs": "packages/icon-packs",
+  "@hedronite/lts-icons-coreui": "packages/icons-coreui",
+  "@hedronite/lts-icons-famicons": "packages/icons-famicons",
+  "@hedronite/lts-icons-isocons": "packages/icons-isocons",
+  "@hedronite/lts-icons-lucide": "packages/icons-lucide",
+  "@hedronite/lts-icons-stash": "packages/icons-stash",
   "@hedronite/lts-primitives": "packages/primitives",
   "@hedronite/lts-materials": "packages/materials",
   "@hedronite/lts-objects": "packages/objects",

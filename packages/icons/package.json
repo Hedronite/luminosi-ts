@@ -1,10 +1,21 @@
 {
   "name": "@hedronite/lts-icons",
   "version": "0.0.0",
-  "license": "(MIT OR Apache-2.0) AND MIT AND ISC AND CC-BY-4.0",
+  "license": "MIT OR Apache-2.0",
   "private": true,
   "type": "module",
   "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hedronite/luminosi-ts.git",
+    "directory": "packages/icons"
+  },
+  "engines": {
+    "node": ">=22.11"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -22,20 +33,19 @@
       "types": "./dist/descriptors.d.ts",
       "import": "./dist/descriptors.js"
     },
-    "./packs": {
-      "types": "./dist/packs/index.d.ts",
-      "import": "./dist/packs/index.js"
-    },
     "./packs/*": {
       "types": "./dist/packs/*.d.ts",
       "import": "./dist/packs/*.js"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE",
+    "LICENSE-APACHE",
+    "LICENSE-MIT"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && mkdir -p dist/licenses && cp licenses/* dist/licenses/",
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
@@ -44,7 +54,7 @@
   },
   "dependencies": {
     "@hedronite/lts-core": "workspace:*",
-    "zod": "catalog:"
+    "zod": "catalog:published"
   },
   "peerDependenciesMeta": {
     "react": {

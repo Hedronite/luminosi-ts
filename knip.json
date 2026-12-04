@@ -34,6 +34,29 @@
         "src/**/*.ts"
       ]
     },
+    "tools/release": {
+      "project": [
+        "src/**/*.ts"
+      ],
+      "ignoreDependencies": [
+        "@hedronite/lts-adapters",
+        "@hedronite/lts-icon-packs",
+        "@hedronite/lts-icons",
+        "@hedronite/lts-icons-coreui",
+        "@hedronite/lts-icons-famicons",
+        "@hedronite/lts-icons-isocons",
+        "@hedronite/lts-icons-lucide",
+        "@hedronite/lts-icons-stash",
+        "@hedronite/lts-materials",
+        "@hedronite/lts-objects",
+        "@hedronite/lts-postfx",
+        "@hedronite/lts-primitives",
+        "@hedronite/lts-scene",
+        "@hedronite/lts-scenes",
+        "@hedronite/lts-shaders",
+        "@hedronite/lts-tokens"
+      ]
+    },
     "tools/scene-emit": {
       "entry": [
         "test/*.test.ts"

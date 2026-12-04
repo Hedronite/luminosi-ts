@@ -36,6 +36,11 @@
       "vite": "8.3.8",
       "vitest": "5.1.0",
       "zod": "4.6.7"
+    },
+    "catalogs": {
+      "published": {
+        "zod": "^4.6.7"
+      }
     }
   },
   "scripts": {
@@ -43,7 +48,7 @@
     "typecheck": "turbo run typecheck && tsc -p tsconfig.json --noEmit",
     "test": "turbo run test --concurrency=2",
     "dev": "turbo run dev --filter=catalog",
-    "lint": "eslint packages/icons && eslint packages --ignore-pattern packages/icons/ && eslint apps tools && eslint . --ignore-pattern packages/ --ignore-pattern apps/ --ignore-pattern tools/",
+    "lint": "eslint packages/icons packages/icons-* && eslint packages --ignore-pattern packages/icons/ --ignore-pattern 'packages/icons-*/' && eslint apps tools && eslint . --ignore-pattern packages/ --ignore-pattern apps/ --ignore-pattern tools/",
     "boundaries": "depcruise packages apps tools --config .dependency-cruiser.cjs",
     "knip": "knip",
     "e2e": "playwright test",
@@ -61,11 +66,13 @@
     "e2e:scenes": "bun run scenes:check && bun run scenes:plants && bun run build && LTS_SCENES=1 playwright test; EXIT=$?; rm -rf e2e/scenes/plants; TURBO_FORCE=1 bun run --filter catalog build; exit $EXIT",
     "e2e:scenes:loose": "bun run build && LTS_SCENES_LOOSE=1 playwright test",
     "forge:test": "cd tools/img-to-object/upstream && python3 -m unittest discover -s forge/tests -p 'test_*.py' && cd .. && python3 -m unittest discover -s tests",
-    "check": "bun run icons:check && bun run icons:packs:check && bun run vendor:check && bun run solids:check && bun run typecheck && bun run build && bun run shards:check && bun run objects:check && bun run looks:check && bun run validate && bun run test && bun run lint && bun run boundaries && bun run knip && bun run forge:test && bun run e2e",
+    "check": "bun run icons:check && bun run icons:packs:check && bun run vendor:check && bun run solids:check && bun run release:status && bun run typecheck && bun run build && bun run shards:check && bun run objects:check && bun run looks:check && bun run validate && bun run test && bun run lint && bun run boundaries && bun run knip && bun run forge:test && bun run e2e",
     "icons": "bun run --filter tool-icons generate",
     "icons:check": "bun run --filter tool-icons check && bun run icons:solids:check",
     "validate": "bun run --filter tool-assets validate",
     "skills:sync": "bash scripts/sync-skills",
+    "release:status": "bun tools/release/src/status.ts",
+    "api:update": "bun run build && bun tools/release/src/api-update.ts",
     "lumin": "bun tools/lumin/src/cli.ts",
     "e2e:container": "E2E_CATALOG_URL=http://localhost:4180 E2E_SITE_URL=http://localhost:4181 playwright test",
     "objects": "bun run --filter tool-objects generate",
@@ -85,6 +92,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
+    "@changesets/cli": "3.1.0",
     "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
     "@eslint/js": "9.39.5",
     "@hedronite/lts-materials": "workspace:*",

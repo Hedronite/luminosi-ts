@@ -1,0 +1,18 @@
+Gruvbox: the license as its authors state it
+
+Upstream ships no license text. The repository has no LICENSE or COPYING file and no copyright line.
+Everything below is what it says about its license, quoted from
+https://github.com/morhetz/gruvbox at commit ef8864bb42bf244f0295d1c5a403b27e3d139695.
+
+README.md, the license section:
+
+License
+-------
+[MIT/X11][]
+
+   [MIT/X11]: https://en.wikipedia.org/wiki/MIT_License
+
+package.json, the "author" and "license" fields:
+
+  "author": "Pavel Pertsev <morhetz@gmail.com>",
+  "license": "MIT",
