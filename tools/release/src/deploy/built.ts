@@ -4,7 +4,7 @@ import { join, relative, sep } from "node:path";
 import { root } from "../packages.js";
 import type { App } from "./table.js";
 
-const distOf = (app: App): string => join(root, "apps", app, "dist");
+export const distOf = (app: App): string => join(root, "apps", app, "dist");
 
 /** Every file of a built app, each with a leading `/`. Throws if the app is not built. */
 export function filesOf(app: App): ReadonlySet<string> {
