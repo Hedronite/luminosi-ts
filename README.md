@@ -230,8 +230,8 @@ LuminosiTS treats bundle size, frame discipline, accessibility, contrast, and vi
 
 | | Today |
 |---|---|
-| **npm publishing** | Not published yet. All `@hedronite/lts-*` packages are `"private": true` at `0.0.0` until Stage 11 (`F1`). Consume from a local clone or workspace. |
-| **Public hosted catalog** | Not deployed publicly yet (`F2`, planned for Cloudflare Pages). Run locally with `bun run dev` or `docker compose up -d --build`. |
+| **npm publishing** | Not published yet. All `@hedronite/lts-*` packages and `@hedronite/lumin` are `"private": true` at `0.0.0`. The release mechanics are ready and wait for a go-ahead ([RELEASING.md](RELEASING.md)). Consume from a local clone or workspace. |
+| **Public hosted catalog** | Not deployed publicly yet (`F2`). The Cloudflare Pages files and workflow are ready and wait for a go-ahead ([RELEASING.md](RELEASING.md)). Run locally with `bun run dev` or `docker compose up -d --build`. |
 | **Component copy CLI (`lumin add`)** | Not built yet (`F3`). Copy snippets from the catalog or `lumin show <id>` today. |
 | **Token interchange** | W3C Design Tokens and Figma variable import/export are not built yet (`F5`). Omarchy `colors.toml` conversion (`bun run looks:convert`) works today. |
 | **Stills & video export CLI** | Deterministic scene frame/video export for end users is not built yet (`F6`; internal poster/golden tooling lives in `tools/stills`). |
