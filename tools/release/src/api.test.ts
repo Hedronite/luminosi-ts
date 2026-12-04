@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { render, reportChanges, reportFile, reportOf } from "./api.js";
-import { packagesDir, publishableFolders } from "./packages.js";
+import { pathOf, publishableFolders, root } from "./packages.js";
 
 const files: Readonly<Record<string, string>> = {
   "dist/index.d.ts": '/** What it does. */\nexport declare function area(width: number): number;\nexport type { Size } from "./size.js";\nexport declare const kind: import("./kind.js").Kind;\n',
@@ -39,8 +39,8 @@ describe("render", () => {
 });
 
 describe("the checked-in API reports", () => {
-  it.each(publishableFolders())("packages/%s matches its api-report.txt", (folder) => {
-    const path = join(packagesDir, folder, reportFile);
+  it.each(publishableFolders())("%s matches its api-report.txt", (folder) => {
+    const path = join(root, pathOf(folder), reportFile);
     expect(existsSync(path)).toBe(true);
     expect(reportChanges(readFileSync(path, "utf8"), reportOf(folder))).toBe("");
   });

@@ -11,7 +11,7 @@ import { filesUnder, matchesGlob, readPin } from "tool-vendor/pin";
 import { entryFor } from "tool-vendor/policy";
 import { resolveVendor } from "tool-vendor/resolve";
 import type { Packed } from "./pack.js";
-import { root } from "./packages.js";
+import { cli, pathOf, root } from "./packages.js";
 import { licenseTerms } from "./spdx.js";
 
 const vendorDir = join(root, "assets/vendor");
@@ -43,6 +43,17 @@ const schemeNotices: Readonly<Record<string, string>> = {
   nord: "nord",
   "rose-pine": "rose-pine",
   "tokyo-night": "tokyo-night",
+};
+
+/**
+ * Source files that are someone else's work, ported or converted. The command line carries a copy of the library's sources,
+ * so which of these are among them decides its license. `looks` stands for the converted palettes.
+ */
+export const carriedSources: Readonly<Record<string, string>> = {
+  "packages/objects/src/generated/glyphs.ts": "hershey-fonts",
+  "packages/postfx/src/nodes.ts": "threeui",
+  "packages/shaders/src/effects.ts": "codevember-2026",
+  "packages/tokens/src/generated/looks.ts": "looks",
 };
 
 /** The license ids the vendored record gives the files of a folder that match the pattern. Throws if the cache is not fetched. */
@@ -88,8 +99,42 @@ export interface Expected {
 
 const ownTexts = (): readonly Notice[] => ["LICENSE", "LICENSE-APACHE", "LICENSE-MIT"].map((file) => ({ file, text: read(file) }));
 
+/** The converted palettes: Omarchy's, and the color schemes they port. */
+function looks(): { readonly ids: readonly string[]; readonly notices: readonly Notice[] } {
+  const credited = Object.values(lookCredits);
+  return {
+    ids: ["MIT", ...credited.map((credit) => credit.license)],
+    notices: [
+      { file: "licenses/omarchy.txt", text: read("assets/src/looks/omarchy/LICENSE") },
+      ...credited.map((credit) => ({ file: `licenses/${schemeNotices[credit.subject] ?? `no-notice-for-${credit.subject}`}.txt`, text: undefined })),
+    ],
+  };
+}
+
+/** The works the command line's snapshot copies, from the files in its tarball. */
+function snapshotExpected(files: readonly string[]): Expected {
+  const carriedHere = Object.entries(carriedSources).filter(([path]) => files.includes(`dist/snapshot/${path}`));
+  const parts = carriedHere.map(([path, work]) => {
+    if (work === "looks") return looks();
+    return { ids: licensesOf(work, vendoredFile(work, path)), notices: [{ file: `licenses/${work}.txt`, text: vendorText(work) }] };
+  });
+  const ids = parts.flatMap((part) => part.ids);
+  return { terms: [...new Set([ours, ...ids])].sort(), notices: [...ownTexts(), ...parts.flatMap((part) => part.notices)], credits: ids.length > 0 };
+}
+
+/** The vendored file a ported source came from, as the asset's `origin` records it; the font's strokes have no asset. */
+function vendoredFile(vendor: string, source: string): string {
+  if (vendor === "hershey-fonts") return "hershey-fonts/rowmans.jhf";
+  const origin = loadRegistry()
+    .list()
+    .find((asset) => asset.origin?.vendor === vendor && asset.origin.relation !== "inspired" && source.startsWith(`${pathOf(asset.package?.replace("@hedronite/lts-", "") ?? "")}/`))?.origin;
+  if (origin === undefined) throw new Error(`${source}: no asset records an origin in ${vendor}`);
+  return origin.path;
+}
+
 /** What a package's tarball must say and carry, worked out from what it ships. */
-export function expectedOf(folder: string): Expected {
+export function expectedOf(folder: string, files: readonly string[]): Expected {
+  if (folder === cli) return snapshotExpected(files);
   const pure = thirdPartyOnly[folder];
   if (pure !== undefined) {
     return { terms: licensesOf(pure.vendor, pure.files), notices: [{ file: "LICENSE", text: vendorText(pure.vendor) }], credits: true };
@@ -100,16 +145,12 @@ export function expectedOf(folder: string): Expected {
     .filter((asset) => asset.package === `@hedronite/lts-${folder}`)
     .flatMap(({ origin }) => (origin === undefined || origin.relation === "inspired" ? [] : [{ vendor: origin.vendor, files: origin.path }]));
   const data = [...ported, ...carried.filter((one) => one.folder === folder)];
-  const ids = data.flatMap(({ vendor, files }) => licensesOf(vendor, files));
+  const ids = data.flatMap((one) => licensesOf(one.vendor, one.files));
   const notices: Notice[] = data.map(({ vendor }) => ({ file: `licenses/${vendor}.txt`, text: vendorText(vendor) }));
   if (folder === "tokens") {
-    // The looks: Omarchy's palettes, and the color schemes they port.
-    const credited = Object.values(lookCredits);
-    ids.push("MIT", ...credited.map((credit) => credit.license));
-    notices.push(
-      { file: "licenses/omarchy.txt", text: read("assets/src/looks/omarchy/LICENSE") },
-      ...credited.map((credit) => ({ file: `licenses/${schemeNotices[credit.subject] ?? `no-notice-for-${credit.subject}`}.txt`, text: undefined })),
-    );
+    const converted = looks();
+    ids.push(...converted.ids);
+    notices.push(...converted.notices);
   }
   return { terms: [...new Set([ours, ...ids])].sort(), notices: [...ownTexts(), ...notices], credits: ids.length > 0 };
 }
@@ -142,5 +183,5 @@ export function licenseProblems({ folder, manifest, files, dir }: Packed, expect
   const called = new Set(expected.notices.map((notice) => notice.file));
   problems.push(...files.filter((file) => isLicenseText(file) && !called.has(file)).map((file) => `${file} is a license text nothing it ships calls for`));
   if (files.includes("CREDITS.md") !== expected.credits) problems.push(expected.credits ? "no CREDITS.md" : "a CREDITS.md with nothing to credit");
-  return problems.map((problem) => `packages/${folder}: ${problem}`);
+  return problems.map((problem) => `${pathOf(folder)}: ${problem}`);
 }

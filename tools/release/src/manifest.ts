@@ -1,6 +1,7 @@
 // What a packed manifest and its file list must say before a package could be published.
 import { z } from "zod";
 import type { Packed } from "./pack.js";
+import { pathOf } from "./packages.js";
 import { licenseTerms } from "./spdx.js";
 
 export const repositoryUrl = "git+https://github.com/Hedronite/luminosi-ts.git";
@@ -20,6 +21,7 @@ const manifestShape = z.looseObject({
   engines: z.looseObject({ node: z.string() }).optional(),
   publishConfig: z.looseObject({ access: z.string() }).optional(),
   files: z.array(z.string()).optional(),
+  bin: z.record(z.string(), z.string()).optional(),
   exports: z.record(z.string(), z.record(z.string(), z.string())).optional(),
   dependencies: ranges,
   peerDependencies: ranges,
@@ -32,11 +34,16 @@ type Manifest = z.infer<typeof manifestShape>;
 /** A range that only this workspace can read. */
 const local = /^(workspace|catalog):/;
 
+const version = String.raw`v?(?:\d+|[xX*])(?:\.(?:\d+|[xX*])){0,2}(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?`;
+const comparator = String.raw`(?:\^|~|>=|<=|>|<|=)?\s*${version}`;
+const set = String.raw`(?:${version}\s+-\s+${version}|${comparator}(?:\s+${comparator})*)`;
+const semverRange = new RegExp(String.raw`^\s*${set}(?:\s*\|\|\s*${set})*\s*$`);
+
 const rangeProblems = (manifest: Manifest): readonly string[] =>
   (["dependencies", "peerDependencies", "optionalDependencies", "devDependencies"] as const).flatMap((field) =>
     Object.entries(manifest[field] ?? {})
-      .filter(([, range]) => local.test(range))
-      .map(([name, range]) => `${field}.${name} is still "${range}": pack with \`bun pm pack\``),
+      .filter(([, range]) => !semverRange.test(range))
+      .map(([name, range]) => (local.test(range) ? `${field}.${name} is still "${range}": pack with \`bun pm pack\`` : `${field}.${name} is "${range}", not a semver range: an installer outside this repository cannot resolve it`)),
   );
 
 const escaped = (text: string): string => text.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
@@ -56,9 +63,17 @@ const published = (target: string, entries: readonly string[]): boolean => {
   return entries.some((entry) => path === entry || path.startsWith(`${entry}/`));
 };
 
+/** The files a command line package runs: each bin is packed, and inside "files". */
+const binProblems = (manifest: Manifest, files: readonly string[]): readonly string[] =>
+  Object.entries(manifest.bin ?? {}).flatMap(([name, target]) => [
+    ...(matches(target, files).size === 0 ? [`bin.${name}: ${target} is not in the tarball`] : []),
+    ...(published(target, manifest.files ?? []) ? [] : [`bin.${name}: ${target} is outside "files"`]),
+  ]);
+
 function exportProblems(folder: string, manifest: Manifest, files: readonly string[]): readonly string[] {
   const exported = Object.entries(manifest.exports ?? {});
-  if (exported.length === 0) return ["no exports"];
+  // A package is imported through its exports or run through its bin; it has to offer one.
+  if (exported.length === 0) return Object.keys(manifest.bin ?? {}).length > 0 ? [] : ["no exports"];
   return exported.flatMap(([entry, conditions]) => {
     const found = Object.entries(conditions).map(([condition, target]) => ({ condition, target, files: matches(target, files) }));
     const missing = found.flatMap(({ condition, target, files: hits }) => [
@@ -82,7 +97,7 @@ export function manifestProblems({ folder, manifest: raw, files }: Pick<Packed, 
   if (!parsed.success) return [`package.json does not parse: ${z.prettifyError(parsed.error)}`];
   const manifest = parsed.data;
   const { name, license, repository } = manifest;
-  const directory = `packages/${folder}`;
+  const directory = pathOf(folder);
   const problems: string[] = [...rangeProblems(manifest)];
   if (name?.startsWith("@hedronite/") !== true) problems.push(`name "${name ?? ""}" is not under @hedronite/`);
   if (license === undefined || licenseTerms(license) === undefined) problems.push(`license "${license ?? ""}" is not a license expression this repository knows`);
@@ -98,5 +113,5 @@ export function manifestProblems({ folder, manifest: raw, files }: Pick<Packed, 
   if (maps.length > 0) problems.push(`${String(maps.length)} source maps in the tarball (their sources are not shipped; remove dist/ and rebuild)`);
   const tests = files.filter((file) => /\.test\./.test(file));
   if (tests.length > 0) problems.push(`test files in the tarball: ${tests.join(", ")}`);
-  return [...problems, ...exportProblems(folder, manifest, files)];
+  return [...problems, ...binProblems(manifest, files), ...exportProblems(folder, manifest, files)];
 }

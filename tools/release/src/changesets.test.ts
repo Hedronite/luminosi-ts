@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { changesetDir, changesetProblems, parseChangeset, pendingChangesets } from "./changesets.js";
 import { identityOf, publishableFolders, root } from "./packages.js";
-import { isReleaseBranch } from "./versions.js";
+import { headRef, isReleaseBranch } from "./versions.js";
 
 const read = (path: string): string => readFileSync(join(root, path), "utf8");
 const rootManifest = z.looseObject({ scripts: z.record(z.string(), z.string()), devDependencies: z.record(z.string(), z.string()) }).parse(JSON.parse(read("package.json")));
@@ -38,12 +38,26 @@ describe("changesetProblems", () => {
 describe("isReleaseBranch", () => {
   const before = new Map([["a", "0.0.0"]]);
 
-  it("is a branch with no changeset left and a version moved, and nothing else", () => {
-    expect(isReleaseBranch(0, before, new Map([["a", "0.1.0"]]))).toBe(true);
-    expect(isReleaseBranch(1, before, new Map([["a", "0.1.0"]]))).toBe(false);
-    expect(isReleaseBranch(0, before, new Map([["a", "0.0.0"]]))).toBe(false);
+  const moved = new Map([["a", "0.1.0"]]);
+
+  it("is release/next with no changeset left and a version moved, and nothing else", () => {
+    expect(isReleaseBranch("release/next", 0, before, moved)).toBe(true);
+    expect(isReleaseBranch("release/next", 1, before, moved)).toBe(false);
+    expect(isReleaseBranch("release/next", 0, before, new Map([["a", "0.0.0"]]))).toBe(false);
     // A package that is new on the branch is a change to describe, not a release.
-    expect(isReleaseBranch(0, before, new Map([["a", "0.0.0"], ["b", "0.0.0"]]))).toBe(false);
+    expect(isReleaseBranch("release/next", 0, before, new Map([["a", "0.0.0"], ["b", "0.0.0"]]))).toBe(false);
+  });
+
+  it("is no other branch, whatever its versions did", () => {
+    const others = ["main", "release/next-2", "feature/release/next", "release", "bump-by-hand", "HEAD", ""];
+    expect(others.filter((head) => isReleaseBranch(head, 0, before, moved))).toEqual([]);
+  });
+
+  it("reads the branch from the pull request's head, then the pushed ref, then git", () => {
+    const git = (): string => "from-git";
+    expect(headRef({ GITHUB_HEAD_REF: "release/next", GITHUB_REF_NAME: "12/merge" }, git)).toBe("release/next");
+    expect(headRef({ GITHUB_HEAD_REF: "", GITHUB_REF_NAME: "main" }, git)).toBe("main");
+    expect(headRef({}, git)).toBe("from-git");
   });
 });
 
@@ -59,8 +73,8 @@ describe("this repository's release setup", () => {
       baseBranch: "main",
       updateInternalDependencies: "patch",
       privatePackages: { version: true, tag: false },
-      ignore: ["catalog", "site", "lumin", "img-to-object", "tool-*"],
-      changedFilePatterns: ["src/**", "!src/**/*.test.*", "package.json", "LICENSE*", "CREDITS.md"],
+      ignore: ["catalog", "site", "img-to-object", "tool-*"],
+      changedFilePatterns: ["src/**", "!src/**/*.test.*", "package.json", "LICENSE*", "CREDITS.md", "licenses/**"],
     });
   });
 

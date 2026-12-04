@@ -2,7 +2,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { expectedOf, hersheySection, licenseProblems, licensesOf } from "./licenses.js";
+import { loadRegistry } from "@hedronite/lts-registry";
+import { carriedSources, expectedOf, hersheySection, licenseProblems, licensesOf } from "./licenses.js";
 import { packAll, type Packed } from "./pack.js";
 import { publishableFolders, root } from "./packages.js";
 
@@ -34,6 +35,26 @@ describe("what the vendored records give", () => {
   });
 });
 
+describe("what a copy of the sources carries", () => {
+  it("names every vendored work an asset was ported from, so a snapshot that copies one carries its license", () => {
+    const ported = loadRegistry()
+      .list()
+      .flatMap(({ origin }) => (origin === undefined || origin.relation === "inspired" ? [] : [origin.vendor]));
+    expect(ported.length).toBeGreaterThan(0);
+    expect(ported.filter((vendor) => !Object.values(carriedSources).includes(vendor))).toEqual([]);
+  });
+
+  it("asks of the command line the licenses of the files its snapshot holds, and no others", () => {
+    const shaders = "dist/snapshot/packages/shaders/src/effects.ts";
+    const glyphs = "dist/snapshot/packages/objects/src/generated/glyphs.ts";
+    expect(expectedOf("lumin", []).terms).toEqual(["Apache-2.0 OR MIT"]);
+    expect(expectedOf("lumin", [shaders]).terms).toEqual(["Apache-2.0 OR MIT", "MIT"]);
+    expect(expectedOf("lumin", [shaders, glyphs]).terms).toContain("LicenseRef-HersheyFonts");
+    expect(expectedOf("lumin", [glyphs]).notices.map((notice) => notice.file)).toContain("licenses/hershey-fonts.txt");
+    expect(expectedOf("lumin", ["dist/snapshot/packages/tokens/src/generated/looks.ts"]).notices.map((notice) => notice.file)).toContain("licenses/nord.txt");
+  });
+});
+
 describe("the licenses of the packed packages", () => {
   let packed: readonly Packed[] = [];
   let dispose = (): void => undefined;
@@ -50,20 +71,20 @@ describe("the licenses of the packed packages", () => {
     return found;
   };
 
-  it.each(publishableFolders())("packages/%s: the expression matches what it ships, and every notice is in the tarball", (folder) => {
-    expect(licenseProblems(byFolder(folder), expectedOf(folder), fetched)).toEqual([]);
+  it.each(publishableFolders())("%s: the expression matches what it ships, and every notice is in the tarball", (folder) => {
+    expect(licenseProblems(byFolder(folder), expectedOf(folder, byFolder(folder).files), fetched)).toEqual([]);
   });
 
   it("goes red for another expression, a missing or changed notice, a stray one, and missing credits", () => {
     const real = byFolder("postfx");
-    const expected = expectedOf("postfx");
+    const expected = expectedOf("postfx", real.files);
     const planted = (change: Partial<Packed>, hashes = fetched): string => licenseProblems({ ...real, ...change }, expected, hashes).join("\n");
     expect(planted({ manifest: { license: "MIT OR Apache-2.0" } })).toContain("does not match what it ships: (Apache-2.0 OR MIT) AND MIT");
     expect(planted({ files: real.files.filter((file) => file !== "licenses/threeui.txt") })).toContain("licenses/threeui.txt is not in the tarball");
     expect(planted({ files: [...real.files, "licenses/other.txt"] })).toContain("nothing it ships calls for");
     expect(planted({ files: real.files.filter((file) => file !== "CREDITS.md") })).toContain("no CREDITS.md");
     expect(licenseProblems(real, { ...expected, notices: [{ file: "licenses/threeui.txt", text: "another text" }] }, fetched).join("\n")).toContain("is not the text the repository holds");
-    expect(licenseProblems(byFolder("tokens"), expectedOf("tokens"), {}).join("\n")).toContain("licenses/nord.txt is not the text that was fetched");
+    expect(licenseProblems(byFolder("tokens"), expectedOf("tokens", byFolder("tokens").files), {}).join("\n")).toContain("licenses/nord.txt is not the text that was fetched");
   });
 
   it("names, for each fetched text, the repository and the commit it was taken at", () => {

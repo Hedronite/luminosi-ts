@@ -27,6 +27,7 @@
     "@hedronite/lts-scenes": "workspace:*",
     "@hedronite/lts-shaders": "workspace:*",
     "@hedronite/lts-tokens": "workspace:*",
+    "@hedronite/lumin": "workspace:*",
     "tool-vendor": "workspace:*",
     "typescript": "6.0.3",
     "vitest": "catalog:",
