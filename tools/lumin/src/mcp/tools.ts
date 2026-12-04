@@ -5,10 +5,10 @@
 import { sep } from "node:path";
 import { z } from "zod";
 import { assetKinds } from "@hedronite/lts-core";
-import { root as installRoot, search, show } from "../commands.js";
+import { search, show } from "../catalog.js";
 import { fail, type Envelope } from "../envelope.js";
 import { failureEnvelope, nodeContext, type Context } from "../scene/io.js";
-import { operations, type Operation } from "../scene/table.js";
+import type { Operation } from "../scene/rows.js";
 import { locate, NO_STDIN, rootFiles, WRITE_NOT_ALLOWED } from "./roots.js";
 
 /** What a server is started with. */
@@ -17,6 +17,15 @@ export interface Options {
   readonly roots: readonly string[];
   readonly allowWrite: boolean;
   readonly allowRender: boolean;
+}
+
+/** What differs between a checkout and an installed `lumin`: the operations, the folder it runs from, and whether it can draw. */
+export interface Host {
+  readonly operations: readonly Operation[];
+  /** The folder lumin runs from: a path under it is never shown to a client in full. */
+  readonly installRoot: string;
+  /** False where there is no way to draw: `--allow-render` is refused at the start. */
+  readonly renders: boolean;
 }
 
 /** A tool as `tools/list` gives it. */
@@ -105,7 +114,7 @@ function scrub(value: unknown, change: (text: string) => string): unknown {
 }
 
 /** An envelope with no absolute path in it: the places of the roots, the working folder and the install named from where they begin, and a path in an exception's message hidden. */
-function withoutPaths(envelope: Envelope, options: Options, places: readonly (readonly [string, string])[]): Envelope {
+function withoutPaths(envelope: Envelope, options: Options, installRoot: string, places: readonly (readonly [string, string])[]): Envelope {
   const bases = [...options.roots, process.cwd(), installRoot].filter((base) => base.length > 1);
   const clean = scrub(envelope, (text) => scrubString(text, places, bases));
   if (!isEnvelope(clean)) return envelope;
@@ -128,8 +137,9 @@ interface Entry {
 const usage = (command: string, error: z.ZodError): Envelope =>
   fail(command, "usage", error.issues.map((issue) => `${issue.path.length === 0 ? "" : `${issue.path.join(".")}: `}${issue.message}`).join("; "));
 
-/** The tools of a server started with `options`. */
-export function createTools(options: Options): Tools {
+/** The tools of a server started with `options` on a `host`. */
+export function createTools(options: Options, host: Host): Tools {
+  const { operations, installRoot } = host;
   let context: Promise<Context> | undefined;
   /** The scene context: the registry, files held to the roots, and no stdin. Loaded when the first call needs it. */
   const sceneContext = (): Promise<Context> => {
@@ -160,7 +170,7 @@ export function createTools(options: Options): Tools {
         given = { ...given, out: at.value.real };
         places.push([at.value.real, at.value.display]);
       }
-      return withoutPaths(await row.run(given, await sceneContext()), options, places);
+      return withoutPaths(await row.run(given, await sceneContext()), options, installRoot, places);
     };
     return { tool, run };
   };
@@ -175,7 +185,7 @@ export function createTools(options: Options): Tools {
     run: (args) => {
       const parsed = assetSearch.safeParse(args);
       const envelope = parsed.success ? search(parsed.data.query, { ...(parsed.data.kind === undefined ? {} : { kind: parsed.data.kind }), ...(parsed.data.limit === undefined ? {} : { limit: parsed.data.limit }) }) : usage("search", parsed.error);
-      return Promise.resolve(withoutPaths(envelope, options, []));
+      return Promise.resolve(withoutPaths(envelope, options, installRoot, []));
     },
   };
   const showTool: Entry = {
@@ -187,7 +197,7 @@ export function createTools(options: Options): Tools {
     },
     run: (args) => {
       const parsed = assetShow.safeParse(args);
-      return (parsed.success ? show(parsed.data.id) : Promise.resolve(usage("show", parsed.error))).then((envelope) => withoutPaths(envelope, options, []));
+      return (parsed.success ? show(parsed.data.id) : Promise.resolve(usage("show", parsed.error))).then((envelope) => withoutPaths(envelope, options, installRoot, []));
     },
   };
 

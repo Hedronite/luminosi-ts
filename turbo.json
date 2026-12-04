@@ -21,6 +21,12 @@
       "outputs": ["dist/**"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/assets/posters/**", "$TURBO_ROOT$/packages/scene/fixtures/**", "$TURBO_ROOT$/e2e/scenes/generated/**", "$TURBO_ROOT$/e2e/scenes/plants/**"]
     },
+    // The lumin package carries a copy of the library sources `lumin add` writes, and the repository's credits: both outside its folder.
+    "@hedronite/lumin#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/*/src/**", "$TURBO_ROOT$/CREDITS.md"]
+    },
     "typecheck": { "dependsOn": ["^build"] },
     // Never cached. The tests read the repository at large (the README, STACK.md, the skill copies and the harness
     // folders, assets/vendor, the fixtures under tools/, nu and python on the PATH), a set no inputs list can keep

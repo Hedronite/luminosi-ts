@@ -1,0 +1,108 @@
+name: Release
+
+# Run by hand only; nothing here happens on a push, a tag or a pull request.
+#   pack     build, check and pack every publishable package, and keep the tarballs (also run before the other two)
+#   version  `changeset version` on a new branch, release/next, which a person then opens as a pull request
+#   publish  send the packed tarballs to npm with provenance, through trusted publishing
+# `publish` does nothing unless the repository variable LTS_PUBLISH_ENABLED is 'true'. Beyond that, a package marked
+# private is refused (all of them are, today), no npm token exists, and npm accepts a trusted publish only for a package
+# it already holds and has been told to trust this file for. The `npm` environment has to be created by the repository's
+# owner with required reviewers before the variable is ever set: a job that names a missing environment creates it open.
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "pack: build and check the tarballs. version: push release/next. publish: send the tarballs to npm."
+        type: choice
+        options: [pack, version, publish]
+        default: pack
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run vendor:fetch
+      - run: bun run build
+      - run: bunx turbo run test --filter=tool-release
+      - run: bun run consumer:prime
+      - run: bun run consumer
+      - run: bun tools/release/src/release-pack.ts "$RUNNER_TEMP/tarballs"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tarballs
+          path: ${{ runner.temp }}/tarballs
+          if-no-files-found: error
+          retention-days: 7
+
+  version:
+    needs: [pack]
+    if: inputs.step == 'version' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      RELEASE_GIT_NAME: ${{ vars.RELEASE_GIT_NAME }}
+      RELEASE_GIT_EMAIL: ${{ vars.RELEASE_GIT_EMAIL }}
+    steps:
+      - name: The release commit's author is set by the repository
+        run: test -n "$RELEASE_GIT_NAME" && test -n "$RELEASE_GIT_EMAIL" || { echo "Set the repository variables RELEASE_GIT_NAME and RELEASE_GIT_EMAIL"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: git switch -c release/next
+      - run: bun node_modules/.bin/changeset version
+      # The lockfile records each workspace's version; nothing else in it moves.
+      - run: bun install --lockfile-only
+      - run: bun run api:update
+      - run: git add -A
+      - run: git -c user.name="$RELEASE_GIT_NAME" -c user.email="$RELEASE_GIT_EMAIL" commit -m "Version the packages."
+      # Never main, and never over an existing branch: a release/next that is still there has to be dealt with first.
+      - run: git push origin HEAD:refs/heads/release/next
+
+  publish:
+    needs: [pack]
+    if: inputs.step == 'publish' && github.ref == 'refs/heads/main' && vars.LTS_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarballs
+          path: ${{ runner.temp }}/tarballs
+      - run: bun install --frozen-lockfile
+      - run: bun tools/release/src/publish.ts "$RUNNER_TEMP/tarballs"
+        env:
+          LTS_PUBLISH_ENABLED: ${{ vars.LTS_PUBLISH_ENABLED }}

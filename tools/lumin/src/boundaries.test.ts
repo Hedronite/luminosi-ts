@@ -46,6 +46,12 @@ describe("packages and apps never import tools", () => {
     expect(result.output).toContain("products-never-import-tools: apps/site/src/main.ts → tools/helper/src/helper.ts");
   });
 
+  it("still sees lumin under the name it is published as", () => {
+    const result = cruise("lumin", { "apps/site/src/main.ts": 'import "@hedronite/lumin/dist/run.js";\n' });
+    expect(result.ok).toBe(false);
+    expect(result.output).toContain("products-never-import-tools: apps/site/src/main.ts → @hedronite/lumin/dist/run.js");
+  });
+
   it("lets an app serve a .glb the asset pipeline built, and nothing else under that folder", () => {
     const model = "tools/assets/dist/models/model.glb";
     const allowed = cruise("glb", { [model]: "glTF", "apps/site/src/main.ts": 'import model from "../../../tools/assets/dist/models/model.glb?url";\n\nconsole.log(model);\n' });

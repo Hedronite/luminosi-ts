@@ -1,5 +1,6 @@
 // What the MCP tests share: a scripted client that runs a session against the server in this process, and the few helpers for reading what comes back.
 import { Readable } from "node:stream";
+import { repoHost } from "./repo.js";
 import { serve } from "./server.js";
 import type { Options } from "./tools.js";
 
@@ -39,6 +40,7 @@ export async function session(options: Options, messages: readonly (Json | strin
       return Promise.resolve();
     },
     options,
+    repoHost,
   );
   return lines.map((line) => record(JSON.parse(line)));
 }

@@ -28,13 +28,17 @@
     },
     "tools/lumin": {
       "entry": [
-        "src/cli.ts"
+        "src/cli.ts",
+        "src/bin.ts"
       ],
       "project": [
         "src/**/*.ts"
       ]
     },
     "tools/release": {
+      "entry": [
+        "src/consumer/inside.ts"
+      ],
       "project": [
         "src/**/*.ts"
       ],
@@ -47,6 +51,7 @@
         "@hedronite/lts-icons-isocons",
         "@hedronite/lts-icons-lucide",
         "@hedronite/lts-icons-stash",
+        "@hedronite/lumin",
         "@hedronite/lts-materials",
         "@hedronite/lts-objects",
         "@hedronite/lts-postfx",

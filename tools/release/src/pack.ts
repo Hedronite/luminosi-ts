@@ -5,12 +5,12 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { promisify } from "node:util";
-import { packagesDir, publishableFolders } from "./packages.js";
+import { pathOf, publishableFolders, root } from "./packages.js";
 
 const run = promisify(execFile);
 
 export interface Packed {
-  /** The folder under packages/. */
+  /** The package's folder name: under packages/, or `lumin` under tools/. */
   readonly folder: string;
   /** The manifest as the tarball carries it. */
   readonly manifest: unknown;
@@ -18,6 +18,8 @@ export interface Packed {
   readonly files: readonly string[];
   /** Where the tarball was unpacked. */
   readonly dir: string;
+  /** The tarball itself. */
+  readonly tarball: string;
 }
 
 const filesIn = (dir: string): readonly string[] =>
@@ -29,12 +31,12 @@ const filesIn = (dir: string): readonly string[] =>
 async function packOne(folder: string, into: string): Promise<Packed> {
   const out = join(into, folder);
   mkdirSync(out);
-  const { stdout } = await run("bun", ["pm", "pack", "--destination", out, "--quiet", "--ignore-scripts"], { cwd: join(packagesDir, folder) });
+  const { stdout } = await run("bun", ["pm", "pack", "--destination", out, "--quiet", "--ignore-scripts"], { cwd: join(root, pathOf(folder)) });
   const tarball = stdout.trim().split("\n").at(-1) ?? "";
   await run("tar", ["-xzf", tarball, "-C", out]);
   const dir = join(out, "package");
   const manifest: unknown = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
-  return { folder, manifest, files: filesIn(dir), dir };
+  return { folder, manifest, files: filesIn(dir), dir, tarball };
 }
 
 /** Every publishable package, packed. `dispose` removes the temporary folder. */

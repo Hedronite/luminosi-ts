@@ -5,11 +5,19 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fail, ok, type Envelope } from "./envelope.js";
+import { isPortable, runPortable, type CommandHost } from "./run.js";
 
 /** The file commands, loaded on demand: they read built packages, and `vendor` must work in a fresh clone. */
 const commands = () => import("./commands.js");
 /** The repository root: this file sits three levels down. */
 const root = resolve(import.meta.dirname, "../../..");
+
+/** The portable commands, over this checkout: every scene operation, and the icon packs as their own package lists them. */
+const host: CommandHost = {
+  sourceRoot: root,
+  operations: async () => (await import("./scene/table.js")).operations,
+  iconPacks: async () => (await import("@hedronite/lts-icon-packs")).iconPacks,
+};
 
 const usage = "commands: kinds | scene validate|diff|patch|export|render (a scene document: lumin scene, or the lumin-scene skill) | mcp [--root PATH]... [--allow-write] [--allow-render] (the scene and asset tools over stdio, for an MCP client) | list [--kind --package --tag --limit --newest] | search QUERY [--kind --limit] | show ID | packages | icon-packs | budgets | boundaries [--package] | check [--only a,b --keep-going] | new-icon ID --name N --tags a,b (--svg FILE | --stdin) [--dry-run] | new-object ID (--from-image IMG | --from-workspace DIR) [--name N --tags a,b --dry-run] | review-object --spec FILE --reference IMG [--out DIR --look L --yaw D --pitch D] | study VENDOR[/PATH] [--limit] | adopt VENDOR/PATH --as KIND --id ID [--name N --dry-run] | adopt-skill VENDOR/SKILL-DIR [--dry-run --force] | vendor fetch [FOLDER...] [--force] | vendor verify [FOLDER...] | ui-facts FILE... | ui-render --url URL [--views a,b] (for the lumin-ui skill) | tokens export --look ID --format dtcg|figma [--out FILE] [--include-scales|--no-include-scales] | tokens import FILE --format dtcg|figma --id SLUG --name NAME [--dry-run] [--strict] [--out FILE] | add <id> --dir DIR [--dry-run] [--force]";
 
@@ -21,21 +29,15 @@ async function readStdin(): Promise<string> {
 
 async function run(argv: readonly string[]): Promise<Envelope> {
   const [command = "", ...rest] = argv;
-  if (command === "tokens") return (await import("./tokens/command.js")).tokensCommand(rest);
-  if (command === "add") return (await import("./add/command.js")).addCommand(rest, root);
-  // The scene operations take their flags from the operation table, so they are read before the fixed list below.
-  if (command === "scene") return (await import("./scene/command.js")).sceneCommand(rest);
+  if (isPortable(command)) return runPortable(command, rest, host);
   let parsed;
   try {
     parsed = parseArgs({
       args: [...rest],
       allowPositionals: true,
       options: {
-        kind: { type: "string" },
         package: { type: "string" },
-        tag: { type: "string" },
         limit: { type: "string" },
-        newest: { type: "boolean" },
         only: { type: "string" },
         "keep-going": { type: "boolean" },
         name: { type: "string" },
@@ -66,19 +68,8 @@ async function run(argv: readonly string[]): Promise<Envelope> {
   if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) return fail(command, "usage", "--limit must be a positive integer");
   const csv = (value: string | undefined): readonly string[] => (value ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "");
   switch (command) {
-    case "kinds":
-      return (await commands()).kinds();
-    case "list":
-      return (await commands()).list({ ...(values.kind === undefined ? {} : { kind: values.kind }), ...(values.package === undefined ? {} : { package: values.package }), ...(values.tag === undefined ? {} : { tag: values.tag }), ...(limit === undefined ? {} : { limit }), newest: values.newest === true });
-    case "search":
-      return (await commands()).search(positionals.join(" "), { ...(values.kind === undefined ? {} : { kind: values.kind }), ...(limit === undefined ? {} : { limit }) });
-    case "show":
-      if (positionals[0] === undefined) return fail("show", "usage", "show needs an asset id");
-      return (await commands()).show(positionals[0]);
     case "packages":
       return (await commands()).packages();
-    case "icon-packs":
-      return (await commands()).iconPacks();
     case "budgets":
       return (await commands()).budgets();
     case "boundaries":
@@ -187,7 +178,8 @@ async function run(argv: readonly string[]): Promise<Envelope> {
 
 if (process.argv[2] === "mcp") {
   // The MCP server speaks JSON-RPC on stdout for as long as its input lasts, so it prints no envelope of its own; it ends when stdin does.
-  process.exitCode = await (await import("./mcp/command.js")).mcpMain(process.argv.slice(3));
+  const [{ mcpMain }, { repoHost }] = await Promise.all([import("./mcp/command.js"), import("./mcp/repo.js")]);
+  process.exitCode = await mcpMain(process.argv.slice(3), repoHost);
 } else {
   const envelope = await run(process.argv.slice(2));
   console.log(JSON.stringify(envelope));

@@ -13,10 +13,11 @@ import { decodePng, type Picture } from "../../../stills/src/png.js";
 import { toCanonicalJson } from "@hedronite/lts-scene/emit";
 import { root } from "../commands.js";
 import { fail, ok, type Envelope } from "../envelope.js";
-import { failureEnvelope, loadDocument, type Context, type Files, type Source } from "./io.js";
+import { failureEnvelope, loadDocument, type Context, type Files } from "./io.js";
+import { MAX_SIDE, type RenderInput } from "./rows.js";
 
-/** The longest side a render may have, in pixels: the still page's own cap, asked here first so an oversized request never starts a browser. */
-export const MAX_SIDE = 2048;
+export { MAX_SIDE } from "./rows.js";
+
 /** The side a render has when none is given: the still rig's square, the size the goldens are. */
 const DEFAULT_SIDE = 512;
 
@@ -195,17 +196,6 @@ export async function renderScene(options: RenderOptions, paths: RenderPaths, fi
   const written = files.writeBytes(options.out, drawn.png, options.force === true);
   if (!written.ok) return failureEnvelope(command, written.failure);
   return ok(command, { out: resolve(options.out), ...size, sha256: createHash("sha256").update(drawn.png).digest("hex"), renderer: drawn.stage.renderer, frames: drawn.stage.frames });
-}
-
-/** What the table's `render` row is given: a document as every scene operation takes one, where to put the PNG, and the size and renderer. */
-export interface RenderInput {
-  readonly document: Source;
-  readonly out: string;
-  /** Pixels, as a number or as the digits a flag gives. */
-  readonly width?: number | string | undefined;
-  readonly height?: number | string | undefined;
-  readonly gpu?: boolean | undefined;
-  readonly force?: boolean | undefined;
 }
 
 /** A side as the row is given it: a number, or the digits of one from a flag. A text that is not digits stays as it is, for `checkSide` to name. */

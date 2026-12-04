@@ -5,11 +5,12 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import ts from "typescript";
 import { z } from "zod";
-import { packagesDir } from "./packages.js";
+import { pathOf, root } from "./packages.js";
 
 export const reportFile = "api-report.txt";
 
-const manifestShape = z.looseObject({ name: z.string(), exports: z.record(z.string(), z.record(z.string(), z.string())) });
+// A package that is only run (the command line) has no exports, and so an empty report.
+const manifestShape = z.looseObject({ name: z.string(), exports: z.record(z.string(), z.record(z.string(), z.string())).default({}) });
 
 /** An exported entry that has declarations: the specifier after the package name, and its declaration file. */
 interface Entry {
@@ -79,9 +80,9 @@ export function render(name: string, entries: readonly Entry[], read: (path: str
 
 /** The report of one built package. Throws if it is not built. */
 export function reportOf(folder: string): string {
-  const dir = join(packagesDir, folder);
+  const dir = join(root, pathOf(folder));
   const manifest = manifestShape.parse(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")));
-  if (!existsSync(join(dir, "dist"))) throw new Error(`packages/${folder} is not built: run \`bun run build\``);
+  if (!existsSync(join(dir, "dist"))) throw new Error(`${pathOf(folder)} is not built: run \`bun run build\``);
   return render(manifest.name, entriesOf(dir, manifest.exports), (path) => readFileSync(join(dir, path), "utf8"));
 }
 

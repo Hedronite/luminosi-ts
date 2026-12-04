@@ -13,7 +13,7 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Jobs run side by side: static, unit, forge, the loose golden check, and the browser suites in shards. `check` and `container`
+# Jobs run side by side: static, unit, forge, the release pack, the loose golden check, and the browser suites in shards. `check` and `container`
 # are the required statuses (ruleset 27350458); each is a plain aggregate over the jobs behind it.
 #
 # Caches: the Bun package store (key: bun.lock), Turborepo's local cache (.turbo; the newest entry of the
@@ -287,10 +287,46 @@ jobs:
           path: playwright-report
           retention-days: 7
 
+  # What a release would send, checked on every pull request: each publishable package packed with `bun pm pack`, its
+  # manifest, license and API lints, and the packed-tarball consumer test, which installs and uses them with the network
+  # cut. Nothing here publishes, dry run included.
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo
+          key: turbo-pack-${{ github.sha }}
+          restore-keys: turbo-pack-
+      - run: bun install --frozen-lockfile
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .vendor
+          key: vendor-${{ runner.os }}-${{ hashFiles('assets/vendor/*/vendor.json') }}
+          restore-keys: vendor-${{ runner.os }}-
+      - run: bun run vendor:fetch
+      - run: bun run build
+      - run: bunx turbo run test --filter=tool-release
+      - run: bun run consumer:prime
+      - run: bun run consumer
+
   # Required statuses. Each passes only when every job behind it succeeded.
   check:
     if: always()
-    needs: [static, unit, forge, e2e, golden]
+    needs: [static, unit, forge, e2e, golden, pack]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

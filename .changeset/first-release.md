@@ -17,6 +17,7 @@
 "@hedronite/lts-scenes": minor
 "@hedronite/lts-shaders": minor
 "@hedronite/lts-tokens": minor
+"@hedronite/lumin": minor
 ---
 
-First release of the LuminosiTS libraries, with the icon packs split into one package per source.
+First release of the LuminosiTS libraries, with the icon packs split into one package per source, and of the `lumin` command line.

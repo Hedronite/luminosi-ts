@@ -3,7 +3,7 @@
 // What it writes to its output is JSON-RPC messages, one to a line, and nothing else; it writes nothing to stderr.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createTools, type Options, type Tools } from "./tools.js";
+import { createTools, type Host, type Options, type Tools } from "./tools.js";
 
 /** The longest line the server reads, in bytes. A longer one is answered with an error and skipped to its end; nothing of it is parsed. */
 export const MAX_LINE = 1_048_576;
@@ -126,8 +126,8 @@ async function handle(text: string, tools: Tools, options: Options): Promise<Mes
 }
 
 /** Serves one client: reads lines from `input`, writes each reply with `emit`, and returns when the input ends. Requests are answered one at a time, in order. */
-export async function serve(input: AsyncIterable<unknown>, emit: (line: string) => Promise<void>, options: Options): Promise<void> {
-  const tools = createTools(options);
+export async function serve(input: AsyncIterable<unknown>, emit: (line: string) => Promise<void>, options: Options, host: Host): Promise<void> {
+  const tools = createTools(options, host);
   for await (const line of linesOf(input)) {
     const reply = "tooLong" in line ? refuse(null, INVALID_REQUEST, `a line is at most ${String(MAX_LINE)} bytes: this one was over, and was skipped`) : line.text.trim() === "" ? undefined : await handle(line.text, tools, options);
     if (reply !== undefined) await emit(JSON.stringify(reply));

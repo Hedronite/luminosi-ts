@@ -37,6 +37,12 @@ describe("manifestProblems", () => {
   it.each([
     ["a workspace range", { dependencies: { x: "workspace:*" } }, 'dependencies.x is still "workspace:*"'],
     ["a catalog range", { peerDependencies: { x: "catalog:" } }, 'peerDependencies.x is still "catalog:"'],
+    ["a file: range", { dependencies: { x: "file:../core" } }, 'dependencies.x is "file:../core", not a semver range'],
+    ["a link: range", { devDependencies: { x: "link:../core" } }, 'devDependencies.x is "link:../core", not a semver range'],
+    ["a git address", { optionalDependencies: { x: "git+https://example.invalid/x.git" } }, "not a semver range"],
+    ["a dist-tag", { dependencies: { x: "latest" } }, 'dependencies.x is "latest", not a semver range'],
+    ["an alias", { dependencies: { x: "npm:y@^1.0.0" } }, "not a semver range"],
+    ["an empty range", { peerDependencies: { x: "" } }, "not a semver range"],
     ["another scope", { name: "lts-core" }, "is not under @hedronite/"],
     ["an unknown license", { license: "MIT AND Fish" }, "is not a license expression"],
     ["no repository", { repository: undefined }, "repository must be"],
@@ -51,6 +57,19 @@ describe("manifestProblems", () => {
     ["no exports", { exports: undefined }, "no exports"],
   ])("refuses %s", (_label, manifest, message) => {
     expect(problemsWith(manifest)).toContain(message);
+  });
+
+  it("takes every shape of semver range", () => {
+    const ranges = ["0.0.0", "^4.6.7", "~1.2", ">=22.11", "^19.0.0 || ^20.0.0", "1.2.3 - 2.0.0", ">=1.0.0 <2.0.0", "*", "1.x", "1.0.0-beta.1", "^0.187.0"];
+    const refused = ranges.filter((range) => problemsWith({ dependencies: { x: range } }) !== "");
+    expect(refused).toEqual([]);
+  });
+
+  it("takes a package that is run rather than imported, and refuses a bin that is not packed", () => {
+    const run = { exports: undefined, bin: { lumin: "./dist/index.js" } };
+    expect(problemsWith(run)).toBe("");
+    expect(problemsWith({ ...run, bin: { lumin: "./dist/gone.js" } })).toContain("bin.lumin: ./dist/gone.js is not in the tarball");
+    expect(problemsWith({ ...run, files: ["lib"] })).toContain('bin.lumin: ./dist/index.js is outside "files"');
   });
 
   it("refuses a tarball without a LICENSE, with source maps, with tests, or with a module that has no declaration", () => {
@@ -81,8 +100,9 @@ describe("the packed packages", () => {
     dispose();
   });
 
-  it("covers every folder under packages/", () => {
+  it("covers every folder under packages/ and the command line", () => {
     expect(packed.map((one) => one.folder)).toEqual(publishableFolders());
+    expect(publishableFolders()).toContain("lumin");
     expect(packed.length).toBeGreaterThan(10);
   });
 

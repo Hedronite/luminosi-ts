@@ -5,7 +5,7 @@ import { dirname, extname, join, posix, relative } from "node:path";
 import ts from "typescript";
 
 /** Techniques a module shows, read from its imports and its text. */
-export const techniques = [
+const techniques = [
   "tsl",
   "glsl",
   "fullscreen",
@@ -26,10 +26,10 @@ export const techniques = [
 export type Technique = (typeof techniques)[number];
 
 /** What a module most likely is, for adoption. */
-export type Role = "tsl-material" | "glsl-shader" | "screen-shader" | "geometry" | "component" | "audio" | "ui" | "logic" | "types";
+type Role = "tsl-material" | "glsl-shader" | "screen-shader" | "geometry" | "component" | "audio" | "ui" | "logic" | "types";
 
 /** The library kind a role ports to, and the package that would hold it. */
-export const roleTargets: Partial<Record<Role, { readonly kind: string; readonly package: string }>> = {
+const roleTargets: Partial<Record<Role, { readonly kind: string; readonly package: string }>> = {
   "tsl-material": { kind: "shader", package: "@hedronite/lts-shaders" },
   "glsl-shader": { kind: "shader", package: "@hedronite/lts-shaders" },
   "screen-shader": { kind: "effect", package: "@hedronite/lts-postfx" },
