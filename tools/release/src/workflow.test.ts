@@ -1,5 +1,7 @@
 // The workflows, read as data: what could publish, when, and with what. And what a publish would do, without doing one.
-import { readdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -13,7 +15,9 @@ const job = z.looseObject({
   if: z.string().optional(),
   environment: z.unknown().optional(),
   permissions,
-  steps: z.array(z.looseObject({ run: z.string().optional(), uses: z.string().optional(), env: z.record(z.string(), z.string()).optional(), with: z.record(z.string(), z.unknown()).optional() })).optional(),
+  uses: z.string().optional(),
+  secrets: z.unknown().optional(),
+  steps: z.array(z.looseObject({ id: z.string().optional(), if: z.string().optional(), run: z.string().optional(), uses: z.string().optional(), env: z.record(z.string(), z.string()).optional(), with: z.record(z.string(), z.unknown()).optional() })).optional(),
 });
 const workflow = z.looseObject({ on: z.record(z.string(), z.unknown()), permissions, jobs: z.record(z.string(), job) });
 type Workflow = z.infer<typeof workflow>;
@@ -119,5 +123,157 @@ describe("publishOrder", () => {
     expect(publishCommand("x.tgz")).toEqual(["npm", "publish", "x.tgz", "--provenance", "--access", "public"]);
     expect(["11.5.1", "11.19.1", "12.0.0"].filter(npmIsTooOld)).toEqual([]);
     expect(["11.5.0", "11.4.9", "10.9.9", "nonsense"].filter(npmIsTooOld)).toHaveLength(4);
+  });
+});
+
+/** The actions a workflow may use, each pinned to a commit. Anything else, a publishing action among them, is refused. */
+const allowedActions: ReadonlySet<string> = new Set(["actions/cache", "actions/checkout", "actions/download-artifact", "actions/setup-node", "actions/upload-artifact", "oven-sh/setup-bun"]);
+
+/** The only secrets any workflow may name, and only the Pages workflow: its four inputs. */
+const pagesInputs = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CF_PAGES_PROJECT_CATALOG", "CF_PAGES_PROJECT_SITE"];
+
+/** Every workflow, held to the actions it may use and the secrets it may name. */
+export function everyWorkflowProblems(all: Readonly<Record<string, string>>): readonly string[] {
+  return Object.entries(all).flatMap(([file, source]) => {
+    const parsed = read(source);
+    const used = Object.values(parsed.jobs).flatMap((one) => [one.uses, ...(one.steps ?? []).map((step) => step.uses)]).filter((uses) => uses !== undefined);
+    const refused = used.filter((uses) => {
+      const [action = "", ref = ""] = uses.split("@");
+      return !allowedActions.has(action) || !/^[0-9a-f]{40}$/.test(ref);
+    });
+    // Every mention of the secrets context, however it is written, outside comments.
+    const mentions = source.replace(/^\s*#.*$/gm, "").match(/\bsecrets\b(\.[A-Za-z_][A-Za-z0-9_]*)?/g) ?? [];
+    const named = mentions.filter((mention) => !(file === "pages.yml" && pagesInputs.some((name) => mention === `secrets.${name}`)));
+    // Only the Pages workflow deploys: no other may so much as run the tool, with or without a token.
+    const deploys = file === "pages.yml" ? [] : (source.replace(/^\s*#.*$/gm, "").match(/\bwrangler\b|\bpages\s+deploy\b/gi) ?? []);
+    return [
+      ...refused.map((uses) => `${file} uses ${uses}, which is not an allowed action pinned to a commit`),
+      ...named.map((mention) => `${file} names ${mention}`),
+      ...deploys.map((mention) => `${file} deploys: ${mention}`),
+    ];
+  });
+}
+
+const upload = (app: string): string => `bunx wrangler@4.171.0 pages deploy apps/${app}/dist --project-name="$CF_PAGES_PROJECT_${app.toUpperCase()}"`;
+const ready = "steps.inputs.outputs.ready == 'true'";
+
+/** What lets, or stops, a deploy. */
+export function pagesProblems(source: string): readonly string[] {
+  const parsed = read(source);
+  const problems: string[] = [];
+  const say = (ok: boolean, problem: string): void => {
+    if (!ok) problems.push(problem);
+  };
+  say(Object.keys(parsed.on).join() === "workflow_dispatch", `pages is triggered by ${Object.keys(parsed.on).join(", ")}, not by dispatch alone`);
+  say(JSON.stringify(parsed.permissions) === '{"contents":"read"}' && Object.values(parsed.jobs).every((one) => one.permissions === undefined), "pages has more than read access");
+  say(Object.keys(parsed.jobs).join() === "deploy", "pages has a job beside deploy");
+  const deploy = parsed.jobs["deploy"];
+  say(deploy?.if === "github.ref == 'refs/heads/main'", `pages deploys if: ${deploy?.if ?? "always"}`);
+  say(deploy?.environment === "pages", "pages does not run in the pages environment");
+  const steps = parsed.jobs["deploy"]?.steps ?? [];
+  const [check, ...rest] = steps;
+  say(check?.id === "inputs" && check.if === undefined && pagesInputs.every((name) => check.run?.includes(name) === true), "pages does not first check its four inputs");
+  say(rest.length > 0 && rest.every((step) => step.if === ready), "a step of pages runs without the check having passed");
+  const uploads = steps.map((step) => step.run ?? "").filter((run) => /wrangler/.test(run));
+  say(JSON.stringify(uploads) === JSON.stringify([upload("catalog"), upload("site")]), `pages runs wrangler as: ${uploads.join("; ") || "never"}`);
+  // The API token: in the env of the check and of the two uploads, and nowhere else in the file.
+  const tokens = (value: unknown): number => JSON.stringify(value ?? null).match(/secrets\.CLOUDFLARE_API_TOKEN/g)?.length ?? 0;
+  const using = steps.filter((step) => step.id === "inputs" || /wrangler/.test(step.run ?? ""));
+  say(tokens(parsed) === using.reduce((sum, step) => sum + tokens(step.env), 0), "pages gives the API token to more than the check and the uploads");
+  return problems;
+}
+
+const pages = text("pages.yml");
+const all = Object.fromEntries(files.map((file) => [file, text(file)]));
+
+describe("every workflow", () => {
+  it("uses only the allowed actions, pinned, and names no secret but the four Pages inputs in pages.yml", () => {
+    expect(Object.keys(all).sort()).toEqual(["ci.yml", "pages.yml", "release.yml"]);
+    expect(everyWorkflowProblems(all)).toEqual([]);
+  });
+
+  const withStep = (file: string, step: string): Readonly<Record<string, string>> => ({ ...all, [file]: edit(all[file] ?? "", "      - run: bun run consumer\n", `      - run: bun run consumer\n${step}`) });
+
+  it("would not pass a publishing action with a token in the pull request's pack job", () => {
+    const found = everyWorkflowProblems(withStep("ci.yml", "      - uses: JS-DevTools/npm-publish@v3\n        with:\n          token: ${{ secrets.NPM_TOKEN }}\n")).join("\n");
+    expect(found).toContain("ci.yml uses JS-DevTools/npm-publish@v3, which is not an allowed action");
+    expect(found).toContain("ci.yml names secrets.NPM_TOKEN");
+  });
+
+  it.each([
+    ["a changesets publish action, pinned", "      - uses: changesets/action@0123456789012345678901234567890123456789\n", "changesets/action"],
+    ["an allowed action by tag", "      - uses: actions/checkout@v7\n", "actions/checkout@v7"],
+    ["a Pages input outside pages.yml", "      - run: echo ${{ secrets.CLOUDFLARE_API_TOKEN }}\n", "ci.yml names secrets.CLOUDFLARE_API_TOKEN"],
+    ["the whole secrets context", "      - run: echo '${{ toJSON(secrets) }}'\n", "ci.yml names secrets"],
+    ["a secret by index", "      - run: echo ${{ secrets['NPM_TOKEN'] }}\n", "ci.yml names secrets"],
+  ])("would not pass %s", (_label, step, problem) => {
+    expect(everyWorkflowProblems(withStep("ci.yml", step)).join("\n")).toContain(problem);
+  });
+
+  it.each([
+    ["wrangler uploading from the pull request's pack job, with no secret", "ci.yml", "      - run: bunx wrangler@4.171.0 pages deploy apps/site/dist\n", "ci.yml deploys: wrangler"],
+    ["another way to say the same", "ci.yml", "      - run: npx cf pages  deploy apps/site/dist\n", "ci.yml deploys: pages  deploy"],
+    ["wrangler in the release workflow", "release.yml", "      - run: npx Wrangler deploy\n", "release.yml deploys: Wrangler"],
+  ])("would not pass %s", (_label, file, step, problem) => {
+    expect(everyWorkflowProblems(withStep(file, step)).join("\n")).toContain(problem);
+  });
+
+  it("would not pass a third secret in pages.yml, or inherited secrets", () => {
+    expect(everyWorkflowProblems({ ...all, "pages.yml": edit(pages, "secrets.CLOUDFLARE_ACCOUNT_ID }}\n        run:", "secrets.OTHER }}\n        run:") }).join()).toContain("pages.yml names secrets.OTHER");
+    expect(everyWorkflowProblems({ ...all, "x.yml": "on:\n  push:\njobs:\n  a:\n    uses: o/r/.github/workflows/w.yml@main\n    secrets: inherit\n" }).join()).toContain("x.yml names secrets");
+  });
+});
+
+describe("the Pages workflow", () => {
+  it("is run by hand, checks its inputs first, and uploads the two built apps", () => {
+    expect(pagesProblems(pages)).toEqual([]);
+  });
+
+  it.each([
+    ["a push trigger", "on:\n  workflow_dispatch:", "on:\n  push:\n  workflow_dispatch:", "triggered by push"],
+    ["an upload that skips the check", `--project-name="$CF_PAGES_PROJECT_SITE"\n        if: ${ready}\n`, '--project-name="$CF_PAGES_PROJECT_SITE"\n', "without the check"],
+    ["an unpinned wrangler", "bunx wrangler@4.171.0 pages deploy apps/site", "bunx wrangler pages deploy apps/site", "pages runs wrangler as"],
+    ["another folder uploaded", "pages deploy apps/site/dist", "pages deploy apps/site", "pages runs wrangler as"],
+    ["write access", "permissions:\n  contents: read\n", "permissions:\n  contents: write\n", "more than read access"],
+    ["an input left out of the check", "CF_PAGES_PROJECT_CATALOG CF_PAGES_PROJECT_SITE; do", "CF_PAGES_PROJECT_CATALOG; do", "does not first check"],
+    ["the main guard gone", "    if: github.ref == 'refs/heads/main'\n", "", "pages deploys if: always"],
+    ["a guard for another branch", "github.ref == 'refs/heads/main'", "github.ref != 'refs/heads/main'", "pages deploys if:"],
+    ["no environment", "    environment: pages\n", "", "not run in the pages environment"],
+    ["the token given to the whole job", "    env:\n      CF_PAGES_PROJECT_CATALOG:", "    env:\n      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}\n      CF_PAGES_PROJECT_CATALOG:", "more than the check and the uploads"],
+    ["the token given to every job", "permissions:\n  contents: read\n", "permissions:\n  contents: read\nenv:\n  T: ${{ secrets.CLOUDFLARE_API_TOKEN }}\n", "more than the check and the uploads"],
+    ["the token given to the build", "      - run: bun run build\n", "      - run: bun run build\n        env:\n          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}\n", "more than the check and the uploads"],
+  ])("would not be with %s", (_label, from, to, problem) => {
+    expect(pagesProblems(edit(pages, from, to)).join("\n")).toContain(problem);
+  });
+
+  it("never has wrangler as a dependency of the repository", () => {
+    const manifests = ["package.json", ...["apps", "packages", "tools"].flatMap((folder) => readdirSync(join(root, folder)).map((name) => `${folder}/${name}/package.json`))];
+    expect(manifests.filter((path) => /"wrangler"\s*:/.test(readFileSync(join(root, path), "utf8")))).toEqual([]);
+  });
+
+  /** Runs the check step's own script, as the runner's shell would, with the given inputs set. */
+  const checkStep = (set: readonly string[]): { readonly out: string; readonly output: string; readonly status: number | null } => {
+    const dir = mkdtempSync(join(tmpdir(), "lts-pages-"));
+    try {
+      const output = join(dir, "output");
+      writeFileSync(output, "");
+      const script = read(pages).jobs["deploy"]?.steps?.[0]?.run ?? "exit 9";
+      const result = spawnSync("bash", ["-e", "-c", script], { encoding: "utf8", env: { PATH: process.env["PATH"] ?? "", GITHUB_OUTPUT: output, ...Object.fromEntries(set.map((name) => [name, "x"])) } });
+      return { out: result.stdout, output: readFileSync(output, "utf8"), status: result.status };
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it("passes, deploys nothing and says what is missing when the repository holds none of the inputs", () => {
+    expect(checkStep([])).toEqual({ status: 0, output: "ready=false\n", out: `::notice::No deploy: this repository does not hold ${pagesInputs.join(" ")}\n` });
+  });
+
+  it.each(pagesInputs)("deploys nothing and names %s when it alone is missing", (missing) => {
+    expect(checkStep(pagesInputs.filter((name) => name !== missing))).toEqual({ status: 0, output: "ready=false\n", out: `::notice::No deploy: this repository does not hold ${missing}\n` });
+  });
+
+  it("goes on when it holds all four", () => {
+    expect(checkStep(pagesInputs)).toEqual({ status: 0, output: "ready=true\n", out: "" });
   });
 });

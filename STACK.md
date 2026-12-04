@@ -299,6 +299,14 @@ after `init()`, and the e2e specs hold each viewport to it with `expectRenderer`
 
 ---
 
+### Hosting and releasing
+
+Two hosts serve the built apps. The Caddy container (`deploy/Caddyfile`) is the one in use; Cloudflare Pages is prepared, from `_headers` and `404.html` files in each app's `public/`, and not deployed. `tools/release/src/deploy/table.ts` is the one table of what each path gets from each: a reader of the Caddyfile (which refuses a directive it does not model) and a reader of Pages' documented rules are checked against it offline, a real Caddy in the container lane, and a live Pages site with `deploy/verify.ts`. Where the two differ, the row says why.
+
+Releases are versioned with changesets and packed with `bun pm pack`. `release.yml` and `pages.yml` run by hand only and do nothing without inputs that only the repository owner can supply: [`RELEASING.md`](RELEASING.md).
+
+---
+
 ## 6. Choosing between them
 
 - **The platform first.** If HTML or CSS can do it (a dialog, a popover, a container query, a transition), don't add JavaScript for it.

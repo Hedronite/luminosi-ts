@@ -9,6 +9,10 @@ COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /repo
 COPY . .
 RUN bun install --frozen-lockfile && bun run icons:check && bun run build
+# The files only Cloudflare Pages reads: Caddy would serve them as files, so they are not part of this image.
+RUN rm \
+    apps/catalog/dist/_headers apps/catalog/dist/element/404.html apps/catalog/dist/assets/404.html \
+    apps/site/dist/_headers apps/site/dist/404.html
 
 # --- serve: static files only, no Node or Bun at runtime ---
 FROM caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d

@@ -30,6 +30,11 @@ bun run e2e            # Playwright smoke + axe on the built catalog (after buil
 bun run e2e:webgpu     # the 3D stages on the real WebGPU backend (a machine with a GPU; never in CI; see STACK.md)
 bun run forge:test     # the vendored img-to-object forge's own tests (Python 3.10+, standard library only)
 bun run check          # all of the above, in CI order
+bun run release:status # a branch that changes a package carries a changeset
+bun run api:update     # record each package's API report after a change to its public types
+bun run consumer:prime # fetch the third-party packages the consumer test installs (network)
+bun run consumer       # install every package from its tarball and use it, with the network cut
+bun tools/release/src/deploy/verify.ts https://<catalog> https://<site>   # a live Pages deploy against the hosting table
 bun run dev            # the catalog at http://localhost:5173
 bun run --filter site dev   # the Astro page
 docker compose up -d --build   # catalog on :4180, site on :4181, served by Caddy (deploy/Caddyfile)
@@ -37,6 +42,8 @@ bun run e2e:container  # the same e2e suite against the running container
 ```
 
 The container builds from source and serves static files only (no Node or Bun at runtime). It runs as an unprivileged user with a read-only root and no capabilities. The catalog's CSP is a header in `deploy/Caddyfile`; the site's comes from Astro (`security.csp` in `apps/site/astro.config.mjs`), which hashes its inline island scripts. Never add `'unsafe-inline'` to `script-src`. Images are local; nothing is pushed to a registry.
+
+Cloudflare Pages gets the same headers from `apps/catalog/public/_headers` and `apps/site/public/_headers`, and its 404s from the `404.html` files beside them; the container image leaves those files out. Both hosts are held to one table (`tools/release/src/deploy/table.ts`): change a header in one and the table, the other and the test change with it. Publishing and deploying are run by hand and are described in [`RELEASING.md`](RELEASING.md).
 
 `bun run check` is the definition of done until Web-TOPS can gate this repo.
 

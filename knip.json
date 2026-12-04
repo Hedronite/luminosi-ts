@@ -37,7 +37,8 @@
     },
     "tools/release": {
       "entry": [
-        "src/consumer/inside.ts"
+        "src/consumer/inside.ts",
+        "src/deploy/verify.ts"
       ],
       "project": [
         "src/**/*.ts"
