@@ -28,6 +28,7 @@
     "@hedronite/lts-shaders": "workspace:*",
     "@hedronite/lts-tokens": "workspace:*",
     "tool-vendor": "workspace:*",
+    "typescript": "6.0.3",
     "vitest": "catalog:",
     "zod": "catalog:"
   }
