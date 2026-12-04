@@ -51,7 +51,7 @@ function NumberControl({ id, field, value, set, describedBy, apply }: ControlPro
             setDraft(undefined);
             setRefused(!apply(Number(Number(event.target.value).toFixed(places))));
           }}
-          className="min-w-0 flex-1 accent-accent"
+          className="min-h-6 min-w-0 flex-1 accent-accent"
         />
       ) : null}
       <input

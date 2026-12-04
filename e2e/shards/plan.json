@@ -1,12 +1,12 @@
 {
   "shards": 6,
   "longestSeconds": 82,
-  "mean": 262.3,
-  "slowest": 264.7,
+  "mean": 265.4,
+  "slowest": 269.3,
   "plan": [
     {
       "shard": 1,
-      "seconds": 259.5,
+      "seconds": 265.6,
       "locations": [
         "e2e/effects.spec.ts:14",
         "e2e/element.spec.ts:119",
@@ -44,7 +44,8 @@
         "e2e/catalog.spec.ts:295",
         "e2e/catalog.spec.ts:327",
         "e2e/catalog.spec.ts:519",
-        "e2e/catalog.spec.ts:623"
+        "e2e/catalog.spec.ts:623",
+        "e2e/targets.spec.ts:27"
       ]
     },
     {
@@ -119,7 +120,7 @@
     },
     {
       "shard": 4,
-      "seconds": 259.6,
+      "seconds": 265.7,
       "locations": [
         "e2e/effects.spec.ts:125",
         "e2e/effects.spec.ts:142",
@@ -156,7 +157,8 @@
         "e2e/catalog.spec.ts:231",
         "e2e/catalog.spec.ts:379",
         "e2e/catalog.spec.ts:553",
-        "e2e/catalog.spec.ts:637"
+        "e2e/catalog.spec.ts:637",
+        "e2e/targets.spec.ts:32"
       ]
     },
     {
@@ -206,7 +208,7 @@
     },
     {
       "shard": 6,
-      "seconds": 263.2,
+      "seconds": 269.3,
       "locations": [
         "e2e/effects.spec.ts:189",
         "e2e/effects.spec.ts:227",
@@ -246,7 +248,8 @@
         "e2e/catalog.spec.ts:310",
         "e2e/catalog.spec.ts:470",
         "e2e/catalog.spec.ts:575",
-        "e2e/catalog.spec.ts:663"
+        "e2e/catalog.spec.ts:663",
+        "e2e/targets.spec.ts:40"
       ]
     }
   ]
