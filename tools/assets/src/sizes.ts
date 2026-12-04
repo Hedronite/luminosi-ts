@@ -9,7 +9,9 @@
 //                map, a descriptor chunk) is still counted. Files in dist that nothing reaches are ignored: a Turborepo cache
 //                restore can leave chunks of an older build behind, and they ship to nobody.
 //   chunk set    one lazily imported chunk, found by name: that chunk and what it imports statically, past the gallery's shell (the
-//                parameter panel, which loads when the detail view of an asset with parameters opens)
+//                detail dialog, which loads with the first asset shown; the parameter panel, which loads inside it)
+//   opened       the detail dialog and what it imports statically are lazy, yet on the page whenever what it opens is: the lines that
+//                name it measure past them as well as past the shell, and the dialog's own line counts them
 //   styles       the stylesheets a page links: gzip -9 of each, counted once per line. CSS is what a reader downloads
 //                before the first paint and no JavaScript line sees it, which is why the catalog gets a line of its own
 //   objects      draw calls and triangles per object (objects.ts)
@@ -83,15 +85,18 @@ interface Bundle {
   readonly rest?: boolean;
   /** For a page of its own: the page whose whole reach this line counts *past* (everything it reaches is counted elsewhere). */
   readonly past?: string;
+  /** Lazy chunk names this line takes as already loaded, with what they import statically: it measures past them as past the shell. */
+  readonly opened?: readonly string[];
 }
 
 /** What each bundle budget measures. */
 const bundles: Readonly<Record<string, Bundle>> = {
   "catalog-gallery": { dist: "apps/catalog/dist", pages: ["index.html"] },
   "catalog-embed": { dist: "apps/catalog/dist", pages: ["embed.html"] },
-  "catalog-3d": { dist: "apps/catalog/dist", pages: ["index.html", "embed.html"], carries: ["isObject3D", "isWebGPURenderer"], shell: "index.html", exclude: ["Playground", "PlaygroundStage", "credits", "emit"] },
-  "catalog-panel": { dist: "apps/catalog/dist", pages: ["index.html"], chunk: "ParameterPanel" },
-  "catalog-playground": { dist: "apps/catalog/dist", pages: ["index.html"], chunk: ["Playground", "PlaygroundStage"], chunkLazy: true },
+  "catalog-3d": { dist: "apps/catalog/dist", pages: ["index.html", "embed.html"], carries: ["isObject3D", "isWebGPURenderer"], shell: "index.html", exclude: ["Playground", "PlaygroundStage", "credits", "emit"], opened: ["DetailDialog"] },
+  "catalog-detail": { dist: "apps/catalog/dist", pages: ["index.html"], chunk: "DetailDialog" },
+  "catalog-panel": { dist: "apps/catalog/dist", pages: ["index.html"], chunk: "ParameterPanel", opened: ["DetailDialog"] },
+  "catalog-playground": { dist: "apps/catalog/dist", pages: ["index.html"], chunk: ["Playground", "PlaygroundStage"], chunkLazy: true, opened: ["DetailDialog"] },
   "catalog-export": { dist: "apps/catalog/dist", pages: ["index.html"], chunk: ["credits", "emit"], chunkShell: ["emit"] },
   "site-island": { dist: "apps/site/dist", pages: ["index.html"] },
   "catalog-still": { dist: "apps/catalog/dist", pages: ["still.html"], past: "index.html" },
@@ -193,6 +198,14 @@ function closure(starts: readonly string[], lazy: boolean, skip: ReadonlySet<str
 /** The files the pages' HTML pulls in as scripts, with every file those import statically. */
 const reach = (dist: string, pages: readonly string[]): string[] => [...closure(pageScripts(dist, pages), false)].sort();
 
+/** `shell` and, for each lazy chunk of `shellPage` named in `opened`, that chunk and what it imports statically. */
+function withOpened(dist: string, shellPage: string, shell: ReadonlySet<string>, opened: readonly string[]): Set<string> {
+  if (opened.length === 0) return new Set(shell);
+  const named = chunkPattern(opened);
+  const chunks = [...closure(pageScripts(dist, [shellPage]), true)].filter((file) => named.test(basename(file)));
+  return new Set([...shell, ...closure(chunks, false)]);
+}
+
 /**
  * The 3D set. The shell is what the gallery page loads without any 3D (its own scripts and what they import statically; the
  * embed page's preloads are not part of it, so a chunk only the embed page preloads is counted when a 3D route reaches it):
@@ -202,10 +215,10 @@ const reach = (dist: string, pages: readonly string[]): string[] => [...closure(
  * builders). The set is everything the entries reach past the shell, so a chunk the markers do not see (a loader, an
  * environment map, a descriptor chunk) is still counted.
  */
-function reachThreeDWalked(dist: string, pages: readonly string[], markers: readonly string[], shellPage: string): readonly string[] {
+function reachThreeDWalked(dist: string, pages: readonly string[], markers: readonly string[], shellPage: string, opened: readonly string[]): readonly string[] {
   const carries = (files: Iterable<string>): boolean => [...files].some((file) => markers.some((marker) => readFileSync(file, "utf8").includes(marker)));
   const scripts = pageScripts(dist, pages);
-  const shell = closure(pageScripts(dist, [shellPage]).filter((script) => !carries(closure([script], false))), false);
+  const shell = withOpened(dist, shellPage, closure(pageScripts(dist, [shellPage]).filter((script) => !carries(closure([script], false))), false), opened);
   const lazyTargets = new Set<string>();
   for (const file of shell) for (const match of readFileSync(file, "utf8").matchAll(dynamicImport)) lazyTargets.add(resolve(dirname(file), match[1] ?? ""));
   const entries = [
@@ -215,11 +228,11 @@ function reachThreeDWalked(dist: string, pages: readonly string[], markers: read
   return [...closure(entries, true, shell)].sort();
 }
 
-function reachThreeD(dist: string, pages: readonly string[], markers: readonly string[], shellPage: string, exclude: readonly string[] = []): string[] {
+function reachThreeD(dist: string, pages: readonly string[], markers: readonly string[], shellPage: string, exclude: readonly string[] = [], opened: readonly string[] = []): string[] {
   const excluded = exclude.length === 0 ? undefined : chunkPattern(exclude);
   const isExcluded = (file: string): boolean => excluded?.test(basename(file)) ?? false;
   // Exclude from counting, never from the walk: any lazy chunk reached only through an excluded route still counts in catalog-3d.
-  return reachThreeDWalked(dist, pages, markers, shellPage).filter((file) => !isExcluded(file)).sort();
+  return reachThreeDWalked(dist, pages, markers, shellPage, opened).filter((file) => !isExcluded(file)).sort();
 }
 
 /** Lazy chunk sets: every chunk whose basename matches one of `names`, and what those chunks import statically, past the shell. */
@@ -230,8 +243,9 @@ function reachChunks(
   lazy = false,
   skipLazy: readonly string[] = [],
   shellChunks: readonly string[] = [],
+  opened: readonly string[] = [],
 ): string[] {
-  const shell = closure(pageScripts(dist, [shellPage]), false);
+  const shell = withOpened(dist, shellPage, closure(pageScripts(dist, [shellPage]), false), opened);
   const named = chunkPattern(names);
   const skip = skipLazy.length === 0 ? undefined : chunkPattern(skipLazy);
   const shellOnly = shellChunks.length === 0 ? undefined : chunkPattern(shellChunks);
@@ -306,12 +320,13 @@ export function measureBundles(root: string): Readonly<Record<string, BundleSize
           chunkLazy === true,
           id === "catalog-playground" ? ["credits", "emit", "finished", "FinishControls"] : [],
           bundle.chunkShell ?? [],
+          bundle.opened ?? [],
         )
       : bundle.past !== undefined
         ? reachPast(dist, bundle.pages, bundle.past)
         : carries === undefined || shell === undefined
           ? reach(dist, bundle.pages)
-          : reachThreeD(dist, bundle.pages, carries, shell, exclude);
+          : reachThreeD(dist, bundle.pages, carries, shell, exclude, bundle.opened ?? []);
   };
   // The lines that count a named set first, then the remainder lines against what they already count.
   for (const [id, bundle] of Object.entries(bundles)) if (bundle.rest !== true) measured.set(id, entry(bundle, id));

@@ -389,3 +389,64 @@ describe("measureBundles", () => {
     expect(names("catalog-3d")).not.toContain("orphan.js");
   });
 });
+
+describe("the detail dialog's lines", () => {
+  const root = mkdtempSync(join(tmpdir(), "lts-dialog-lines-"));
+  afterAll(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+  const write = (path: string, text: string): void => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  const html = (script: string): string => `<script type="module" src="${script}"></script>`;
+  const asset = (name: string, text: string): void => {
+    write(`apps/catalog/dist/assets/${name}`, text);
+  };
+  write("apps/catalog/dist/index.html", html("/assets/main.js"));
+  for (const name of ["embed", "element", "still", "finish-probe"]) {
+    write(`apps/catalog/dist/${name}.html`, html(`/assets/${name}.js`));
+    asset(`${name}.js`, "export const page = 1;");
+  }
+  write("apps/site/dist/index.html", html("/_astro/island.js"));
+  write("apps/site/dist/_astro/island.js", "export const i = 1;");
+  // The gallery loads neither the dialog nor the playground. The dialog imports two modules the playground imports too, and opens a panel
+  // and a 3D view on demand; the panel imports back from the dialog's own chunk, as a bundler does for what its parent already holds.
+  asset("main.js", 'import{r}from"./react.js";const d=()=>import(`./DetailDialog-d1.js`);const p=()=>import(`./Playground-p1.js`);export{r,d,p};');
+  asset("react.js", "export const r = 1;");
+  asset("DetailDialog-d1.js", 'import{c}from"./CopyButton-c1.js";import{l}from"./lazy-l1.js";const panel=()=>import(`./ParameterPanel-x1.js`);const view=()=>import(`./Viewport-v1.js`);export{c,l,panel,view};');
+  asset("CopyButton-c1.js", "export const c = 'a button the dialog and the playground share';");
+  asset("lazy-l1.js", "export const l = () => import(`./descriptors-q1.js`);");
+  asset("descriptors-q1.js", 'import{t}from"./three.js";export const q = t;');
+  asset("ParameterPanel-x1.js", 'import{c}from"./DetailDialog-d1.js";import{f}from"./paramFit-f1.js";export{c,f};');
+  asset("paramFit-f1.js", "export const f = 1;");
+  asset("Viewport-v1.js", 'import{t}from"./three.js";export const v = t;');
+  asset("Playground-p1.js", 'import{c}from"./CopyButton-c1.js";import{l}from"./lazy-l1.js";import{s}from"./stage-s1.js";export{c,l,s};');
+  asset("stage-s1.js", 'import{t}from"./three.js";export const s = t;');
+  asset("three.js", "export const t = { isObject3D: true };");
+  const names = (id: string): string[] => (measureBundles(root)[id]?.files ?? []).map((file) => file.split("/").pop() ?? file);
+
+  it("counts the dialog and what it imports statically on a line of its own, outside the gallery", () => {
+    expect(names("catalog-gallery")).toEqual(["main.js", "react.js"]);
+    expect(names("catalog-detail")).toEqual(["CopyButton-c1.js", "DetailDialog-d1.js", "lazy-l1.js"]);
+  });
+
+  it("measures the panel, the playground and the 3D set past the open dialog, and still counts what it opens on demand", () => {
+    expect(names("catalog-panel")).toEqual(["ParameterPanel-x1.js", "paramFit-f1.js"]);
+    expect(names("catalog-playground")).toEqual(["Playground-p1.js", "stage-s1.js", "three.js"]);
+    expect(names("catalog-3d")).toEqual(["Viewport-v1.js", "descriptors-q1.js", "stage-s1.js", "three.js"]);
+  });
+
+  it("leaves no reachable script uncounted", () => {
+    expect(unmeasuredReachable(root)).toEqual([]);
+  });
+
+  it("turns catalog-detail red when the dialog grows past its budget", () => {
+    const before = measureBundles(root)["catalog-detail"]?.gzipBytes ?? 0;
+    asset("DetailDialog-d1.js", `${readFileSync(join(root, "apps/catalog/dist/assets/DetailDialog-d1.js"), "utf8")}/*${"grown ".repeat(3)}abcdefghijklmnopqrstuvwxyz*/`);
+    const line = measureBundles(root)["catalog-detail"] ?? { gzipBytes: 0, files: [] };
+    expect(line.gzipBytes).toBeGreaterThan(before);
+    const { problems } = checkAgainst({ models: {}, bundles: { "catalog-detail": { gzipBytes: before } }, styles: {}, objects: {}, goldens: {} }, { bundles: { "catalog-detail": line }, styles: {}, objects: {}, goldens: {} });
+    expect(problems).toEqual([`catalog-detail: gzipBytes ${String(line.gzipBytes)} > budget ${String(before)}`]);
+  });
+});

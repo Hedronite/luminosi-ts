@@ -4,7 +4,6 @@ import { filterAssets, kindCounts, type KindFilter } from "@hedronite/lts-regist
 import { presets, presetsByCategory } from "@hedronite/lts-tokens";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { AssetPreview } from "./AssetPreview";
-import { DetailDialog } from "./DetailDialog";
 import { Growth } from "./Growth";
 import { byNewest } from "./growthDays";
 import { PresetContext, usePresetState } from "./look";
@@ -16,6 +15,8 @@ const IconPacks = lazy(() => import("./IconPacks").then((module) => ({ default: 
 const OpenSource = lazy(() => import("./OpenSource").then((module) => ({ default: module.OpenSource })));
 const Looks = lazy(() => import("./Looks").then((module) => ({ default: module.Looks })));
 const Effects = lazy(() => import("./Effects").then((module) => ({ default: module.Effects })));
+// The gallery's first paint has no dialog: its code loads with the first asset opened, or with a link to one.
+const DetailDialog = lazy(() => import("./DetailDialog").then((module) => ({ default: module.DetailDialog })));
 
 type View = "assets" | "icons" | "looks" | "effects" | "open-source" | "playground" | "growth";
 /** The views, in nav order, with the URL parameters each one owns (cleared when another view opens). */
@@ -61,6 +62,9 @@ export function App() {
   const [newest, setNewest] = useState(false);
   const [startPack, setStartPack] = useState<string | undefined>(undefined);
   const opener = useRef<HTMLElement | null>(null);
+  // Once an asset has been shown the dialog stays mounted, so closing it and opening another keep what it holds.
+  const [dialogUsed, setDialogUsed] = useState(selected !== undefined);
+  if (selected !== undefined && !dialogUsed) setDialogUsed(true);
 
   const results = useMemo(() => {
     const matches = filterAssets(allAssets, { text, kind });
@@ -265,7 +269,11 @@ export function App() {
           </>
           )}
         </main>
-        <DetailDialog meta={selected} onClose={close} onStep={step} position={index < 0 ? "" : `${String(index + 1)} / ${String(stepList.length)}`} />
+        {dialogUsed ? (
+          <Suspense fallback={null}>
+            <DetailDialog meta={selected} onClose={close} onStep={step} position={index < 0 ? "" : `${String(index + 1)} / ${String(stepList.length)}`} />
+          </Suspense>
+        ) : null}
       </div>
     </PresetContext>
   );
