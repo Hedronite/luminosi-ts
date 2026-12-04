@@ -18,6 +18,8 @@ export interface Packed {
   readonly files: readonly string[];
   /** Where the tarball was unpacked. */
   readonly dir: string;
+  /** The tarball itself. */
+  readonly tarball: string;
 }
 
 const filesIn = (dir: string): readonly string[] =>
@@ -34,7 +36,7 @@ async function packOne(folder: string, into: string): Promise<Packed> {
   await run("tar", ["-xzf", tarball, "-C", out]);
   const dir = join(out, "package");
   const manifest: unknown = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
-  return { folder, manifest, files: filesIn(dir), dir };
+  return { folder, manifest, files: filesIn(dir), dir, tarball };
 }
 
 /** Every publishable package, packed. `dispose` removes the temporary folder. */

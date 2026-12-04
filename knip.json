@@ -29,14 +29,16 @@
     "tools/lumin": {
       "entry": [
         "src/cli.ts",
-        "src/bin.ts",
-        "src/build-package.ts"
+        "src/bin.ts"
       ],
       "project": [
         "src/**/*.ts"
       ]
     },
     "tools/release": {
+      "entry": [
+        "src/consumer/inside.ts"
+      ],
       "project": [
         "src/**/*.ts"
       ],
