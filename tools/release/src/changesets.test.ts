@@ -1,0 +1,80 @@
+// The release rules that need no network and no git history: the config as ruled, and the pending changesets.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { changesetDir, changesetProblems, parseChangeset, pendingChangesets } from "./changesets.js";
+import { identityOf, publishableFolders, root } from "./packages.js";
+import { isReleaseBranch } from "./versions.js";
+
+const read = (path: string): string => readFileSync(join(root, path), "utf8");
+const rootManifest = z.looseObject({ scripts: z.record(z.string(), z.string()), devDependencies: z.record(z.string(), z.string()) }).parse(JSON.parse(read("package.json")));
+
+const packages = [
+  { name: "@hedronite/lts-a", version: "0.0.0" },
+  { name: "@hedronite/lts-b", version: "0.2.0" },
+];
+const problems = (...lines: readonly string[]): string => changesetProblems([parseChangeset("one.md", `---\n${lines.join("\n")}\n---\n\nA change.\n`)], packages).join("\n");
+
+describe("changesetProblems", () => {
+  it("passes a minor or patch for packages that exist", () => {
+    expect(problems('"@hedronite/lts-a": minor', "'@hedronite/lts-b': patch")).toBe("");
+  });
+
+  it("refuses a major at 0.x, a package that is not publishable, and a new package left out", () => {
+    expect(problems('"@hedronite/lts-a": major')).toContain("never major");
+    expect(problems('"@hedronite/lts-a": minor', '"catalog": patch')).toContain('"catalog" is not a publishable package');
+    expect(problems('"@hedronite/lts-b": patch')).toContain('"@hedronite/lts-a" has never been released');
+    expect(changesetProblems([], [{ name: "@hedronite/lts-b", version: "0.2.0" }])).toEqual([]);
+  });
+
+  it("refuses a file that is not a changeset", () => {
+    expect(() => parseChangeset("x.md", "no front matter")).toThrow("x.md");
+    expect(() => parseChangeset("x.md", '---\n"a": huge\n---\n\nText.\n')).toThrow("not a release line");
+    expect(() => parseChangeset("x.md", '---\n"a": patch\n---\n')).toThrow("then a summary");
+  });
+});
+
+describe("isReleaseBranch", () => {
+  const before = new Map([["a", "0.0.0"]]);
+
+  it("is a branch with no changeset left and a version moved, and nothing else", () => {
+    expect(isReleaseBranch(0, before, new Map([["a", "0.1.0"]]))).toBe(true);
+    expect(isReleaseBranch(1, before, new Map([["a", "0.1.0"]]))).toBe(false);
+    expect(isReleaseBranch(0, before, new Map([["a", "0.0.0"]]))).toBe(false);
+    // A package that is new on the branch is a change to describe, not a release.
+    expect(isReleaseBranch(0, before, new Map([["a", "0.0.0"], ["b", "0.0.0"]]))).toBe(false);
+  });
+});
+
+describe("this repository's release setup", () => {
+  it("has the changesets config as ruled: one fixed group, private packages versioned and never tagged, apps and tools ignored", () => {
+    const config: unknown = JSON.parse(readFileSync(join(changesetDir, "config.json"), "utf8"));
+    expect(config).toEqual({
+      changelog: "@changesets/cli/changelog",
+      commit: false,
+      fixed: [["@hedronite/*"]],
+      linked: [],
+      access: "public",
+      baseBranch: "main",
+      updateInternalDependencies: "patch",
+      privatePackages: { version: true, tag: false },
+      ignore: ["catalog", "site", "lumin", "img-to-object", "tool-*"],
+      changedFilePatterns: ["src/**", "!src/**/*.test.*", "package.json", "LICENSE*", "CREDITS.md"],
+    });
+  });
+
+  it("pins the changesets CLI and runs the status check in `check` and in CI with the history it needs", () => {
+    expect(rootManifest.devDependencies["@changesets/cli"]).toBe("3.1.0");
+    expect(rootManifest.scripts["release:status"]).toBe("bun tools/release/src/status.ts");
+    expect(rootManifest.scripts["check"]).toContain(" && bun run release:status && ");
+    const staticJob = /\n {2}static:\n([\s\S]*?)\n {2}unit:\n/.exec(read(".github/workflows/ci.yml"))?.[1] ?? "";
+    expect(staticJob).toContain("fetch-depth: 0");
+    expect(staticJob).toContain("- run: bun run release:status\n");
+  });
+
+  it("releases every package that has never been released, with no major and no unknown name", () => {
+    const publishable = publishableFolders().map((folder) => identityOf(folder));
+    expect(changesetProblems(pendingChangesets(), publishable)).toEqual([]);
+  });
+});
