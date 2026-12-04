@@ -16,6 +16,9 @@
     "catalog-3d": {
       "gzipBytes": 498226
     },
+    "catalog-detail": {
+      "gzipBytes": 4823
+    },
     "catalog-panel": {
       "gzipBytes": 3200
     },
