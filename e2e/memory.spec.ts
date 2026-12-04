@@ -90,12 +90,12 @@ type Memory = Readonly<Record<(typeof ATTRIBUTES)[number], number>>;
  * The renderer's memory counts once the stage has drawn a frame since `frames` and has held the same three counts for the next few reports.
  * The stage writes its counters on a timer and each write sets the attribute, so the wait is counted in those writes and not in milliseconds.
  * A stage that stops reporting, or never holds still, fails after `STAGE_WAIT` with a message that says so. A reading counts only while the stage holds
- * more geometries than `above`: the scene's nodes are built a moment after the scene list shows them, and the stage with nothing built reads `above`.
+ * more geometries than `above`: the scene's nodes are built a moment after the scene list shows them, and the stage with nothing built reads `above`. Nor does a reading count while the stage owes a frame (`data-stage-owed`): the renderer counts a geometry when it first draws it, so until that frame is drawn the counts are those of a half-shown scene, and the document before may already have drawn past `frames`. A stage that publishes no `data-stage-owed` never settles.
  */
 async function settledMemory(host: Locator, frames: number, above = -1): Promise<Memory> {
   const result = await host.evaluate(
     (element, { attributes, quiet, ceiling, after, over }) =>
-      new Promise<{ readonly memory: Record<string, number>; readonly settled: boolean; readonly reports: number }>((resolve) => {
+      new Promise<{ readonly memory: Record<string, number>; readonly settled: boolean; readonly reports: number; readonly owed: string | null }>((resolve) => {
         const read = (): Record<string, number> => Object.fromEntries(attributes.map((name) => [name, Number(element.getAttribute(name))]));
         let last = "";
         let held = 0;
@@ -103,12 +103,12 @@ async function settledMemory(host: Locator, frames: number, above = -1): Promise
         const done = (settled: boolean): void => {
           observer.disconnect();
           clearTimeout(timer);
-          resolve({ memory: read(), settled, reports });
+          resolve({ memory: read(), settled, reports, owed: element.getAttribute("data-stage-owed") });
         };
         const check = (): void => {
           reports += 1;
           const reading = read();
-          const drawn = Number(element.getAttribute("data-frames")) > after && (reading["data-geometries"] ?? 0) > over;
+          const drawn = element.getAttribute("data-stage-owed") === "0" && Number(element.getAttribute("data-frames")) > after && (reading["data-geometries"] ?? 0) > over;
           const now = JSON.stringify(reading);
           held = drawn && now === last ? held + 1 : 0;
           last = now;
@@ -123,7 +123,7 @@ async function settledMemory(host: Locator, frames: number, above = -1): Promise
       }),
     { attributes: [...ATTRIBUTES], quiet: QUIET_REPORTS, ceiling: STAGE_WAIT, after: frames, over: above },
   );
-  expect(result.settled, `the stage's memory counts did not settle: ${String(result.reports)} reports in ${String(STAGE_WAIT)} ms, the last ${JSON.stringify(result.memory)}`).toBe(true);
+  expect(result.settled, `the stage's memory counts did not settle: ${String(result.reports)} reports in ${String(STAGE_WAIT)} ms, the last ${JSON.stringify(result.memory)} with data-stage-owed ${JSON.stringify(result.owed)}`).toBe(true);
   return { "data-geometries": result.memory["data-geometries"] ?? 0, "data-textures": result.memory["data-textures"] ?? 0, "data-targets": result.memory["data-targets"] ?? 0 };
 }
 
