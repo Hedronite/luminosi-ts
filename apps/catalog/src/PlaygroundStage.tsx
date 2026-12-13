@@ -49,6 +49,8 @@ export default function PlaygroundStage({
 }: PlaygroundStageProps) {
   // The scene's build-start reader, kept across scenes: the stage hands a new one whenever the scene is made.
   const buildStarts = useRef<(() => number) | undefined>(undefined);
+  // And how many of those builds are under way: the stage waits for zero before it calls a scene settled.
+  const buildsInFlight = useRef<(() => number) | undefined>(undefined);
   const effectsSettled = useRef<(() => boolean) | undefined>(undefined);
   return (
     <WebGPUCanvas frameloop={stageFrameloop(onscreen, !animated || motion.still)} dpr={[1, 2]} camera={{ position: [0, 2.2, 5.5], fov: 40 }}>
@@ -71,12 +73,15 @@ export default function PlaygroundStage({
           onBuildStarts={(read) => {
             buildStarts.current = read;
           }}
+          onBuildsInFlight={(read) => {
+            buildsInFlight.current = read;
+          }}
           onEffectsSettled={(read) => {
             effectsSettled.current = read;
           }}
         />
       </EffectClockProvider>
-      <GpuCounts target={host} clockRef={clockRef} shaderClock={shaderClock} watch={builtRef} shown={onscreen} screenEffects holdRef={motion.holdRef} buildStarts={buildStarts} effectsSettled={effectsSettled} />
+      <GpuCounts target={host} clockRef={clockRef} shaderClock={shaderClock} watch={builtRef} shown={onscreen} screenEffects holdRef={motion.holdRef} buildStarts={buildStarts} buildsInFlight={buildsInFlight} effectsSettled={effectsSettled} />
     </WebGPUCanvas>
   );
 }

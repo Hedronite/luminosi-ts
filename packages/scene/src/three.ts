@@ -252,6 +252,12 @@ export interface SceneHandle {
    */
   readonly buildStarts: () => number;
   /**
+   * How many node builds are under way now: a rebuild counts from its first line until its `finally`, aborted or failed ones
+   * included, and the count returns to zero once the last one ends. `buildStarts` counts the work asked for; this counts the
+   * work not yet done.
+   */
+  readonly buildsInFlight: () => number;
+  /**
    * The screen-effect stack: `true` once every pipeline the document asks for is built and has drawn a pass since it was
    * built (or the document asks for none). A first pass that lands late reads `false` until it has drawn.
    */
@@ -545,6 +551,8 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
   /** The render-target textures every pipeline this scene built held, by `uuid`: kept when a pipeline is freed (see `effectTargets`). */
   const effectTargets = new Set<string>();
   let buildStarts = 0;
+  /** Builds begun and not yet ended: the same entry and `finally` as `buildStarts`, so what is counted there is counted down here. */
+  let buildsInFlight = 0;
   /** A pass has been drawn since the effect pipeline was last built, and the pipeline it drew. */
   let effectsDrawn = false;
 
@@ -730,6 +738,7 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
    */
   async function rebuild(slot: Slot): Promise<void> {
     buildStarts += 1;
+    buildsInFlight += 1;
     slot.controller?.abort();
     const controller = new AbortController();
     slot.controller = controller;
@@ -753,7 +762,9 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
       if (controller.signal.aborted) return;
       throw new Error(`could not build node "${spec.id}"`, { cause: error });
     } finally {
-      // No build is under way once this one has ended, unless a later one took its place.
+      // The run that started it has ended, whatever it did: aborted, failed, or kept. No build is under way once this one has
+      // ended, unless a later one took its place.
+      buildsInFlight -= 1;
       if (slot.controller === controller) slot.controller = undefined;
     }
   }
@@ -911,6 +922,7 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
     camera,
     ready,
     buildStarts: () => buildStarts,
+    buildsInFlight: () => buildsInFlight,
     effectsSettled: () =>
       (stackOf(doc).length === 0 && !stagePostfxActive(doc.stage)) ||
       (stage?.effects !== undefined && effectsDrawn),

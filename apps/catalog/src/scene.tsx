@@ -145,7 +145,8 @@ const backendOf = (gl: object): "webgpu" | "webgl" => {
  * three the renderer's memory report gives, `data-geometries`, `data-textures` and `data-targets`) and
  * camera (azimuth and polar in degrees, distance from the origin), the number of shader programs, the builds (how many distinct meshes,
  * geometries and materials the stage has ever attached, by `uuid`, never counting one twice and never going down: a remount raises it,
- * a recolor or a uniform edit leaves it; see `builds.ts`, where the count lives outside React so a remount of the Canvas cannot reset it), and the stage's animation
+ * a recolor or a uniform edit leaves it; see `builds.ts`, where the count lives outside React so a remount of the Canvas cannot reset it), the
+ * builds under way (`data-builds-in-flight`, back to `0` once the last one ends), and the stage's animation
  * clock when it has one (and the time its surface shaders read, when it gave them one), onto `target`, for tests. A stage that
  * runs screen effects says so with `screenEffects`, and also gets `data-effect-builds`: how many distinct render-target textures its
  * effect pipeline has ever held (see `effectBuildsOf`), never lowered.
@@ -164,6 +165,7 @@ export function GpuCounts({
   shown,
   holdRef,
   buildStarts,
+  buildsInFlight,
   effectsSettled,
   effectsPass,
 }: {
@@ -180,6 +182,8 @@ export function GpuCounts({
   readonly holdRef?: RefObject<(() => void) | null>;
   /** The scene's own build-start reader (`SceneHandle.buildStarts`): node builds begun, aborted ones included. */
   readonly buildStarts?: RefObject<(() => number) | undefined>;
+  /** The scene's builds-in-flight reader (`SceneHandle.buildsInFlight`): builds begun and not yet ended, back to 0 when the last ends. */
+  readonly buildsInFlight?: RefObject<(() => number) | undefined>;
   /** The scene's effect-stack settle reader (`SceneHandle.effectsSettled`). */
   readonly effectsSettled?: RefObject<(() => boolean) | undefined>;
   /** For a stage that owns its pass and has no scene handle: pipelines built, and the build that has drawn one. */
@@ -244,6 +248,7 @@ export function GpuCounts({
       element.dataset["programs"] = String(programsOf(gl));
       element.dataset["builds"] = String(seen.size);
       if (buildStarts?.current !== undefined) element.dataset["buildStarts"] = String(buildStarts.current());
+      if (buildsInFlight?.current !== undefined) element.dataset["buildsInFlight"] = String(buildsInFlight.current());
       // The scene's own effect settle: false while a pipeline is building or has not drawn its first pass.
       const fromScene = effectsSettled?.current?.();
       const fromPass = effectsPass?.current;
@@ -259,7 +264,7 @@ export function GpuCounts({
     return () => {
       clearInterval(timer);
     };
-  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, shown, buildStarts, effectsSettled, effectsPass, store]);
+  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, shown, buildStarts, buildsInFlight, effectsSettled, effectsPass, store]);
   return null;
 }
 

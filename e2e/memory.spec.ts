@@ -87,15 +87,15 @@ const ATTRIBUTES = ["data-geometries", "data-textures", "data-targets"] as const
 type Memory = Readonly<Record<(typeof ATTRIBUTES)[number], number>>;
 
 /**
- * The renderer's memory counts once the stage has drawn a frame since `frames` and has held the same three counts for the next few reports.
+ * The renderer's memory counts once the stage has drawn a frame since `mark.frames` and has held the same three counts for the next few reports.
  * The stage writes its counters on a timer and each write sets the attribute, so the wait is counted in those writes and not in milliseconds.
  * A stage that stops reporting, or never holds still, fails after `STAGE_WAIT` with a message that says so. A reading counts only while the stage holds
- * more geometries than `above`: the scene's nodes are built a moment after the scene list shows them, and the stage with nothing built reads `above`. Nor does a reading count while the stage owes a frame (`data-stage-owed`): the renderer counts a geometry when it first draws it, so until that frame is drawn the counts are those of a half-shown scene, and the document before may already have drawn past `frames`. A stage that publishes no `data-stage-owed` never settles.
+ * more geometries than `above`: the scene's nodes are built a moment after the scene list shows them, and the stage with nothing built reads `above`. Nor does a reading count while the stage owes a frame (`data-stage-owed`), has a build under way (`data-builds-in-flight`), has not begun one since `mark.starts` (`data-build-starts`), or reports screen effects still `pending`: the renderer counts a geometry when it first draws it, so until the frame and the build are done the counts are those of a half-shown scene, and the document before may already have drawn past `mark.frames`. A stage that publishes no `data-stage-owed` never settles.
  */
-async function settledMemory(host: Locator, frames: number, above = -1): Promise<Memory> {
+async function settledMemory(host: Locator, mark: { readonly frames: number; readonly starts: string | null }, above = -1): Promise<Memory> {
   const result = await host.evaluate(
-    (element, { attributes, quiet, ceiling, after, over }) =>
-      new Promise<{ readonly memory: Record<string, number>; readonly settled: boolean; readonly reports: number; readonly owed: string | null }>((resolve) => {
+    (element, { attributes, quiet, ceiling, after, over, starts }) =>
+      new Promise<{ readonly memory: Record<string, number>; readonly settled: boolean; readonly reports: number; readonly owed: string | null; readonly inFlight: string | null; readonly starts: string | null }>((resolve) => {
         const read = (): Record<string, number> => Object.fromEntries(attributes.map((name) => [name, Number(element.getAttribute(name))]));
         let last = "";
         let held = 0;
@@ -103,12 +103,12 @@ async function settledMemory(host: Locator, frames: number, above = -1): Promise
         const done = (settled: boolean): void => {
           observer.disconnect();
           clearTimeout(timer);
-          resolve({ memory: read(), settled, reports, owed: element.getAttribute("data-stage-owed") });
+          resolve({ memory: read(), settled, reports, owed: element.getAttribute("data-stage-owed"), inFlight: element.getAttribute("data-builds-in-flight"), starts: element.getAttribute("data-build-starts") });
         };
         const check = (): void => {
           reports += 1;
           const reading = read();
-          const drawn = element.getAttribute("data-stage-owed") === "0" && Number(element.getAttribute("data-frames")) > after && (reading["data-geometries"] ?? 0) > over;
+          const drawn = element.getAttribute("data-stage-owed") === "0" && Number(element.getAttribute("data-frames")) > after && (reading["data-geometries"] ?? 0) > over && element.getAttribute("data-stage-effects") !== "pending" && (element.getAttribute("data-builds-in-flight") ?? "0") === "0" && (starts === null || Number(element.getAttribute("data-build-starts")) > Number(starts));
           const now = JSON.stringify(reading);
           held = drawn && now === last ? held + 1 : 0;
           last = now;
@@ -118,16 +118,16 @@ async function settledMemory(host: Locator, frames: number, above = -1): Promise
         const timer = setTimeout(() => {
           done(false);
         }, ceiling);
-        observer.observe(element, { attributes: true, attributeFilter: [...attributes, "data-frames"] });
+        observer.observe(element, { attributes: true, attributeFilter: [...attributes, "data-frames", "data-stage-owed", "data-stage-effects", "data-builds-in-flight", "data-build-starts"] });
         check();
       }),
-    { attributes: [...ATTRIBUTES], quiet: QUIET_REPORTS, ceiling: STAGE_WAIT, after: frames, over: above },
+    { attributes: [...ATTRIBUTES], quiet: QUIET_REPORTS, ceiling: STAGE_WAIT, after: mark.frames, over: above, starts: mark.starts },
   );
-  expect(result.settled, `the stage's memory counts did not settle: ${String(result.reports)} reports in ${String(STAGE_WAIT)} ms, the last ${JSON.stringify(result.memory)} with data-stage-owed ${JSON.stringify(result.owed)}`).toBe(true);
+  expect(result.settled, `the stage's memory counts did not settle: ${String(result.reports)} reports in ${String(STAGE_WAIT)} ms, the last ${JSON.stringify(result.memory)} with data-stage-owed ${JSON.stringify(result.owed)}, data-builds-in-flight ${JSON.stringify(result.inFlight)} and data-build-starts ${JSON.stringify(result.starts)}`).toBe(true);
   return { "data-geometries": result.memory["data-geometries"] ?? 0, "data-textures": result.memory["data-textures"] ?? 0, "data-targets": result.memory["data-targets"] ?? 0 };
 }
 
-const framesOf = async (host: Locator): Promise<number> => Number(await host.getAttribute("data-frames"));
+const marksOf = async (host: Locator): Promise<{ readonly frames: number; readonly starts: string | null }> => ({ frames: Number(await host.getAttribute("data-frames")), starts: await host.getAttribute("data-build-starts") });
 
 /** Opens a scene document from a file, as a person does with Open scene, and waits until the scene list shows what it holds. */
 async function open(page: Page, scene: Document): Promise<void> {
@@ -204,16 +204,16 @@ rounds.forEach(({ title, opening: first_, build }) => {
       // The frame count before each step is the one a reading must pass: a stage that goes idle draws the step's frame and then none,
       // so a count taken after the step could wait for a frame that never comes (the neon sign's document has nothing that animates).
       // eslint-disable-next-line no-await-in-loop -- see above
-      const beforeRemoval = await framesOf(stage);
+      const beforeRemoval = await marksOf(stage);
       // eslint-disable-next-line no-await-in-loop -- see above
       await removeAll(page);
       // The empty scene, after a frame drawn since the removal: what the stage holds with nothing of the document built.
       // eslint-disable-next-line no-await-in-loop -- see above
-      const empty = await settledMemory(stage, beforeRemoval);
+      const empty = await settledMemory(stage, { frames: beforeRemoval.frames, starts: null });
       empties.push(empty);
       // Each removal is a step of its own, so one undo brings back one node: undo them all, which rebuilds every node that was removed.
       // eslint-disable-next-line no-await-in-loop -- see above
-      const beforeUndo = await framesOf(stage);
+      const beforeUndo = await marksOf(stage);
       for (let back = 1; back <= b; back += 1) {
         // eslint-disable-next-line no-await-in-loop -- one undo at a time, each read from the scene list before the next
         await page.getByRole("button", { name: "Undo" }).click();
@@ -256,7 +256,7 @@ test("the detail view holds the same GPU memory after every round of its stage c
   const off: Memory[] = [];
   for (let round = 1; round <= CYCLES; round += 1) {
     // eslint-disable-next-line no-await-in-loop -- one round after another, each from what the last one left
-    let frames = await framesOf(stage);
+    let mark = await marksOf(stage);
     // eslint-disable-next-line no-await-in-loop -- see above
     await quality.selectOption("full");
     for (const name of ["Shadows", "Shadow catcher", "Bloom", "Depth of field"]) {
@@ -264,13 +264,13 @@ test("the detail view holds the same GPU memory after every round of its stage c
       await box(name).check();
     }
     // eslint-disable-next-line no-await-in-loop -- see above
-    on.push(await settledMemory(stage, frames));
+    on.push(await settledMemory(stage, mark));
     // eslint-disable-next-line no-await-in-loop -- see above
-    frames = await framesOf(stage);
+    mark = await marksOf(stage);
     // eslint-disable-next-line no-await-in-loop -- see above
     await quality.selectOption("lite");
     // eslint-disable-next-line no-await-in-loop -- see above
-    await settledMemory(stage, frames);
+    await settledMemory(stage, mark);
     // eslint-disable-next-line no-await-in-loop -- see above
     await quality.selectOption("full");
     for (const name of ["Shadow catcher", "Shadows", "Bloom", "Depth of field"]) {
@@ -278,11 +278,11 @@ test("the detail view holds the same GPU memory after every round of its stage c
       await box(name).uncheck();
     }
     // eslint-disable-next-line no-await-in-loop -- see above
-    frames = await framesOf(stage);
+    mark = await marksOf(stage);
     // eslint-disable-next-line no-await-in-loop -- see above
     await quality.selectOption("off");
     // eslint-disable-next-line no-await-in-loop -- see above
-    off.push(await settledMemory(stage, frames));
+    off.push(await settledMemory(stage, mark));
   }
   info.annotations.push({ type: "memory with every feature on", description: JSON.stringify(on) }, { type: "memory with no stage", description: JSON.stringify(off) });
   const [firstOn, ...restOn] = on;
@@ -317,12 +317,12 @@ for (const { title, steps } of chains) {
     for (let cycle = 1; cycle <= CYCLES; cycle += 1) {
       let reading: Memory | undefined;
       for (const step of [...steps, home]) {
-        // eslint-disable-next-line no-await-in-loop -- each document is opened over the one before, once that one has been drawn
-        const frames = await framesOf(stage);
+        // eslint-disable-next-line no-await-in-loop -- each document is opened over the one before, once that one has been drawn; a step that changes only the stage builds no node, so its wait is on the scene's own settle, not on a new build
+        const mark = await marksOf(stage);
         // eslint-disable-next-line no-await-in-loop -- see above
         await open(page, step());
         // eslint-disable-next-line no-await-in-loop -- see above
-        reading = await settledMemory(stage, frames, 0);
+        reading = await settledMemory(stage, { frames: mark.frames, starts: null }, 0);
       }
       if (reading !== undefined) readings.push(reading);
     }

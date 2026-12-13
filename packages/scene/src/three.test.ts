@@ -1280,6 +1280,23 @@ describe("the build-start counter", () => {
     expect(built.buildStarts(), "both runs start, though only the last is kept").toBe(settled + 2);
     built.dispose();
   });
+  it("holds a build in flight until it ends, aborted ones included, and back to zero once the last one does", async () => {
+    const finished = (id: "frost" | "grain"): SceneDocument =>
+      scene([node("ball", { surface: { material: "glass", finish: { id, params: { strength: 0.5 } } } })]);
+    const built = createScene(finished("frost"), { palette: neutral.scene });
+    await built.ready;
+    expect(built.buildsInFlight(), "nothing is under way once the first scene has built").toBe(0);
+    const settled = built.buildStarts();
+    const first = built.update(finished("grain"));
+    // A rebuild counts from its own first line, so the call itself is enough to see it: no microtask is waited for.
+    expect(built.buildsInFlight(), "one build is under way").toBe(1);
+    const second = built.update(finished("frost"));
+    expect(built.buildsInFlight(), "the second starts before the first has ended").toBe(2);
+    await Promise.all([first, second]);
+    expect(built.buildsInFlight(), "an aborted build is no build under way").toBe(0);
+    expect(built.buildStarts(), "the count that only rises saw the same two").toBe(settled + 2);
+    built.dispose();
+  });
 });
 
 describe("a finish's parameters move in place", () => {

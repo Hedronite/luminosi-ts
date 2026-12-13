@@ -80,6 +80,11 @@
         "@hedronite/lts-tokens"
       ]
     },
+    "tools/vitest": {
+      "project": [
+        "*.ts"
+      ]
+    },
     "apps/site": {
       "entry": [
         "src/**/*.astro",

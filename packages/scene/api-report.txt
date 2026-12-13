@@ -698,6 +698,7 @@ export interface SceneHandle {
     readonly setPointer?: (pointer: ScenePointer) => void;
     readonly effectTargets?: () => readonly string[];
     readonly buildStarts: () => number;
+    readonly buildsInFlight: () => number;
     readonly effectsSettled: () => boolean;
     readonly advance: (seconds: number, reading?: MotionReading) => boolean;
     readonly motionValues: () => ReadonlyMap<string, TrackValue>;
