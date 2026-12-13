@@ -6,7 +6,7 @@ import { connect } from "node:net";
 import { join, sep } from "node:path";
 import { z } from "zod";
 import { entriesOf } from "./entries.js";
-import { added, needsStub, notModules } from "./fixtures.js";
+import { added, notModules } from "./fixtures.js";
 
 const config = z.object({ app: z.string(), port: z.number(), ours: z.record(z.string(), z.string()) }).parse(JSON.parse(process.argv[2] ?? ""));
 const { app, port, ours } = config;
@@ -67,10 +67,8 @@ writeFileSync(
   join(app, "imports.mjs"),
   `const modules = ${JSON.stringify(modules)};
 const resolved = ${JSON.stringify(entries.filter((entry) => notModules.has(entry)))};
-const needsStub = ${JSON.stringify(needsStub)};
 const failed = [];
-for (const entry of [...modules.filter((one) => !(one in needsStub)), ...modules.filter((one) => one in needsStub)]) {
-  if (entry in needsStub) globalThis[needsStub[entry]] ??= class {};
+for (const entry of modules) {
   try {
     if (Object.keys(await import(entry)).length === 0) failed.push(entry + ": exports nothing");
   } catch (error) {
@@ -97,7 +95,7 @@ for (const [name, module, moduleResolution] of [["nodenext", "NodeNext", "NodeNe
 }
 said("tsc --noEmit passed over every entry, nodenext and bundler");
 
-// 5. The installed lumin, under Node and under Bun: add one asset of every kind, and answer for what it leaves out.
+// 5. The installed lumin, under Node and under Bun: add every asset the registry registers, and answer for what it leaves out.
 const bin = join(app, "node_modules/.bin/lumin");
 const envelope = z.looseObject({ ok: z.boolean(), kind: z.string().optional(), data: z.unknown().optional() });
 const runtimes = [
@@ -105,6 +103,7 @@ const runtimes = [
   { name: "bun", command: "bun", before: ["--bun", bin] },
 ] as const;
 const plan = z.looseObject({ peerDependencies: z.record(z.string(), z.string()), files: z.array(z.looseObject({ path: z.string() })) });
+check(added.length === 112, `the registry registers ${String(added.length)} assets, not the 112 the consumer test covers`);
 for (const runtime of runtimes) {
   const lumin = (args: readonly string[], expect = 0): z.infer<typeof envelope> => envelope.parse(JSON.parse(run(`lumin ${args.join(" ")} (${runtime.name})`, runtime.command, [...runtime.before, ...args], { expect })));
   for (const asset of added) {
@@ -115,7 +114,12 @@ for (const runtime of runtimes) {
     check(Object.keys(peerDependencies).every((peer) => readdirSync(join(app, "node_modules")).includes(peer)), `${asset.id}: a peer is not in the consumer: ${Object.keys(peerDependencies).join(", ")}`);
     const sources = files.filter((file) => file.path.endsWith(".ts"));
     check(sources.length > 1 && sources.every((file) => !/from\s+["']@hedronite\//.test(readFileSync(join(app, dir, file.path), "utf8"))), `${asset.id}: copied source still imports the library`);
-    if ("upstream" in asset) check(readFileSync(join(app, dir, "CREDITS.md"), "utf8").includes(asset.upstream), `${asset.id}: CREDITS.md does not name ${asset.upstream}`);
+    if (asset.id === "crt") {
+      const shader = files.find((file) => file.path.endsWith("nodes.ts"));
+      check(shader !== undefined && readFileSync(join(app, dir, shader.path), "utf8").includes("export function crtNode"), "crt: the copied tree does not carry the shader (nodes.ts, crtNode)");
+    }
+    const upstream = asset.upstream;
+    if (upstream !== undefined) check(readFileSync(join(app, dir, "CREDITS.md"), "utf8").includes(upstream), `${asset.id}: CREDITS.md does not name ${upstream}`);
   }
   const search = lumin(["search", "crystal"]);
   check(search.ok, "lumin search failed");
@@ -129,7 +133,7 @@ for (const runtime of runtimes) {
 said(`lumin added ${String(added.length)} assets under node and under bun, and answered for what it leaves out`);
 
 // 6. What was added typechecks, and each copied smoke test passes.
-writeFileSync(join(app, "tsconfig.added.json"), JSON.stringify({ compilerOptions: { target: "ES2022", module: "ESNext", moduleResolution: "bundler", strict: true, skipLibCheck: true, noEmit: true, types: [] }, include: ["add-*/src/**/*.ts"] }));
+writeFileSync(join(app, "tsconfig.added.json"), JSON.stringify({ compilerOptions: { target: "ES2022", lib: ["ES2022", "DOM"], module: "ESNext", moduleResolution: "bundler", strict: true, skipLibCheck: true, noEmit: true, types: [] }, include: ["add-*/src/**/*.ts"] }));
 run("tsc over the added sources", "node", [tsc, "-p", "tsconfig.added.json"]);
 writeFileSync(join(app, "vitest.config.mjs"), 'export default { test: { include: ["add-*/src/**/smoke.test.ts"] } };\n');
 writeFileSync(join(app, "vitest.json"), "");

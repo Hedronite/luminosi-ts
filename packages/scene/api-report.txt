@@ -50,7 +50,11 @@ export declare function removeClip(scene: Scene, id: string): SceneResult;
 ## dist/element/element.d.ts
 export declare const SCENE_ELEMENT_TAG = "lts-scene";
 export type SceneElementState = "poster" | "loading" | "ready" | "error";
-export declare class SceneElement extends HTMLElement {
+declare const ElementBase: {
+    new (): HTMLElement;
+    prototype: HTMLElement;
+};
+export declare class SceneElement extends ElementBase {
     #private;
     static readonly observedAttributes: string[];
     get state(): SceneElementState;
@@ -59,6 +63,7 @@ export declare class SceneElement extends HTMLElement {
     attributeChangedCallback(name: string, previous: string | null, next: string | null): void;
 }
 export declare function defineSceneElement(tag?: string): typeof SceneElement;
+export {};
 
 ## dist/element/index.d.ts
 export { defineSceneElement, SCENE_ELEMENT_TAG, SceneElement, type SceneElementState } from "./element.js";

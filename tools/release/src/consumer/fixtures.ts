@@ -1,19 +1,21 @@
-// What the consumer test adds with the installed `lumin`: one asset of every kind, two of them someone else's work.
+// What the consumer test adds with the installed `lumin`: every asset the registry registers, on both runtimes.
+import { vendorCredits, type AssetKind } from "@hedronite/lts-core";
+import { loadRegistry } from "@hedronite/lts-registry";
 
-export const added = [
-  { id: "alert", kind: "icon" },
-  { id: "archimedean-cuboctahedron", kind: "primitive" },
-  { id: "ceramic", kind: "material" },
-  { id: "crystal-cluster", kind: "object" },
-  { id: "soap-film", kind: "shader", upstream: "github.com/ttillberg/codevember-2026" },
-  { id: "crt", kind: "effect", upstream: "github.com/MengTo/threeui" },
-  { id: "scene-dusk", kind: "scene" },
-] as const;
+/** One asset the consumer adds, and the address of the work its CREDITS.md has to name, when it is credited work. */
+export interface AddedAsset {
+  readonly id: string;
+  readonly kind: AssetKind;
+  readonly upstream?: string;
+}
 
-/** Entries that need a browser global to be imported at all, and the one stubbed for each. Logged as a follow-up. */
-export const needsStub: Readonly<Record<string, "HTMLElement">> = {
-  "@hedronite/lts-scene/element": "HTMLElement",
-};
+/** Every registered asset, in registration order: the bar is all of them, on Node and on Bun. */
+export const added: readonly AddedAsset[] = loadRegistry()
+  .list()
+  .map((asset) => {
+    const vendor = asset.origin === undefined ? undefined : vendorCredits[asset.origin.vendor];
+    return { id: asset.id, kind: asset.kind, ...(vendor === undefined ? {} : { upstream: vendor.source }) };
+  });
 
 /** Exports that are not modules: they have to resolve, not to import. */
 export const notModules: ReadonlySet<string> = new Set(["@hedronite/lts-tokens/theme.css"]);

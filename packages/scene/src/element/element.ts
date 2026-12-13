@@ -33,6 +33,26 @@ export type SceneElementState = "poster" | "loading" | "ready" | "error";
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 
+/** Where there is no DOM (Node, Bun, a worker): the element's base holds nothing, and no page extends it. */
+class NodeElement {
+  readonly dom = false;
+}
+
+/** A constructor of the browser's element, or of the stand-in: what the base class is where there is no DOM. */
+type ElementConstructor = typeof HTMLElement | (new () => object);
+
+/**
+ * The class `<lts-scene>` extends: `HTMLElement` in a browser, the stand-in where there is none, so importing this file
+ * under Node or Bun does not throw. The overload keeps the browser's type here, and so every DOM member below.
+ */
+function elementBase(): typeof HTMLElement;
+function elementBase(): ElementConstructor {
+  return typeof HTMLElement === "undefined" ? NodeElement : HTMLElement;
+}
+
+/** The base class, bound once: a browser's `HTMLElement`, or the stand-in. */
+const ElementBase = elementBase();
+
 /**
  * `<lts-scene>`: a scene document drawn on three's WebGPURenderer (WebGL 2 where there is no WebGPU), with no React.
  *
@@ -44,7 +64,7 @@ const reducedQuery = "(prefers-reduced-motion: reduce)";
  *
  * `data-state` goes `poster`, `loading`, `ready`, or `error` (the poster stays, and an `error` event carries the validation result as its `detail`).
  */
-export class SceneElement extends HTMLElement {
+export class SceneElement extends ElementBase {
   static readonly observedAttributes = ["src", "poster", "alt", "look", "loading"];
 
   #image: HTMLImageElement | undefined;

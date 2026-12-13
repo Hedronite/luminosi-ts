@@ -2,10 +2,6 @@
 
 Nothing has been published to npm and nothing has been deployed publicly. The mechanics are built and checked in CI; this file says what the repository owner supplies, in order, and what to do afterwards. Two workflows do the work, both run by hand only: `release.yml` (npm) and `pages.yml` (Cloudflare Pages).
 
-## Blockers before the first publish
-
-- **Three assets copy code that does not work.** `lumin add framed-solid`, `lumin add instanced-lattice` and `lumin add crystal-cluster-glb` succeed, but what they copy fails `tsc` or its own smoke test. Fix them, and widen the consumer test (`bun run consumer`) from one asset of each kind to every asset, before anything is published.
-
 ## What the owner supplies for npm
 
 Do these in this order.

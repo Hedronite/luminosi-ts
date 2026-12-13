@@ -94,7 +94,7 @@ export function sourceRootsFor(meta: AssetMeta): SourceRoots {
     }
     case "effect":
       return {
-        bootstrap: `import { screenEffectSchemas } from "@hedronite/lts-postfx";\nexport const schema = screenEffectSchemas[${JSON.stringify(id)}];\n`,
+        bootstrap: `import { screenEffectSchemas } from "@hedronite/lts-postfx";\nimport { ScreenEffects } from "@hedronite/lts-postfx/three";\nexport { ScreenEffects };\nexport const schema = screenEffectSchemas[${JSON.stringify(id)}];\n`,
         test: "packages/postfx/src/descriptors.test.ts",
         vendorSlugs,
       };
@@ -138,11 +138,11 @@ function objectBootstrap(id: string): string {
     case "your-desk-lamp":
       return `import { objectSpecById } from "@hedronite/lts-objects";\nexport const spec = objectSpecById("your-desk-lamp");\n`;
     case "crystal-cluster-glb":
-      return `import { objectSpecById } from "@hedronite/lts-objects";\nexport const spec = objectSpecById("crystal-cluster-glb");\n`;
+      return `import { loadGltf, type GltfOptions } from "@hedronite/lts-objects/three";\n\n/** Where tools/assets serves the built model from: the descriptor's own default. */\nexport const CRYSTAL_CLUSTER_GLB_URL = "/models/crystal-cluster-glb.glb";\n\n/** Loads the cluster: one draw call, meshopt-compressed, decoded by three's bundled decoder. Yours to free with disposeObject from @hedronite/lts-primitives/three. */\nexport const loadCrystalClusterGlb = (url: string = CRYSTAL_CLUSTER_GLB_URL, options: GltfOptions = {}) => loadGltf(url, options);\n`;
     case "framed-solid":
-      return `import { createFramedSolid } from "@hedronite/lts-objects/three";\nimport { platonic } from "@hedronite/lts-primitives";\nexport const solid = createFramedSolid(platonic("dodecahedron"));\n`;
+      return `import { createMaterial } from "@hedronite/lts-materials/three";\nimport { createFramedSolid } from "@hedronite/lts-objects/three";\nimport { platonic } from "@hedronite/lts-primitives";\nexport const solid = createFramedSolid(platonic("dodecahedron"), { faces: createMaterial("glass"), edges: createMaterial("metal") });\n`;
     case "instanced-lattice":
-      return `import { createLattice } from "@hedronite/lts-objects/three";\nimport { latticePoints } from "@hedronite/lts-objects";\nexport const lattice = createLattice(latticePoints({ seed: 1, count: 8 }));\n`;
+      return `import { createMaterial } from "@hedronite/lts-materials/three";\nimport { latticePoints } from "@hedronite/lts-objects";\nimport { createLattice } from "@hedronite/lts-objects/three";\nexport const lattice = createLattice(latticePoints({ size: 5, spacing: 0.3 }), createMaterial("metal"));\n`;
     case "crystal-cluster":
       return `import { crystalCluster } from "@hedronite/lts-objects/cluster";\nexport const shape = crystalCluster({ count: 3, spread: 0.5, seed: 1 });\n`;
     default:
