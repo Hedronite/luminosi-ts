@@ -602,8 +602,9 @@ export const Broken = () => (
       expect(Array.isArray(rows) && rows.length).toBeGreaterThan(3);
       expect(JSON.stringify(rows)).toContain('"fg":"fg-muted","bg":"surface"');
       expect(JSON.stringify(rows)).toMatch(/"of":[1-9]\d/);
-      // One run that starts `bun` twice and reads every UI file: 2.57 to 3.12 s on CI (2.80 to 2.93 s on main), so three times the largest reading, rounded up to 10 s.
-    }, 10_000);
+      // One run that starts `bun` twice and reads every UI file. It reads 8.0 s under parallel CI contention
+      // (concurrent Vitest workers sharing a runner); 30_000 ms keeps 3x headroom over that single-run reading.
+    }, 30_000);
 
     it("contrast derives measured from full pair coverage, not the palette list alone (R39)", () => {
       const { code, envelope } = runSkill("lumin-ui", ["contrast"]);
@@ -617,8 +618,9 @@ export const Broken = () => (
       const ofs = [...new Set(contrastRows.map((row) => row.of))];
       expect(ofs.length).toBe(1);
       expect(measured.length).toBe(ofs[0]);
-      // R5: Linux CI unit 144018130826 read this contrast pass at 6499 ms (default Vitest 5000 ms); sibling row uses 10_000 ms.
-    }, 15_000);
+      // The same single contrast pass, read at 8.0 s under parallel CI contention (concurrent Vitest workers
+      // sharing a runner); 30_000 ms keeps 3x headroom over that single-run reading.
+    }, 30_000);
 
     it("scan accepts a directory path", () => {
       const parent = mkdtempSync(join(tmpdir(), "lumin-ui-scan-"));
@@ -668,7 +670,9 @@ export const Broken = () => (
       } finally {
         rmSync(planted, { force: true });
       }
-    }, 15_000);
+      // Two full contrast passes in one test (baseline plus the planted skill): 14.1 s under parallel CI
+      // contention (concurrent Vitest workers sharing a runner); 45_000 ms keeps 3x headroom over that reading.
+    }, 45_000);
 
 
     it("contrast measures every generated look and scheme, then names none as failing", () => {
@@ -699,9 +703,9 @@ export const Broken = () => (
       for (const look of ["generated-42", "generated-1337", "generated-2027-light", "generated-8080-dark"] as const) {
         expect(fails(look)).toEqual([]);
       }
-      // One run that starts `bun` twice and reads every UI file, the same work the test above does: 2.57 to 3.12 s on CI,
-      // so three times the largest reading, rounded up to 10 s.
-    }, 10_000);
+      // One run that starts `bun` twice and reads every UI file, the same work the test above does: 8.0 s under
+      // parallel CI contention (concurrent Vitest workers sharing a runner); 30_000 ms keeps 3x headroom.
+    }, 30_000);
 
     it("contrast measures accent-colored text on both surfaces, in every look and scheme", () => {
       const linked = fixture(
