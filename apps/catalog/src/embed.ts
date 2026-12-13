@@ -1,3 +1,4 @@
+import "./zodJitless.js";
 import { rendererReadout, whenDrawn } from "@hedronite/lts-adapters/webgpu";
 import { parseObjectSpec } from "@hedronite/lts-objects";
 import { specOps } from "@hedronite/lts-objects/ops";

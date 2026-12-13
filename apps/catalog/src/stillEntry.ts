@@ -1,3 +1,4 @@
+import "./zodJitless.js";
 import { mountStill } from "./Still";
 import { mountDocumentStill, mountSceneStill } from "./sceneStill";
 

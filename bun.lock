@@ -51,6 +51,7 @@
         "react-markdown": "catalog:",
         "remark-gfm": "catalog:",
         "three": "catalog:",
+        "zod": "catalog:published",
       },
       "devDependencies": {
         "@tailwindcss/vite": "catalog:",

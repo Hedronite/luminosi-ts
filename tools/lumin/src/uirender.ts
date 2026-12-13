@@ -23,7 +23,7 @@ const DESKTOP = 1280;
 const PHONE = 320;
 
 /** Measurements taken inside the page; plain data back out. */
-async function measure(page: Page): Promise<{
+export async function measure(page: Page): Promise<{
   readonly overflow: number;
   readonly targets: readonly { target: string; w: number; h: number }[];
   readonly unnamed: readonly string[];
@@ -32,10 +32,18 @@ async function measure(page: Page): Promise<{
 }> {
   return page.evaluate(() => {
     const textOf = (el: Element): string => (el instanceof HTMLElement ? el.innerText : el.textContent);
+    // `innerText` is the rendered text, and it is empty for a subtree Chromium has skipped under `content-visibility: auto`;
+    // the text a control is named by is still in `textContent`. The name path reads the fallback; the measure path below
+    // (`textOf(el).length > 120`) keeps `innerText`, so a page's existing numbers do not move.
+    const namedTextOf = (el: Element): string => {
+      const shown = textOf(el);
+      // An element's `textContent` is a string, never null (only a Document or DocumentType has null).
+      return shown.trim() === "" ? el.textContent : shown;
+    };
     const handle = (el: Element): string => {
       const id = el.id.length === 0 ? "" : `#${el.id}`;
       const cls = typeof el.className === "string" && el.className !== "" ? `.${el.className.trim().split(/\s+/).slice(0, 2).join(".")}` : "";
-      const name = (el.getAttribute("aria-label") ?? textOf(el)).trim().replace(/\s+/g, " ").slice(0, 40);
+      const name = (el.getAttribute("aria-label") ?? namedTextOf(el)).trim().replace(/\s+/g, " ").slice(0, 40);
       return `${el.tagName.toLowerCase()}${id}${cls}${name === "" ? "" : ` "${name}"`}`;
     };
     const visible = (el: Element): boolean => {
@@ -59,7 +67,7 @@ async function measure(page: Page): Promise<{
         const by = el.getAttribute("aria-labelledby");
         const labelled = el.id !== "" && document.querySelector(`label[for="${CSS.escape(el.id)}"]`) !== null;
         const wrapped = el.closest("label") !== null;
-        const text = textOf(el).trim();
+        const text = namedTextOf(el).trim();
         const alt = [...el.querySelectorAll("img[alt]")].some((img) => (img.getAttribute("alt") ?? "") !== "");
         return label.trim() === "" && by === null && !labelled && !wrapped && text === "" && !alt && !(el instanceof HTMLInputElement && ["submit", "button"].includes(el.type) && el.value !== "");
       })

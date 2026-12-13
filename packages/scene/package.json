@@ -4,7 +4,7 @@
   "license": "MIT OR Apache-2.0",
   "private": true,
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": ["./dist/element/jitless.js"],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Hedronite/luminosi-ts.git",

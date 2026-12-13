@@ -9,7 +9,7 @@ describe("read commands", () => {
   it("lists the icon packs with their licenses and import paths", () => {
     const text = JSON.stringify(data(iconPacks()));
     expect(text).toContain('"id":"lucide"');
-    expect(text).toContain('"license":"ISC"');
+    expect(text).toContain('"license":"ISC AND MIT"');
     expect(text).toContain('"import":"@hedronite/lts-icons-lucide/lucide"');
   });
 

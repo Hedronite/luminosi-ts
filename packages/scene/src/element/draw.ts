@@ -1,4 +1,5 @@
 // The element's lazy half: it loads when the element is about to be seen, and holds everything that needs three, the scene builder or zod.
+import "./jitless.js";
 import { createEffectClock } from "@hedronite/lts-shaders/three";
 import { presets, type Hex, type ScenePalette } from "@hedronite/lts-tokens";
 import { WebGPURenderer } from "three/webgpu";

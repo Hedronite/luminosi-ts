@@ -68,6 +68,19 @@ for (const [id, name] of [["playground", "Playground"], ["looks", "Looks"]] as c
   });
 }
 
+test("the icons view loads under the served policy with no violation", async ({ page }) => {
+  await page.addInitScript(() => {
+    const found: string[] = [];
+    window.__cspViolations = found;
+    addEventListener("securitypolicyviolation", (event) => {
+      found.push(`${event.effectiveDirective} ${event.blockedURI} ${event.sample}`);
+    });
+  });
+  await page.goto(`${origin()}/?view=icons&pack=lucide`);
+  await expect(page.getByRole("list", { name: "Lucide icons" }).getByRole("button", { name: "Arrow right", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => window.__cspViolations ?? [])).toEqual([]);
+});
+
 test("a shared scene link is made for the page's own origin and opens an equal document there and on another", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const copyLink = async (from: Page): Promise<string> => {

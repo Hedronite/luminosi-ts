@@ -13,7 +13,7 @@ export const iconPacks: readonly ListedIconPack[] = [
     "name": "Lucide",
     "description": "Lucide's stroke icons on a 24-unit grid.",
     "count": 1808,
-    "license": "ISC",
+    "license": "ISC AND MIT",
     "credit": "Lucide Icons and contributors",
     "source": "https://lucide.dev",
     "from": "@hedronite/lts-icons-lucide/lucide"

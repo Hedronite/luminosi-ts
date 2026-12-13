@@ -10,7 +10,7 @@ describe("icon packs", () => {
     expect(iconPacks.map((p) => p.id)).toEqual(Object.keys(loadIconPack));
     for (const pack of iconPacks) {
       // The repo's own pack is the repo's own license, so the set names it too.
-      expect(pack.license).toMatch(/^(ISC|MIT|CC-BY-4\.0|MIT OR Apache-2\.0)$/);
+      expect(pack.license).toMatch(/^(ISC|ISC AND MIT|MIT|CC-BY-4\.0|MIT OR Apache-2\.0)$/);
       expect(pack.credit.length).toBeGreaterThan(0);
       expect(pack.source).toMatch(/^https:\/\//);
       expect(pack.count).toBeGreaterThan(0);
