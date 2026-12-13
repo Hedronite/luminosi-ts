@@ -15,8 +15,10 @@
 	@hashed path /assets/* /_astro/*
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 	header /index.html Cache-Control "no-cache"
-	# A missing file is never kept: it may be there after the next build.
-	handle_errors 404 {
+	# A missing file is never kept: it may be there after the next build. An error response never gets the header
+	# directive above, so the removal is repeated here, on the 404 and the 405 alike.
+	handle_errors 404 405 {
+		header -Server
 		header Cache-Control no-store
 	}
 	encode zstd gzip
@@ -28,8 +30,9 @@
 	# Everything is same-origin. wasm-unsafe-eval: the meshopt decoder and three's WebGPU fallback
 	# compile WebAssembly; blob: covers workers three may start.
 	header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
-	@element_json path /element/*.json
-	handle @element_json {
+	# A hashed asset or an element file that is not there is a 404, never the app: only a page path is a route.
+	@static path /assets/* /element/*
+	handle @static {
 		file_server
 	}
 	handle {

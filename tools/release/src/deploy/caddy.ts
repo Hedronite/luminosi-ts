@@ -68,8 +68,10 @@ export interface CaddySite {
   readonly root: string;
   readonly headers: readonly Header[];
   readonly handles: readonly Handle[];
-  /** What `handle_errors 404` sets on a 404, over what was already there. */
+  /** What `handle_errors 404 405` sets on an error response, over what was already there. */
   readonly notFound: readonly Header[];
+  /** `header -Server` inside `handle_errors`: an error response carries no Server, whatever the process sends. */
+  readonly stripsServer: boolean;
 }
 
 const removes = (words: readonly string[]): boolean => words.length === 1 && words[0] === "-Server";
@@ -114,6 +116,7 @@ function readSite(directives: readonly Node[], snippets: ReadonlyMap<string, rea
   const headers: Header[] = [];
   const handles: Handle[] = [];
   const notFound: Header[] = [];
+  let stripsServer = false;
   const matchers = new Map<string, readonly string[]>();
   let fallback: Handle | undefined;
   const matcherOf = (node: Node, word: string): Matcher => {
@@ -142,11 +145,17 @@ function readSite(directives: readonly Node[], snippets: ReadonlyMap<string, rea
       const matched = first.startsWith("@") || first.startsWith("/");
       const pair = matched ? args.slice(1) : args;
       headers.push(...headerPair(node, pair, matched ? matcherOf(node, first) : undefined, removes(pair)));
-    } else if (name === "handle_errors" && args.length === 1 && args[0] === "404" && node.block !== undefined) {
-      // Only plain `header NAME VALUE` lines: anything that answers, or covers other errors, is not modelled.
+    } else if (name === "handle_errors" && node.block !== undefined && args.length > 0 && args.every((one) => one === "404" || one === "405")) {
+      // A 404 and a 405, which is what the two hosts answer an absent file and a method other than GET with. Any other
+      // status is not modelled; nor is a line that answers instead of setting a header.
       for (const line of node.block) {
         const [directive, ...pair] = line.words;
-        if (directive !== "header" || line.block !== undefined || pair.length !== 2 || removes(pair)) unmodelled(line);
+        if (directive !== "header" || line.block !== undefined) unmodelled(line);
+        if (removes(pair)) {
+          stripsServer = true;
+          continue;
+        }
+        if (pair.length !== 2) unmodelled(line);
         notFound.push(...headerPair(line, pair, undefined, false));
       }
     } else if (name === "handle" && node.block !== undefined && args.length <= 1) {
@@ -161,19 +170,22 @@ function readSite(directives: readonly Node[], snippets: ReadonlyMap<string, rea
     } else unmodelled(node);
   };
   for (const node of directives) read(node);
-  return { root, headers, handles, notFound };
+  return { root, headers, handles, notFound, stripsServer };
 }
 
 /** What a site answers for a request, given the files under its root (each with a leading `/`). */
-export function caddyAnswer(site: CaddySite, request: string, files: ReadonlySet<string>): Answer {
+export function caddyAnswer(site: CaddySite, request: string, files: ReadonlySet<string>, method = "GET"): Answer {
   const path = pathOf(request);
   const matches = (matcher: Matcher): boolean => matcher === undefined || matcher.some((pattern) => caddyPathMatches(pattern, path));
   // Headers are set on the request as it came, before a rewrite; an error response keeps only those not deferred.
   const headersAt = (status: number): Readonly<Record<string, string>> => {
     const sent = site.headers.filter((header) => matches(header.matcher) && (status < 400 || !header.deferred));
-    // The error routes run after, so what they set replaces it.
-    return Object.fromEntries([...sent, ...(status === 404 ? site.notFound : [])].map((header) => [header.name, header.value]));
+    // The error routes run after, so what they set replaces it, and a 405 is held to the same as the 404.
+    const error = status === 404 || status === 405 ? site.notFound : [];
+    return Object.fromEntries([...sent, ...error].map((header) => [header.name, header.value]));
   };
+  // file_server serves GET and HEAD; any other method is a 405, and the error routes run for it too.
+  if (method !== "GET" && method !== "HEAD") return { status: 405, body: "empty", headers: headersAt(405) };
   const handle = site.handles.find((one) => matches(one.matcher));
   if (handle === undefined) throw new Error(`Caddyfile: nothing handles ${path}`);
   const rewritten = handle.tryFiles && !files.has(path) && files.has("/index.html") ? "/index.html" : path;

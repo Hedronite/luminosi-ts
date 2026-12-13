@@ -39,14 +39,35 @@ async function packOne(folder: string, into: string): Promise<Packed> {
   return { folder, manifest, files: filesIn(dir), dir, tarball };
 }
 
-/** Every publishable package, packed. `dispose` removes the temporary folder. */
-export async function packAll(): Promise<{ readonly packed: readonly Packed[]; readonly dispose: () => void }> {
+/** What one pack did, as a pair: the settle below reads it without a cast (`reason` on a rejected settled result is `any`). */
+type Attempt = { readonly ok: true; readonly packed: Packed } | { readonly ok: false; readonly failed: unknown };
+
+const attempt = async (one: Promise<Packed>): Promise<Attempt> => {
+  try {
+    return { ok: true, packed: await one };
+  } catch (failed: unknown) {
+    return { ok: false, failed };
+  }
+};
+
+/** Every pack's value, once all have settled; or one AggregateError of every failure, after they all have. */
+export async function settle(promises: readonly Promise<Packed>[]): Promise<readonly Packed[]> {
+  const settled = await Promise.allSettled(promises.map((one) => attempt(one)));
+  if (settled.some((one) => one.status === "rejected")) throw new Error("a pack attempt itself rejected");
+  const attempts = settled.flatMap((one) => (one.status === "fulfilled" ? [one.value] : []));
+  const failed = attempts.flatMap((one) => (one.ok ? [] : [one.failed]));
+  if (failed.length > 0) throw new AggregateError(failed, `${String(failed.length)} of ${String(promises.length)} packages did not pack`);
+  return attempts.flatMap((one) => (one.ok ? [one.packed] : []));
+}
+
+/** Every publishable package, packed. `dispose` removes the temporary folder, once every sibling has settled. */
+export async function packAll(pack: (folder: string, into: string) => Promise<Packed> = packOne): Promise<{ readonly packed: readonly Packed[]; readonly dispose: () => void }> {
   const into = mkdtempSync(join(tmpdir(), "lts-release-"));
   const dispose = (): void => {
     rmSync(into, { recursive: true, force: true });
   };
   try {
-    return { packed: await Promise.all(publishableFolders().map((folder) => packOne(folder, into))), dispose };
+    return { packed: await settle(publishableFolders().map(async (folder) => pack(folder, into))), dispose };
   } catch (error: unknown) {
     dispose();
     throw error;
