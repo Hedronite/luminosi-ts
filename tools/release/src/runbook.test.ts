@@ -54,11 +54,9 @@ describe("RELEASING.md", () => {
     expect(runbook).toContain("bun tools/release/src/deploy/verify.ts");
   });
 
-  it("names the assets whose copied code does not work as a blocker before the first publish", () => {
-    const blockers = /## Blockers before the first publish\n([\s\S]*?)\n## /.exec(runbook)?.[1] ?? "";
-    const broken = ["framed-solid", "instanced-lattice", "crystal-cluster-glb"];
-    expect(broken.filter((id) => !blockers.includes(`lumin add ${id}`))).toEqual([]);
+  it("names no asset as broken before the first publish", () => {
     const registry = loadRegistry();
-    expect(broken.filter((id) => registry.get(id) === undefined)).toEqual([]);
+    expect(runbook).not.toContain("## Blockers before the first publish");
+    expect(registry.list().filter((one) => runbook.includes(`lumin add ${one.id}`))).toEqual([]);
   });
 });

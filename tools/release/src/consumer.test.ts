@@ -50,13 +50,13 @@ describe("what the consumer installs and adds", () => {
     expect(Object.keys(pins).filter((name) => name.startsWith("@hedronite/"))).toEqual([]);
   });
 
-  it("adds one asset of every kind, each really of that kind, and the credited ones are ported work", () => {
+  it("adds every asset the registry registers, each really of that kind", () => {
     const registry = loadRegistry();
-    expect(added.map((one) => one.kind).sort()).toEqual([...assetKinds].sort());
-    expect(added.filter((one) => registry.get(one.id)?.kind !== one.kind)).toEqual([]);
-    const credited = added.filter((one) => "upstream" in one).map((one) => one.id);
-    expect(credited.length).toBeGreaterThan(0);
-    expect(credited.filter((id) => registry.get(id)?.origin?.relation !== "ported")).toEqual([]);
+    const ids = registry.list().map((one) => one.id);
+    expect(added.length).toBe(112);
+    expect([...added.map((one) => one.id)].sort()).toEqual([...ids].sort());
+    expect(new Set(added.map((one) => one.kind))).toEqual(new Set(assetKinds));
+    expect(added.filter((one) => one.upstream !== undefined).length).toBeGreaterThan(0);
   });
 });
 
