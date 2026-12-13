@@ -1,4 +1,5 @@
 // R8 finish measurement harness for e2e (finish-probe.html). Built as its own Vite entry, not part of the catalog app bundle.
+import "./zodJitless.js";
 import { Color, Mesh, MeshPhysicalMaterial, PMREMGenerator, PerspectiveCamera, Scene, SphereGeometry } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { MeshPhysicalNodeMaterial, WebGPURenderer } from "three/webgpu";

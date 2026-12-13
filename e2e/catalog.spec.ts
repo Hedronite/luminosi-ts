@@ -502,6 +502,16 @@ test("icon packs: pick a pack, see its credit, search it and copy an icon", asyn
   expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
 });
 
+test("an icons chunk that never arrives leaves the catalog usable and offers a reload", async ({ page }) => {
+  await page.route("**/assets/IconPacks-*.js", (route) => route.abort());
+  await page.goto("/?view=icons&pack=lucide");
+  await expect(page.getByRole("alert")).toContainText("did not load");
+
+  await page.unroute("**/assets/IconPacks-*.js");
+  await Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Reload", exact: true }).click()]);
+  await expect(page.getByRole("list", { name: "Lucide icons" }).getByRole("button", { name: "Arrow right", exact: true })).toBeVisible();
+});
+
 test("looks: every look as a card, and picking one applies it", async ({ page }) => {
   await page.goto("/?view=looks");
   await expect(page.getByRole("heading", { name: "Looks", exact: true })).toBeVisible();

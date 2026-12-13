@@ -113,7 +113,7 @@ const isoconsVariant = (variant: string): PackDefinition => ({
 });
 
 export const definitions: readonly PackDefinition[] = [
-  { id: "lucide", from: lucideSource, name: "Lucide", description: "Lucide's stroke icons on a 24-unit grid.", license: "ISC", credit: "Lucide Icons and contributors", source: "https://lucide.dev", sources: () => svgFiles("lucide/icons") },
+  { id: "lucide", from: lucideSource, name: "Lucide", description: "Lucide's stroke icons on a 24-unit grid.", license: "ISC AND MIT", credit: "Lucide Icons and contributors", source: "https://lucide.dev", sources: () => svgFiles("lucide/icons") },
   { id: "famicons", from: famiconsSource, name: "Famicons", description: "Famicons in filled, outline and sharp styles.", license: "MIT", credit: "Family", source: "https://github.com/familyjs/famicons", sources: () => svgFiles("famicons/src/svg") },
   { id: "coreui", from: coreuiSource, name: "CoreUI Icons", description: "CoreUI Icons Free, linear style.", license: "CC-BY-4.0", credit: "CoreUI (coreui.io)", source: "https://github.com/coreui/coreui-icons", sources: () => svgFiles("coreui-icons/svg/free", (f) => f.slice(0, -4).replace(/^cil-/, "")) },
   stashStyle("regular"),

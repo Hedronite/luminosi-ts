@@ -2,7 +2,7 @@ import { assetKinds, type AssetMeta } from "@hedronite/lts-core";
 import { Search } from "@hedronite/lts-icons/react";
 import { filterAssets, kindCounts, type KindFilter } from "@hedronite/lts-registry";
 import { presets, presetsByCategory } from "@hedronite/lts-tokens";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AssetPreview } from "./AssetPreview";
 import { Growth } from "./Growth";
 import { byNewest } from "./growthDays";
@@ -40,6 +40,31 @@ const kindLabel = (kind: KindFilter): string => (kind === "all" ? "All" : `${kin
 
 const toggle =
   "rounded-lg border border-line px-3 py-2 text-sm aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+/** A lazy view or dialog whose chunk never arrived: the rest of the catalog stays usable, and the one way back is a reload. */
+class LazyFailure extends Component<{ readonly children: ReactNode }, { readonly failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError(): { readonly failed: boolean } {
+    return { failed: true };
+  }
+  override render(): ReactNode {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert" className="mt-6 rounded-xl border border-line p-4 text-sm">
+        <p>This part of the catalog did not load.</p>
+        <button
+          type="button"
+          onClick={() => {
+            window.location.reload();
+          }}
+          className={`${toggle} mt-3`}
+        >
+          Reload
+        </button>
+      </div>
+    );
+  }
+}
 
 function initialView(): View {
   const view = new URLSearchParams(window.location.search).get("view");
@@ -161,6 +186,7 @@ export function App() {
           </div>
         </nav>
         <main className="mx-auto max-w-6xl px-4 pb-12 pt-2 sm:px-8">
+          <LazyFailure key={view}>
           {view === "playground" ? (
             <Suspense fallback={<p className="mt-6 text-fg-muted">Loading the playground…</p>}>
               <Playground />
@@ -268,11 +294,14 @@ export function App() {
           )}
           </>
           )}
+          </LazyFailure>
         </main>
         {dialogUsed ? (
-          <Suspense fallback={null}>
-            <DetailDialog meta={selected} onClose={close} onStep={step} position={index < 0 ? "" : `${String(index + 1)} / ${String(stepList.length)}`} />
-          </Suspense>
+          <LazyFailure>
+            <Suspense fallback={null}>
+              <DetailDialog meta={selected} onClose={close} onStep={step} position={index < 0 ? "" : `${String(index + 1)} / ${String(stepList.length)}`} />
+            </Suspense>
+          </LazyFailure>
         ) : null}
       </div>
     </PresetContext>
