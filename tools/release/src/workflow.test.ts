@@ -1,8 +1,8 @@
 // The workflows, read as data: what could publish, when, and with what. And what a publish would do, without doing one.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { z } from "zod";
@@ -146,10 +146,14 @@ export function everyWorkflowProblems(all: Readonly<Record<string, string>>): re
     const named = mentions.filter((mention) => !(file === "pages.yml" && pagesInputs.some((name) => mention === `secrets.${name}`)));
     // Only the Pages workflow deploys: no other may so much as run the tool, with or without a token.
     const deploys = file === "pages.yml" ? [] : (source.replace(/^\s*#.*$/gm, "").match(/\bwrangler\b|\bpages\s+deploy\b/gi) ?? []);
+    // Nothing needs GITHUB_ENV, and a step that already holds a token can write it there for every later step with no
+    // `secrets.` in sight. GITHUB_OUTPUT and GITHUB_PATH stay allowed: they carry no environment.
+    const handedOn = source.replace(/^\s*#.*$/gm, "").match(/\bGITHUB_ENV\b/g) ?? [];
     return [
       ...refused.map((uses) => `${file} uses ${uses}, which is not an allowed action pinned to a commit`),
       ...named.map((mention) => `${file} names ${mention}`),
       ...deploys.map((mention) => `${file} deploys: ${mention}`),
+      ...handedOn.map(() => `${file} writes GITHUB_ENV, which carries a value to every later step`),
     ];
   });
 }
@@ -186,6 +190,20 @@ export function pagesProblems(source: string): readonly string[] {
 const pages = text("pages.yml");
 const all = Object.fromEntries(files.map((file) => [file, text(file)]));
 
+/** Every manifest the workspace has: the root's and one per folder. */
+const manifests = ["package.json", ...["apps", "packages", "tools"].flatMap((folder) => readdirSync(join(root, folder)).map((name) => `${folder}/${name}/package.json`))];
+
+/** A deploy hidden in a package script: the workflow text scan cannot see it, and `bun run deploy` would run it. */
+export function scriptProblems(paths: readonly string[]): readonly string[] {
+  const manifest = z.looseObject({ scripts: z.record(z.string(), z.string()).optional() });
+  return paths.flatMap((path) => {
+    const file = isAbsolute(path) ? path : join(root, path);
+    if (!existsSync(file)) return [];
+    const parsed = manifest.parse(JSON.parse(readFileSync(file, "utf8")));
+    return Object.entries(parsed.scripts ?? {}).flatMap(([name, run]) => (run.match(/\bwrangler\b|\bpages\s+deploy\b/gi) ?? []).map((mention) => `${path} ${name} deploys: ${mention}`));
+  });
+}
+
 describe("every workflow", () => {
   it("uses only the allowed actions, pinned, and names no secret but the four Pages inputs in pages.yml", () => {
     expect(Object.keys(all).sort()).toEqual(["ci.yml", "pages.yml", "release.yml"]);
@@ -206,6 +224,7 @@ describe("every workflow", () => {
     ["a Pages input outside pages.yml", "      - run: echo ${{ secrets.CLOUDFLARE_API_TOKEN }}\n", "ci.yml names secrets.CLOUDFLARE_API_TOKEN"],
     ["the whole secrets context", "      - run: echo '${{ toJSON(secrets) }}'\n", "ci.yml names secrets"],
     ["a secret by index", "      - run: echo ${{ secrets['NPM_TOKEN'] }}\n", "ci.yml names secrets"],
+    ["a token handed to every later step through GITHUB_ENV", "      - run: echo \"CLOUDFLARE_API_TOKEN=$CLOUDFLARE_API_TOKEN\" >> \"$GITHUB_ENV\"\n", "ci.yml writes GITHUB_ENV"],
   ])("would not pass %s", (_label, step, problem) => {
     expect(everyWorkflowProblems(withStep("ci.yml", step)).join("\n")).toContain(problem);
   });
@@ -247,8 +266,27 @@ describe("the Pages workflow", () => {
   });
 
   it("never has wrangler as a dependency of the repository", () => {
-    const manifests = ["package.json", ...["apps", "packages", "tools"].flatMap((folder) => readdirSync(join(root, folder)).map((name) => `${folder}/${name}/package.json`))];
     expect(manifests.filter((path) => /"wrangler"\s*:/.test(readFileSync(join(root, path), "utf8")))).toEqual([]);
+  });
+
+  it("keeps wrangler and pages deploy out of every package script, including one script calling another", () => {
+    expect(scriptProblems(manifests)).toEqual([]);
+    // A manifest that is not there is not a deploy.
+    expect(scriptProblems(["x/package.json"])).toEqual([]);
+    const direct = mkdtempSync(join(tmpdir(), "lts-scripts-"));
+    const indirect = mkdtempSync(join(tmpdir(), "lts-indirect-"));
+    try {
+      const one = join(direct, "package.json");
+      writeFileSync(one, JSON.stringify({ scripts: { deploy: "bunx wrangler@4.171.0 pages deploy apps/catalog/dist" } }));
+      expect(scriptProblems([one]).join("\n")).toContain("deploy deploys: wrangler");
+      const other = join(indirect, "package.json");
+      writeFileSync(other, JSON.stringify({ scripts: { deploy: "bun run deploy:pages", "deploy:pages": "bunx wrangler@4.171.0 pages deploy apps/site/dist" } }));
+      // The caller is clean; the target it runs is what closes the `bun run deploy` hole.
+      expect(scriptProblems([other]).join("\n")).toContain("deploy:pages deploys");
+    } finally {
+      rmSync(direct, { recursive: true, force: true });
+      rmSync(indirect, { recursive: true, force: true });
+    }
   });
 
   /** Runs the check step's own script, as the runner's shell would, with the given inputs set. */

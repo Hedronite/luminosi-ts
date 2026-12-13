@@ -43,15 +43,24 @@ function against(side: Side, served: Served, index: string): readonly string[] {
   return problems;
 }
 
-/** What each of the table's Caddy 404s carries on the running server: the status, the three security headers and Cache-Control. */
+/** What an error response is held to on the running server: the three security headers, Cache-Control, and no Server. */
+const errorHeaders = ["x-content-type-options", "referrer-policy", "permissions-policy", "cache-control", "server"] as const;
+
+/** What each of the table's Caddy 404s carries on the running server: the status, the three security headers, Cache-Control and no Server. */
 export async function notFoundHeaders(base: string, app: App): Promise<readonly { readonly path: string; readonly status: number; readonly headers: readonly (string | null)[] }[]> {
   const rows = [...table.filter((row) => row.app === app), ...unchanged.filter((one) => one.app === app)].filter((row) => row.caddy.status === 404);
   return Promise.all(
     rows.map(async (row) => {
       const served = await get(base, row.path);
-      return { path: row.path, status: served.status, headers: ["x-content-type-options", "referrer-policy", "permissions-policy", "cache-control"].map((name) => served.headers.get(name)) };
+      return { path: row.path, status: served.status, headers: errorHeaders.map((name) => served.headers.get(name)) };
     }),
   );
+}
+
+/** What the host answers a POST with: a 405, carrying the same error headers as its 404 — and no Server. */
+export async function methodNotAllowed(base: string): Promise<{ readonly status: number; readonly headers: readonly (string | null)[] }> {
+  const response = await fetch(new URL("/", base), { method: "POST", redirect: "manual" });
+  return { status: response.status, headers: errorHeaders.map((name) => response.headers.get(name)) };
 }
 
 /** Every row of one app that the running host at `base` does not answer as the table's `host` column says. */

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { changesetDir, changesetProblems, parseChangeset, pendingChangesets } from "./changesets.js";
 import { identityOf, publishableFolders, root } from "./packages.js";
-import { headRef, isReleaseBranch } from "./versions.js";
+import { headRef, isReleaseBranch, ownRepo, releaseExemption } from "./versions.js";
 
 const read = (path: string): string => readFileSync(join(root, path), "utf8");
 const rootManifest = z.looseObject({ scripts: z.record(z.string(), z.string()), devDependencies: z.record(z.string(), z.string()) }).parse(JSON.parse(read("package.json")));
@@ -58,6 +58,29 @@ describe("isReleaseBranch", () => {
     expect(headRef({ GITHUB_HEAD_REF: "release/next", GITHUB_REF_NAME: "12/merge" }, git)).toBe("release/next");
     expect(headRef({ GITHUB_HEAD_REF: "", GITHUB_REF_NAME: "main" }, git)).toBe("main");
     expect(headRef({}, git)).toBe("from-git");
+  });
+});
+
+describe("the release branch's repository", () => {
+  const before = new Map([["a", "0.0.0"]]);
+  const moved = new Map([["a", "0.1.0"]]);
+  const base = { full_name: "Hedronite/luminosi-ts" };
+  const of = (head: string): unknown => ({ repository: base, pull_request: { head: { repo: { full_name: head } } } });
+  const exempt = (payload: unknown, head = "release/next"): boolean => releaseExemption({ head, pending: 0, before, now: moved, payload });
+
+  it("exempts release/next on our own pull request, and on no payload at all", () => {
+    expect(exempt(undefined)).toBe(true);
+    expect(exempt(of("Hedronite/luminosi-ts"))).toBe(true);
+    // A push carries no pull request: the branch rule stands, as before.
+    expect(exempt({ repository: base })).toBe(true);
+  });
+
+  it("refuses a fork's release/next, and anything it cannot read", () => {
+    expect(exempt(of("someone/luminosi-ts"))).toBe(false);
+    expect(exempt({})).toBe(false);
+    expect(exempt({ repository: base, pull_request: { head: { repo: {} } } })).toBe(false);
+    // The same refusal through the head ref the runner reports: the name alone is never enough.
+    expect(isReleaseBranch(headRef({ GITHUB_HEAD_REF: "release/next" }, () => "unused"), 0, before, moved) && ownRepo(of("someone/luminosi-ts"))).toBe(false);
   });
 });
 

@@ -10,8 +10,6 @@ export type App = "catalog" | "site";
 export const reasons = {
   prettyUrl: "Pages redirects .html files and index.html to the path without it, and serves the page there; the path cannot be kept",
   cacheDefault: "Pages sends its own revalidate Cache-Control on an unhashed 200 for which _headers sets none, where Caddy sends none",
-  elementDeeper: "Pages answers every missing path under /element/ from element/404.html; Caddy only /element/*.json one level down",
-  assetsNotFound: "a missing hashed asset is a 404 on Pages; Caddy answers index.html with an immutable year-long cache, a quirk to fix in Caddy",
   notFoundPage: "Pages sends its 404 page where Caddy sends an empty body; the status is 404 on both",
 } as const;
 
@@ -74,15 +72,6 @@ const unhashed = (app: App, path: string, body: Body): Row => ({ app, path, cadd
 /** A 404 on both, with Pages' page as the body. */
 const missing = (app: App, path: string): Row => ({ app, path, caddy: side(app, 404, "empty", noStore), pages: side(app, 404, "notFound", noStore), why: { body: "notFoundPage" } });
 
-/** A path Caddy answers with the app (200) and Pages with a 404: its status brings its body and its caching with it. */
-const missingOnPages = (path: string, reason: Reason, cache?: string): Row => ({
-  app: "catalog",
-  path,
-  caddy: side("catalog", 200, "index", cache),
-  pages: side("catalog", 404, "notFound", noStore),
-  why: { status: reason, body: reason, "cache-control": reason },
-});
-
 /** A path Caddy answers with a file (200) and Pages redirects to its extensionless form. */
 const redirected = (app: App, path: string, to: string, body: Body, reason: Reason, cache?: string): Row => ({
   app,
@@ -99,12 +88,12 @@ const catalog: readonly Row[] = [
   unhashed("catalog", "/some/deep/path", "index"),
   redirected("catalog", "/index.html", "/", "index", "prettyUrl", noCache),
   same("catalog", "{asset}", 200, "file", immutable),
-  missingOnPages("/assets/missing.js", "assetsNotFound", immutable),
+  missing("catalog", "/assets/missing.js"),
   unhashed("catalog", "/element/solids.json", "file"),
   unhashed("catalog", "/element/poster.svg", "file"),
   missing("catalog", "/element/missing.json"),
-  missingOnPages("/element/sub/missing.json", "elementDeeper"),
-  missingOnPages("/element/missing.txt", "elementDeeper"),
+  missing("catalog", "/element/sub/missing.json"),
+  missing("catalog", "/element/missing.txt"),
   unhashed("catalog", "/manifest.webmanifest", "file"),
   unhashed("catalog", "/icon.svg", "file"),
   unhashed("catalog", "{poster}", "file"),
@@ -133,8 +122,8 @@ export const table: readonly Row[] = [...catalog, ...site];
  */
 export const unchanged: readonly { readonly app: App; readonly path: string; readonly caddy: Side }[] = [
   { app: "catalog", path: "/_headers", caddy: side("catalog", 200, "index") },
-  { app: "catalog", path: "/element/404.html", caddy: side("catalog", 200, "index") },
-  { app: "catalog", path: "/assets/404.html", caddy: side("catalog", 200, "index", immutable) },
+  { app: "catalog", path: "/element/404.html", caddy: side("catalog", 404, "empty", noStore) },
+  { app: "catalog", path: "/assets/404.html", caddy: side("catalog", 404, "empty", noStore) },
   { app: "site", path: "/_headers", caddy: side("site", 404, "empty", noStore) },
   { app: "site", path: "/404.html", caddy: side("site", 404, "empty", noStore) },
 ];
