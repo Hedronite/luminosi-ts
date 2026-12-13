@@ -1,0 +1,20 @@
+{
+  "name": "tool-vitest",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "description": "The headroom reporter the root `test` script hands to every workspace's Vitest run.",
+  "main": "./headroom.ts",
+  "exports": {
+    ".": "./headroom.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "vitest": "catalog:"
+  }
+}

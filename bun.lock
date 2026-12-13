@@ -531,6 +531,14 @@
         "vitest": "catalog:",
       },
     },
+    "tools/vitest": {
+      "name": "tool-vitest",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@types/node": "24.19.2",
+        "vitest": "catalog:",
+      },
+    },
   },
   "catalog": {
     "@astrojs/check": "0.9.12",
@@ -2048,6 +2056,8 @@
     "tool-stills": ["tool-stills@workspace:tools/stills"],
 
     "tool-vendor": ["tool-vendor@workspace:tools/vendor"],
+
+    "tool-vitest": ["tool-vitest@workspace:tools/vitest"],
 
     "trim-lines": ["trim-lines@3.0.1", "", {}, "sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg=="],
 

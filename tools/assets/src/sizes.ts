@@ -263,13 +263,16 @@ function reachChunks(
 const chunkNames = (chunk: string | readonly string[] | undefined): readonly string[] | undefined =>
   chunk === undefined ? undefined : typeof chunk === "string" ? [chunk] : chunk;
 
+/** Every `dist` a bundle line reads, once each, in configuration order: a tree without one cannot be measured at all. */
+export const bundleDists = (): readonly string[] => [...new Set(Object.values(bundles).map((bundle) => bundle.dist))];
+
 /** JS the 3D walk follows but no budget line counts (excluded lazy chunks must appear on their own line). */
 export function unmeasuredReachable(root: string): readonly string[] {
   const measured = new Set<string>();
   for (const bundle of Object.values(measureBundles(root))) for (const rel of bundle.files) measured.add(resolve(root, rel));
   // Every page of every shipped dist, each walked through its static and lazy imports: a file any page can fetch and no
   // line counts is the hole this reports, whether it carries three or a vendored document.
-  const dists = [...new Set(Object.values(bundles).map((bundle) => bundle.dist))];
+  const dists = bundleDists();
   const walked: string[] = [];
   for (const rel of dists) {
     const dist = join(root, rel);
@@ -290,6 +293,21 @@ export function unmeasuredReachable(root: string): readonly string[] {
     .filter((file) => file.endsWith(".js") && !measured.has(file))
     .map((file) => file.slice(root.length + 1))
     .sort();
+}
+
+/** The reachability check `validate` runs on the real build: a missing dist is a problem, never a walk that reports nothing. */
+export function unmeasuredProblems(root: string): readonly string[] {
+  const missing = bundleDists().filter((rel) => !existsSync(join(root, rel)));
+  if (missing.length > 0) return missing.map((rel) => `${rel}: no build output; run \`bun run build\` before validate`);
+  return unmeasuredReachable(root).map((file) => `${file}: a page reaches it and no budget line counts it`);
+}
+
+/** What `validate` reports for its sizes: the guard and the walk first, the budget rows only when every dist is there. */
+export async function validateSizes(root: string): Promise<{ readonly rows: readonly Row[]; readonly problems: readonly string[] }> {
+  const unmeasured = unmeasuredProblems(root);
+  if (unmeasured.length > 0) return { rows: [], problems: unmeasured };
+  const sizes = await checkSizes(root);
+  return { rows: sizes.rows, problems: sizes.problems };
 }
 
 /**

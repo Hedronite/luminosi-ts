@@ -36,6 +36,7 @@ vi.mock("@hedronite/lts-scene/three", () => ({
       motionValues: () => new Map(),
       ...(withTargets ? { effectTargets: () => [...targets] } : {}),
       buildStarts: () => 0,
+      buildsInFlight: () => 0,
       effectsSettled: () => true,
       dispose: () => {
         gone = true;
@@ -117,5 +118,17 @@ describe("Scene onEffectTargets", () => {
     await flush();
     expect(told).toEqual([]);
     await renderer.unmount();
+  });
+});
+
+describe("Scene onBuildsInFlight", () => {
+  it("hands the scene's own builds-in-flight reader over, and takes it back when the scene is freed", async () => {
+    const readings: ((() => number) | undefined)[] = [];
+    const renderer = await ReactThreeTestRenderer.create(<Scene doc={doc} palette={neutral.scene} onBuildsInFlight={(read) => readings.push(read)} />);
+    await flush();
+    expect(readings).toHaveLength(1);
+    expect(readings[0]?.()).toBe(0);
+    await renderer.unmount();
+    expect(readings.at(-1)).toBeUndefined();
   });
 });

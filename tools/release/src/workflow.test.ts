@@ -158,6 +158,24 @@ export function everyWorkflowProblems(all: Readonly<Record<string, string>>): re
   });
 }
 
+/** The three browser jobs take their system packages from the pinned list, never from Playwright's blanket apt run. */
+export function browserDepsProblems(all: Readonly<Record<string, string>>): readonly string[] {
+  const ci = read(all["ci.yml"] ?? "");
+  return ["e2e", "golden", "container-e2e"].flatMap((name) => {
+    const steps = ci.jobs[name]?.steps ?? [];
+    const runs = steps.map((step) => step.run ?? "").join("\n");
+    const cached = steps.some((step) => {
+      const path = step.with?.["path"];
+      return typeof path === "string" && path.includes("/var/cache/apt/archives");
+    });
+    return [
+      ...(/install-deps|--with-deps/.test(runs) ? [`${name} runs playwright install-deps`] : []),
+      ...(runs.includes("bash .github/playwright-deps.sh") ? [] : [`${name} does not run .github/playwright-deps.sh`]),
+      ...(cached ? [] : [`${name} does not cache the apt archives`]),
+    ];
+  });
+}
+
 const upload = (app: string): string => `bunx wrangler@4.171.0 pages deploy apps/${app}/dist --project-name="$CF_PAGES_PROJECT_${app.toUpperCase()}"`;
 const ready = "steps.inputs.outputs.ready == 'true'";
 
@@ -240,6 +258,32 @@ describe("every workflow", () => {
   it("would not pass a third secret in pages.yml, or inherited secrets", () => {
     expect(everyWorkflowProblems({ ...all, "pages.yml": edit(pages, "secrets.CLOUDFLARE_ACCOUNT_ID }}\n        run:", "secrets.OTHER }}\n        run:") }).join()).toContain("pages.yml names secrets.OTHER");
     expect(everyWorkflowProblems({ ...all, "x.yml": "on:\n  push:\njobs:\n  a:\n    uses: o/r/.github/workflows/w.yml@main\n    secrets: inherit\n" }).join()).toContain("x.yml names secrets");
+  });
+});
+
+describe("the browser jobs' system packages", () => {
+  const ci = others["ci.yml"] ?? "";
+  const install = "run: bash .github/playwright-deps.sh";
+
+  it("are installed from the pinned list, cached by Ubuntu release, in the three jobs that open a browser", () => {
+    expect(browserDepsProblems(others)).toEqual([]);
+  });
+
+  it("would not be, if a job went back to Playwright's own blanket apt run", () => {
+    const found = browserDepsProblems({ ...others, "ci.yml": edit(ci, install, "run: bunx playwright install-deps chromium") });
+    expect(found).toEqual(["e2e runs playwright install-deps", "e2e does not run .github/playwright-deps.sh"]);
+  });
+
+  it("would not be, if a job stopped caching the .debs the install runs from", () => {
+    expect(browserDepsProblems({ ...others, "ci.yml": edit(ci, "            /var/cache/apt/archives\n", "") })).toEqual(["e2e does not cache the apt archives"]);
+  });
+
+  it("lists at least 20 packages, each a bare apt name", () => {
+    const names = readFileSync(join(root, ".github/playwright-deps.txt"), "utf8")
+      .split("\n")
+      .filter((line) => !line.trimStart().startsWith("#") && line.trim() !== "");
+    expect(names.length).toBeGreaterThanOrEqual(20);
+    expect(names.filter((name) => !/^[a-z0-9][a-z0-9.+-]*$/.test(name))).toEqual([]);
   });
 });
 

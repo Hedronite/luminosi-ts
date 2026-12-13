@@ -11,7 +11,7 @@ import type { AssetKind } from "@hedronite/lts-core";
 import { buildRegistry, loadDescriptors } from "@hedronite/lts-registry";
 import { loadBudgets } from "./budgets.js";
 import { checkPosters, loadPosterManifest, rigVersion } from "./posters.js";
-import { checkSizes } from "./sizes.js";
+import { validateSizes } from "./sizes.js";
 
 const root = resolve(import.meta.dirname, "../../..");
 const { registry, problems: registration } = buildRegistry();
@@ -42,7 +42,7 @@ const posters = checkPosters(
 );
 problems.push(...posters.problems);
 
-const sizes = await checkSizes(root);
+const sizes = await validateSizes(root);
 problems.push(...sizes.problems);
 
 const counts: Partial<Record<AssetKind, number>> = {};

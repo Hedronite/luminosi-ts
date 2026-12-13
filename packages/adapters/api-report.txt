@@ -129,9 +129,10 @@ export interface SceneProps {
     readonly onRoot?: (root: Group | undefined) => void;
     readonly onEffectTargets?: (ids: readonly string[]) => void;
     readonly onBuildStarts?: (read: (() => number) | undefined) => void;
+    readonly onBuildsInFlight?: (read: (() => number) | undefined) => void;
     readonly onEffectsSettled?: (read: (() => boolean) | undefined) => void;
 }
-export declare function Scene({ doc, palette, reducedMotion, paused, onRoot, onEffectTargets, onBuildStarts, onEffectsSettled }: SceneProps): import("react").JSX.Element | null;
+export declare function Scene({ doc, palette, reducedMotion, paused, onRoot, onEffectTargets, onBuildStarts, onBuildsInFlight, onEffectsSettled }: SceneProps): import("react").JSX.Element | null;
 
 ## dist/stageOwed.d.ts
 export declare function stageFramesOwed(pending: number): 0 | 1;

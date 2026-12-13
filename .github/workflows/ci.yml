@@ -162,10 +162,24 @@ jobs:
       # Playwright lists the specs only after a build (they import built packages), so the plan is checked here, once, and not in `static`.
       - if: matrix.shard == 1
         run: bun run shards:check
+      - id: ubuntu
+        run: echo "release=$(. /etc/os-release && echo "$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      # The cache restores as the runner and apt writes as root: hand both trees to the runner before the restore.
+      - name: The apt cache belongs to the runner user
+        run: sudo chown -R "$(id -u):$(id -g)" /var/cache/apt/archives /var/lib/apt/lists
+      # The system packages a browser needs, from the pinned list and Ubuntu's own sources alone (see .github/playwright-deps.sh):
+      # a hit installs with no network, and a miss runs one scoped update rather than Playwright's blanket one.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /var/cache/apt/archives
+            /var/lib/apt/lists
+          key: apt-${{ runner.os }}-${{ steps.ubuntu.outputs.release }}-${{ hashFiles('.github/playwright-deps.txt') }}
+          restore-keys: apt-${{ runner.os }}-${{ steps.ubuntu.outputs.release }}-
+      - name: Browser system packages (pinned, Ubuntu sources only)
+        run: bash .github/playwright-deps.sh
       - if: steps.browsers.outputs.cache-hit != 'true'
-        run: bunx playwright install --with-deps chromium
-      - if: steps.browsers.outputs.cache-hit == 'true'
-        run: bunx playwright install-deps chromium
+        run: bunx playwright install chromium
       - name: Run this shard's tests (the list is in e2e/shards/plan.json)
         run: bunx playwright test $(bun e2e/shards/plan.ts args ${{ matrix.shard }})
       - if: failure()
@@ -210,10 +224,24 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       - run: bun install --frozen-lockfile
+      - id: ubuntu
+        run: echo "release=$(. /etc/os-release && echo "$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      # The cache restores as the runner and apt writes as root: hand both trees to the runner before the restore.
+      - name: The apt cache belongs to the runner user
+        run: sudo chown -R "$(id -u):$(id -g)" /var/cache/apt/archives /var/lib/apt/lists
+      # The system packages a browser needs, from the pinned list and Ubuntu's own sources alone (see .github/playwright-deps.sh):
+      # a hit installs with no network, and a miss runs one scoped update rather than Playwright's blanket one.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /var/cache/apt/archives
+            /var/lib/apt/lists
+          key: apt-${{ runner.os }}-${{ steps.ubuntu.outputs.release }}-${{ hashFiles('.github/playwright-deps.txt') }}
+          restore-keys: apt-${{ runner.os }}-${{ steps.ubuntu.outputs.release }}-
+      - name: Browser system packages (pinned, Ubuntu sources only)
+        run: bash .github/playwright-deps.sh
       - if: steps.browsers.outputs.cache-hit != 'true'
-        run: bunx playwright install --with-deps chromium
-      - if: steps.browsers.outputs.cache-hit == 'true'
-        run: bunx playwright install-deps chromium
+        run: bunx playwright install chromium
       - run: bun run e2e:golden:loose
       # What each asset measured, for setting and checking the bars (e2e/golden/metrics.ts).
       - if: always()
@@ -269,10 +297,24 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
       - run: docker compose up -d --build --wait
       - run: bun install --frozen-lockfile
+      - id: ubuntu
+        run: echo "release=$(. /etc/os-release && echo "$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      # The cache restores as the runner and apt writes as root: hand both trees to the runner before the restore.
+      - name: The apt cache belongs to the runner user
+        run: sudo chown -R "$(id -u):$(id -g)" /var/cache/apt/archives /var/lib/apt/lists
+      # The system packages a browser needs, from the pinned list and Ubuntu's own sources alone (see .github/playwright-deps.sh):
+      # a hit installs with no network, and a miss runs one scoped update rather than Playwright's blanket one.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /var/cache/apt/archives
+            /var/lib/apt/lists
+          key: apt-${{ runner.os }}-${{ steps.ubuntu.outputs.release }}-${{ hashFiles('.github/playwright-deps.txt') }}
+          restore-keys: apt-${{ runner.os }}-${{ steps.ubuntu.outputs.release }}-
+      - name: Browser system packages (pinned, Ubuntu sources only)
+        run: bash .github/playwright-deps.sh
       - if: steps.browsers.outputs.cache-hit != 'true'
-        run: bunx playwright install --with-deps chromium
-      - if: steps.browsers.outputs.cache-hit == 'true'
-        run: bunx playwright install-deps chromium
+        run: bunx playwright install chromium
       - name: Run this shard's tests (the list is in e2e/shards/plan.json)
         run: bunx playwright test $(bun e2e/shards/plan.ts args ${{ matrix.shard }})
         env:
