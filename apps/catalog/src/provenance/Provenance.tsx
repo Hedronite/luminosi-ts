@@ -1,4 +1,4 @@
-/* eslint-disable jsx-a11y/no-redundant-roles -- the list is a flex column (list-style removed), and a flex list
+/* eslint-disable jsx-a11y-x/no-redundant-roles -- the list is a flex column (list-style removed), and a flex list
    loses its list semantics in VoiceOver without an explicit role, which the rule would call redundant */
 import type { AssetOrigin } from "@hedronite/lts-core";
 import { vendorProvenance } from "../generated/vendorProvenance";
@@ -75,4 +75,4 @@ export function Provenance({ origin }: { readonly origin: AssetOrigin }): React.
     </section>
   );
 }
-/* eslint-enable jsx-a11y/no-redundant-roles -- back to the rule for the rest of the file */
+/* eslint-enable jsx-a11y-x/no-redundant-roles -- back to the rule for the rest of the file */

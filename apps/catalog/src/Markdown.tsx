@@ -104,7 +104,7 @@ export function Markdown({ markdown, path, repo, pages = [], onPage }: MarkdownP
       const label = textOf(children).trim().slice(0, 48) || "snippet";
       return (
         <pre
-          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- axe scrollable-region-focusable
+          // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- axe scrollable-region-focusable
           tabIndex={0}
           aria-label={`Code: ${label}`}
           className="mt-3 overflow-x-auto rounded-lg bg-surface-raised p-3 text-sm"
@@ -118,7 +118,7 @@ export function Markdown({ markdown, path, repo, pages = [], onPage }: MarkdownP
       const label = textOf(children).trim().slice(0, 48) || "table";
       return (
         <div
-          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- axe scrollable-region-focusable
+          // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- axe scrollable-region-focusable
           tabIndex={0}
           aria-label={`Scrollable table: ${label}`}
           className="mt-3 overflow-x-auto"

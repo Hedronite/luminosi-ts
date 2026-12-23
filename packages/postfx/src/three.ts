@@ -1,7 +1,7 @@
 import { BLACK, neutral, WHITE, type ScenePalette, type ToneMapping as LookToneMapping } from "@hedronite/lts-tokens";
 import type { z } from "zod";
 import { convertToTexture, pass, viewportOpaqueMipTexture } from "three/tsl";
-import { ACESFilmicToneMapping, AgXToneMapping, CanvasTexture, DataTexture, LinearFilter, MathUtils, NeutralToneMapping, NoToneMapping, RedFormat, RenderPipeline, TextureNode, Vector2, ViewportTextureNode, type Camera, type Node, type RenderTarget, type Scene, type Texture, type ToneMapping as ThreeToneMapping, type WebGPURenderer } from "three/webgpu";
+import { ACESFilmicToneMapping, AgXToneMapping, CanvasTexture, DataTexture, LinearFilter, MathUtils, NeutralToneMapping, NoToneMapping, RedFormat, RenderPipeline, TextureNode, Vector2, ViewportTextureNode, type Camera, type Node, type RTTNode, type RenderTarget, type Scene, type Texture, type ToneMapping as ThreeToneMapping, type WebGPURenderer } from "three/webgpu";
 import { orderStack, screenEffectSchemas, type ScreenEffectConfig, type ScreenEffectId } from "./effects.js";
 import { inksFor, type InkOptions, type Inks } from "./inks.js";
 import { bloomMips, bloomNode, crtNode, dofField, dofNode, floatUniform, grainNode, inkUniforms, printNode, smokeField, smokeNode, vec2Uniform, writeInks, type BloomUniforms, type CrtUniforms, type DofUniforms, type FloatUniform, type InkUniforms, type PrintUniforms } from "./nodes.js";
@@ -164,7 +164,7 @@ export class ScreenEffects {
   private readonly smokeTime = floatUniform(0);
   private readonly textures: readonly Texture[];
   /** The targets between passes, and the smoke's own, which this owns. */
-  private readonly targets: readonly TextureNode[];
+  private readonly targets: readonly RTTNode[];
   private readonly smokeIntensity = floatUniform(1);
   private readonly grainAmount = floatUniform(0);
   private readonly crt: CrtUniforms = { curvature: floatUniform(1), pitch: floatUniform(2), aberration: floatUniform(1), motion: floatUniform(1) };
@@ -197,14 +197,14 @@ export class ScreenEffects {
 
     const prints: PrintState[] = [];
     const textures: Texture[] = [];
-    const targets: TextureNode[] = [];
+    const targets: RTTNode[] = [];
     const passes: string[] = [];
     const scenePass = pass(scene, camera);
     this.scenePass = scenePass;
     // Each pass reads the one before as a texture, since prints sample their input at cell centres.
     let output: Node = scenePass.getTextureNode();
     let first = true;
-    const source = (): TextureNode => {
+    const source = (): TextureNode | RTTNode => {
       if (first) {
         first = false;
         return scenePass.getTextureNode();

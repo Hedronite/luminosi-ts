@@ -326,7 +326,7 @@ export function StageFrame({ group, motion, label, className, testId, children }
       <div
         ref={group}
         role="group"
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the stage is one keyboard widget: focus is how its arrow, + - and 0 keys are reached
+        // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- the stage is one keyboard widget: focus is how its arrow, + - and 0 keys are reached
         tabIndex={0}
         aria-label={label}
         aria-describedby={help}

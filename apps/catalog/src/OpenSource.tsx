@@ -1,4 +1,4 @@
-/* eslint-disable jsx-a11y/no-redundant-roles -- every list here is a flex column (list-style removed), and a flex list
+/* eslint-disable jsx-a11y-x/no-redundant-roles -- every list here is a flex column (list-style removed), and a flex list
    loses its list semantics in VoiceOver without an explicit role, which the rule would call redundant */
 import type { AssetMeta } from "@hedronite/lts-core";
 import { iconPacks } from "@hedronite/lts-icon-packs";
@@ -462,4 +462,4 @@ function Reader({
     </article>
   );
 }
-/* eslint-enable jsx-a11y/no-redundant-roles -- back to the rule for the rest of the file */
+/* eslint-enable jsx-a11y-x/no-redundant-roles -- back to the rule for the rest of the file */
