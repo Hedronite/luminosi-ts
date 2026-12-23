@@ -20,7 +20,7 @@
       ]
     },
     "packages/*": {
-      "entry": ["src/react/index.ts", "src/manifest.ts", "scripts/*.ts"],
+      "entry": ["src/react/index.ts", "src/manifest.ts", "scripts/*.ts", "src/interchange.ts"],
       "project": ["src/**/*.{ts,tsx}"]
     },
     "apps/catalog": {
