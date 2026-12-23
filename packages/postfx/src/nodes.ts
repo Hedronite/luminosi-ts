@@ -3,7 +3,7 @@
 // matrix, glyph ramp, sweep, loupe and smoke, written as nodes so surface shaders (TSL materials) and
 // screen effects can share one renderer.
 import { abs, clamp, convertToTexture, cos, distance, dot, exp, float, floor, fract, length, max, min, mix, pow, screenSize, screenUV, select, sin, smoothstep, step, texture, uniform, vec2, vec3, vec4 } from "three/tsl";
-import { Color, Vector3, type Node, type Texture, type TextureNode, type Vector2 } from "three/webgpu";
+import { Color, Vector3, type Node, type RTTNode, type Texture, type TextureNode, type Vector2 } from "three/webgpu";
 import type { Inks } from "./inks.js";
 
 const floatUniform = (value: number) => uniform(value);
@@ -109,7 +109,7 @@ const tone = (rgb: Vec3Node): FloatNode => float(1).sub(exp(dot(rgb, vec3(0.2126
  * raises s everywhere (base), during the intro, in the scan band or inside the lens, and levels
  * dissolve cell by cell.
  */
-export function printNode(input: TextureNode, u: PrintUniforms, inks: InkUniforms, atlas: Texture, glyphs: number) {
+export function printNode(input: TextureNode | RTTNode, u: PrintUniforms, inks: InkUniforms, atlas: Texture, glyphs: number) {
   const res = screenSize;
   const uv = screenUV;
   const px = uv.mul(res);
@@ -179,7 +179,7 @@ export function printNode(input: TextureNode, u: PrintUniforms, inks: InkUniform
 }
 
 /** Film grain over the whole frame: over what's drawn, and faint light specks where nothing is. Premultiplied. */
-export function grainNode(input: TextureNode, time: FloatUniform, amount: FloatUniform) {
+export function grainNode(input: TextureNode | RTTNode, time: FloatUniform, amount: FloatUniform) {
   const c = input.sample(screenUV);
   const n = hash(screenUV.mul(screenSize).add(fract(time).mul(91))).sub(0.5);
   const speck = max(n, 0).mul(amount);
@@ -228,12 +228,12 @@ function smokeFieldNode(time: FloatUniform, inks: InkUniforms, intensity: FloatU
 const SMOKE_SCALE = 0.5;
 
 /** The smoke field in a half-size render target; sampling it upsamples with the texture's linear filter. */
-export function smokeField(time: FloatUniform, inks: InkUniforms, intensity: FloatUniform): TextureNode {
+export function smokeField(time: FloatUniform, inks: InkUniforms, intensity: FloatUniform): RTTNode {
   return convertToTexture(smokeFieldNode(time, inks, intensity), null, null, { resolutionScale: SMOKE_SCALE });
 }
 
 /** The smoke behind what the scene drew: the (upsampled) `field` under the scene's own pixels. Premultiplied. */
-export function smokeNode(input: TextureNode, field: TextureNode) {
+export function smokeNode(input: TextureNode | RTTNode, field: RTTNode) {
   const scene = input.sample(screenUV);
   const smoke = field.sample(screenUV);
   const behind = float(1).sub(scene.a);
@@ -260,7 +260,7 @@ const fall = (from: number, to: number, x: FloatNode): FloatNode => float(1).sub
  * Ported from GLSL to TSL over any scene's frame instead of its own typed-text canvas; the line and
  * triad sizes are in CSS pixels, and the colors come from the inks rather than the original's green.
  */
-export function crtNode(input: TextureNode, time: FloatUniform, dpr: FloatUniform, inks: InkUniforms, p: CrtUniforms) {
+export function crtNode(input: TextureNode | RTTNode, time: FloatUniform, dpr: FloatUniform, inks: InkUniforms, p: CrtUniforms) {
   // Push each point out by the square of the other axis: the bulge of the glass.
   const c = screenUV.mul(2).sub(1);
   const uv = c.add(c.mul(c.yx.mul(c.yx)).mul(vec2(p.curvature.mul(0.115), p.curvature.mul(0.165)))).mul(0.5).add(0.5);
@@ -301,7 +301,7 @@ export interface BloomUniforms {
 }
 
 /** Luminance high-pass + 9-tap tent blur mip pyramid (`0.5` -> `0.25` -> `0.125`), in TSL without WebGL-only GLSL. */
-const bloomBlur = (input: TextureNode, spread: FloatNode, scale: number) => {
+const bloomBlur = (input: TextureNode | RTTNode, spread: FloatNode, scale: number) => {
   const step = vec2(spread).div(screenSize.mul(scale));
   const at = (ox: number, oy: number) => input.sample(clamp(screenUV.add(step.mul(vec2(ox, oy))), vec2(0.001), vec2(0.999))).rgb;
   const center = at(0, 0).mul(4);
@@ -311,7 +311,7 @@ const bloomBlur = (input: TextureNode, spread: FloatNode, scale: number) => {
 };
 
 /** Quarter-resolution HDR bloom mip chain (high-pass at `0.5`, progressive downsampled blur mips at `0.25` and `0.125`). */
-export function bloomMips(input: TextureNode, threshold: FloatUniform, radius: FloatUniform): readonly [TextureNode, TextureNode, TextureNode] {
+export function bloomMips(input: TextureNode | RTTNode, threshold: FloatUniform, radius: FloatUniform): readonly [RTTNode, RTTNode, RTTNode] {
   const s = input.sample(screenUV);
   const luma = dot(s.rgb, vec3(0.2126, 0.7152, 0.0722));
   const knee = max(threshold.mul(0.25), 0.001);
@@ -323,7 +323,7 @@ export function bloomMips(input: TextureNode, threshold: FloatUniform, radius: F
 }
 
 /** Linear HDR bloom composite over `input` before tone mapping. */
-export function bloomNode(input: TextureNode, mips: readonly [TextureNode, TextureNode, TextureNode], gain: FloatUniform) {
+export function bloomNode(input: TextureNode | RTTNode, mips: readonly [RTTNode, RTTNode, RTTNode], gain: FloatUniform) {
   const base = input.sample(screenUV);
   const glow = mips[0].sample(screenUV).rgb.mul(0.25).add(mips[1].sample(screenUV).rgb.mul(0.45)).add(mips[2].sample(screenUV).rgb.mul(0.3)).mul(gain);
   const a = clamp(base.a.add(dot(glow, vec3(0.2126, 0.7152, 0.0722))), 0, 1);
@@ -345,7 +345,7 @@ const GOLDEN_ANGLE = 2.39996323;
  *
  * Inspired by Codevember 2026 (`assets/vendor/codevember-2026/`, MIT, Theo Tillberg).
  */
-export function dofField(input: TextureNode, aperture: FloatUniform): TextureNode {
+export function dofField(input: TextureNode | RTTNode, aperture: FloatUniform): RTTNode {
   const spread = clamp(aperture, 0, 10).mul(6).div(screenSize);
   let sum: Node<"vec4"> = vec4(0);
   for (let i = 0; i < DOF_TAPS; i += 1) {
@@ -362,7 +362,7 @@ export function dofField(input: TextureNode, aperture: FloatUniform): TextureNod
  *
  * Inspired by Codevember 2026 (`assets/vendor/codevember-2026/`, MIT, Theo Tillberg).
  */
-export function dofNode(input: TextureNode, field: TextureNode, viewZ: FloatNode, u: DofUniforms) {
+export function dofNode(input: TextureNode | RTTNode, field: RTTNode, viewZ: FloatNode, u: DofUniforms) {
   const sharp = input.sample(screenUV);
   const soft = field.sample(screenUV);
   const depth = viewZ.negate();

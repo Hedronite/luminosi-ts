@@ -98,7 +98,7 @@ export function CopyButton({ text, what }: { readonly text: string; readonly wha
       </button>
       {status === "manual" ? (
         <textarea
-          // eslint-disable-next-line jsx-a11y/no-autofocus -- the viewer just asked to copy: the box takes focus with the text selected, ready for Ctrl+C
+          // eslint-disable-next-line jsx-a11y-x/no-autofocus -- the viewer just asked to copy: the box takes focus with the text selected, ready for Ctrl+C
           autoFocus
           onFocus={(event) => {
             event.currentTarget.select();

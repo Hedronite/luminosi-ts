@@ -1,8 +1,8 @@
 // R8 finish measurement harness for e2e (finish-probe.html). Built as its own Vite entry, not part of the catalog app bundle.
 import "./zodJitless.js";
-import { Color, Mesh, MeshPhysicalMaterial, PMREMGenerator, PerspectiveCamera, Scene, SphereGeometry } from "three";
+import { Color, Mesh, MeshPhysicalMaterial, PerspectiveCamera, Scene, SphereGeometry } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { MeshPhysicalNodeMaterial, WebGPURenderer } from "three/webgpu";
+import { MeshPhysicalNodeMaterial, PMREMGenerator, WebGPURenderer } from "three/webgpu";
 import { finishIds, finishList, type FinishId } from "@hedronite/lts-materials/finishes/ids";
 import type { MaterialId } from "@hedronite/lts-materials";
 import { createFinishedMaterial } from "@hedronite/lts-materials/finished";
@@ -91,7 +91,6 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
   camera.position.set(0, 0.35, 3.1);
   camera.lookAt(0, 0, 0);
   scene.add(createStudioLights({ palette: neutral.scene }));
-  // @ts-expect-error PMREM typings target WebGL; WebGPURenderer satisfies this at runtime.
   const pmrem = new PMREMGenerator(renderer);
   const env = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = env.texture;

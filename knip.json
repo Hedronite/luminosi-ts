@@ -4,6 +4,21 @@
     ".": {
       "entry": [
         "e2e/**/*.spec.ts"
+      ],
+      "ignoreDependencies": [
+        "@arethetypeswrong/cli",
+        "@hedronite/web-tops",
+        "@stryker-mutator/core",
+        "@stryker-mutator/typescript-checker",
+        "@stryker-mutator/vitest-runner",
+        "@vitest/coverage-v8",
+        "eslint-plugin-astro",
+        "html-validate",
+        "postcss-html",
+        "prettier",
+        "publint",
+        "secretlint",
+        "stylelint"
       ]
     },
     "packages/*": {
