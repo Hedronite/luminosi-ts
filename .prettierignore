@@ -1,0 +1,50 @@
+# Dependencies, build output and caches
+**/node_modules/
+**/dist/
+**/.turbo/
+**/coverage/
+**/.astro/
+**/__pycache__/
+playwright-report/
+test-results/
+.vendor/
+.img-to-object/
+.adopt/
+e2e/scenes/plants/
+tools/scene-emit/out*/
+tools/assets/sizes.json
+**/.web-tops/
+
+# Vendored and generated trees
+assets/vendor/
+tools/img-to-object/upstream/
+apps/catalog/src/generated/
+e2e/scenes/generated/
+packages/core/src/generated/
+packages/icons/src/generated/
+packages/icons/src/react/generated.tsx
+packages/icons/src/packs/
+packages/icons-*/src/packs/
+packages/icons-*/CREDITS.md
+packages/icon-packs/src/index.ts
+packages/objects/src/generated/
+packages/primitives/src/generated/
+packages/tokens/src/generated/
+
+# Generated JSON manifests and lockfiles
+assets/posters/manifest.json
+e2e/shards/plan.json
+e2e/shards/timings.json
+bun.lock
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# Canonical and fixture JSON
+packages/scene/fixtures/*.json
+apps/catalog/element-public/element/solids.json
+apps/site/src/scene/solids.json
+tools/img-to-object/fixtures/*.json
+
+# Prettier 3.10.1 core has no Astro parser installed; Astro files are checked by astro check
+*.astro

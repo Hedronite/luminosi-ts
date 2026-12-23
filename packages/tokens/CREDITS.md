@@ -4,6 +4,7 @@ This package is MIT OR Apache-2.0. Several of its looks are converted from other
 
 The palette files were taken from Omarchy (`themes/*/colors.toml`). Several of them are ports of a named color scheme, credited here with the scheme's own license, taken from its repository at the commit shown.
 
+<!-- prettier-ignore -->
 | What | Source | Commit | File there | License | Text | Credit |
 |---|---|---|---|---|---|---|
 | Omarchy theme palettes | https://github.com/basecamp/omarchy | `d76f364b41ccf01909b1d84ffcc6bd4fbb8cd91d` | `LICENSE` | MIT | `licenses/omarchy.txt` | David Heinemeier Hansson |

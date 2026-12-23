@@ -119,6 +119,7 @@ A validated `lts-scene` document can be dropped into plain HTML or Astro with th
 
 Monorepo managed with Bun workspaces and Turborepo, with a Nix flake for the reproducible shell. Package boundaries are enforced in CI by [`.dependency-cruiser.cjs`](.dependency-cruiser.cjs).
 
+<!-- prettier-ignore -->
 | Package | Scope | Responsibility | Notes |
 |---------|-------|----------------|-------|
 | `core` | `@hedronite/lts-core` | Asset registry, typed metadata (Zod), manifests, versioning, shared types | Zero runtime deps beyond Zod. Pure TS. |
