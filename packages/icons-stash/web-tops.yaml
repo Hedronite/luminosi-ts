@@ -40,8 +40,7 @@ gates:
     base: origin/main
     unexplained_survivors_max: 0
     ledger: .web-tops/survivors.yaml
-    enabled: false
-    reason: "not set up by `webtops init`: it installs no Stryker"
+    enabled: true
 layers:
   size_limit:
     tier: 1
