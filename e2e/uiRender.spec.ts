@@ -7,7 +7,9 @@ import { expect, test } from "./fixtures.js";
 const skipped = (name: string): string =>
   `<!doctype html><html><body style="margin:0"><div style="height:3000px"></div><ul><li style="content-visibility:auto;contain-intrinsic-size:auto 5.5rem"><button type="button"><span>${name}</span></button></li></ul></body></html>`;
 
-test("a control in a skipped content-visibility list keeps its accessible name, and an unnamed one is still reported", async ({ page }) => {
+test("a control in a skipped content-visibility list keeps its accessible name, and an unnamed one is still reported", async ({
+  page,
+}) => {
   await page.setContent(skipped("Arrow right"));
   expect((await measure(page)).unnamed).toEqual([]);
 

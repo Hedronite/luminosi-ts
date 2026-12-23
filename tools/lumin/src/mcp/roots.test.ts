@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -23,7 +32,8 @@ symlinkSync(join(beyond, "nothing-here.json"), join(root, "dangling.json"));
 symlinkSync(join(root, "a.json"), join(root, "link-inside.json"));
 const roots = [root];
 
-const failureOf = (outcome: { readonly ok: boolean; readonly failure?: unknown }): unknown => (outcome.ok ? undefined : outcome.failure);
+const failureOf = (outcome: { readonly ok: boolean; readonly failure?: unknown }): unknown =>
+  outcome.ok ? undefined : outcome.failure;
 
 describe("a path under a root", () => {
   it("is read, relative to the first root or by its absolute path", () => {
@@ -112,13 +122,19 @@ describe("writing", () => {
   });
 
   it("does not make a folder", () => {
-    expect(failureOf(rootFiles(roots, true).write("no-such-folder/new.json", "x", false))).toEqual({ kind: "failed", error: "the folder for that file does not exist" });
+    expect(failureOf(rootFiles(roots, true).write("no-such-folder/new.json", "x", false))).toEqual({
+      kind: "failed",
+      error: "the folder for that file does not exist",
+    });
   });
 
   it("does not make a folder for bytes either, new or forced (the command line does; a root's files never)", () => {
     const files = rootFiles(roots, true);
     const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47]);
-    expect(failureOf(files.writeBytes("no-such-folder/new.png", png, false))).toEqual({ kind: "failed", error: "the folder for that file does not exist" });
+    expect(failureOf(files.writeBytes("no-such-folder/new.png", png, false))).toEqual({
+      kind: "failed",
+      error: "the folder for that file does not exist",
+    });
     expect(failureOf(files.writeBytes("no-such-folder/deeper/new.png", png, true))).toMatchObject({ kind: "failed" });
     expect(existsSync(join(root, "no-such-folder"))).toBe(false);
   });
@@ -175,7 +191,10 @@ describe("writing bytes, and looking for a path, under a root", () => {
     expect(files.exists("docs/none.png")).toEqual({ ok: true, value: false });
     expect(failureOf(files.exists("../beyond/secret.json"))).toEqual(NO_ROOT);
     expect(failureOf(files.exists("link-file.json"))).toEqual(NO_ROOT);
-    expect(failureOf(files.exists("no-such-folder/x.png"))).toEqual({ kind: "failed", error: "the folder for that file does not exist" });
+    expect(failureOf(files.exists("no-such-folder/x.png"))).toEqual({
+      kind: "failed",
+      error: "the folder for that file does not exist",
+    });
   });
 });
 
@@ -209,8 +228,13 @@ describe("a write whose folder is swapped after the path was judged", () => {
     for (const moment of ["before", "after"] as const) {
       for (const force of [false, true]) {
         const name = `swapped-${moment}-${String(force)}`;
-        expect(rootFiles(roots, true, swapping(name, beyond, moment)).writeBytes(`${name}/out.png`, png, force)).toEqual({ ok: false, failure: NO_ROOT });
-        expect(rootFiles(roots, true, swapping(name, beyond, moment)).write(`${name}/out.json`, "{}", force)).toEqual({ ok: false, failure: NO_ROOT });
+        expect(
+          rootFiles(roots, true, swapping(name, beyond, moment)).writeBytes(`${name}/out.png`, png, force),
+        ).toEqual({ ok: false, failure: NO_ROOT });
+        expect(rootFiles(roots, true, swapping(name, beyond, moment)).write(`${name}/out.json`, "{}", force)).toEqual({
+          ok: false,
+          failure: NO_ROOT,
+        });
         expect(existsSync(join(beyond, "out.png"))).toBe(false);
         expect(existsSync(join(beyond, "out.json"))).toBe(false);
       }
@@ -220,11 +244,16 @@ describe("a write whose folder is swapped after the path was judged", () => {
   it("takes away a file it made outside the roots, and leaves one a forced write may have replaced", () => {
     // The swap lands between the folder being looked at and the write itself: the write lands where the folder went.
     const name = "swapped-during-bytes";
-    expect(rootFiles(roots, true, swapping(name, beyond, "during")).writeBytes(`${name}/out.png`, png, false)).toEqual({ ok: false, failure: NO_ROOT });
+    expect(rootFiles(roots, true, swapping(name, beyond, "during")).writeBytes(`${name}/out.png`, png, false)).toEqual({
+      ok: false,
+      failure: NO_ROOT,
+    });
     expect(existsSync(join(beyond, "out.png"))).toBe(false);
     // A forced write replaces what is at the path, so it cannot be shown to be the file's maker: what it wrote is left where it landed.
     const forced = "swapped-during-forced";
-    expect(rootFiles(roots, true, swapping(forced, beyond, "during")).writeBytes(`${forced}/out.png`, png, true)).toEqual({ ok: false, failure: NO_ROOT });
+    expect(
+      rootFiles(roots, true, swapping(forced, beyond, "during")).writeBytes(`${forced}/out.png`, png, true),
+    ).toEqual({ ok: false, failure: NO_ROOT });
     expect(readFileSync(join(beyond, "out.png"))).toEqual(Buffer.from(png));
     rmSync(join(beyond, "out.png"), { force: true });
   });
@@ -233,17 +262,28 @@ describe("a write whose folder is swapped after the path was judged", () => {
     writeFileSync(join(beyond, "out.json"), "theirs");
     writeFileSync(join(beyond, "out.png"), "existing");
     const text = "swapped-during-taken-text";
-    expect(rootFiles(roots, true, swapping(text, beyond, "during")).write(`${text}/out.json`, "ours", false)).toEqual({ ok: false, failure: NO_ROOT });
+    expect(rootFiles(roots, true, swapping(text, beyond, "during")).write(`${text}/out.json`, "ours", false)).toEqual({
+      ok: false,
+      failure: NO_ROOT,
+    });
     expect(readFileSync(join(beyond, "out.json"), "utf8")).toBe("theirs");
     const image = "swapped-during-taken-bytes";
-    expect(rootFiles(roots, true, swapping(image, beyond, "during")).writeBytes(`${image}/out.png`, Uint8Array.from([1, 2, 3]), false)).toEqual({
+    expect(
+      rootFiles(roots, true, swapping(image, beyond, "during")).writeBytes(
+        `${image}/out.png`,
+        Uint8Array.from([1, 2, 3]),
+        false,
+      ),
+    ).toEqual({
       ok: false,
       failure: NO_ROOT,
     });
     expect(readFileSync(join(beyond, "out.png"), "utf8")).toBe("existing");
     // A forced write replaces what is at the path: still no_root, and what it wrote is left where it landed (a forced write may have replaced a file).
     const forced = "swapped-during-taken-forced";
-    expect(rootFiles(roots, true, swapping(forced, beyond, "during")).write(`${forced}/out.json`, "ours", true)).toEqual({ ok: false, failure: NO_ROOT });
+    expect(
+      rootFiles(roots, true, swapping(forced, beyond, "during")).write(`${forced}/out.json`, "ours", true),
+    ).toEqual({ ok: false, failure: NO_ROOT });
     expect(readFileSync(join(beyond, "out.json"), "utf8")).toBe("ours");
     rmSync(join(beyond, "out.json"), { force: true });
     rmSync(join(beyond, "out.png"), { force: true });
@@ -252,7 +292,10 @@ describe("a write whose folder is swapped after the path was judged", () => {
     // A file that was outside the roots before the write, at the place the swapped folder leads to.
     writeFileSync(join(beyond, "out.json"), "theirs");
     const name = "swapped-after-overwrite";
-    expect(rootFiles(roots, true, swapping(name, beyond, "after")).write(`${name}/out.json`, "ours", true)).toEqual({ ok: false, failure: NO_ROOT });
+    expect(rootFiles(roots, true, swapping(name, beyond, "after")).write(`${name}/out.json`, "ours", true)).toEqual({
+      ok: false,
+      failure: NO_ROOT,
+    });
     expect(readFileSync(join(beyond, "out.json"), "utf8")).toBe("theirs");
     rmSync(join(beyond, "out.json"), { force: true });
   });

@@ -99,11 +99,19 @@ describe("effectBuildsOf", () => {
 
 describe("memoryOf", () => {
   it("reads geometries, textures and render targets from the renderer's own memory report", () => {
-    expect(memoryOf({ info: { memory: { geometries: 3, textures: 5, renderTargets: 2, programs: 9 } } })).toEqual({ geometries: 3, textures: 5, targets: 2 });
+    expect(memoryOf({ info: { memory: { geometries: 3, textures: 5, renderTargets: 2, programs: 9 } } })).toEqual({
+      geometries: 3,
+      textures: 5,
+      targets: 2,
+    });
   });
 
   it("reads 0 for a count the renderer does not report (the WebGL renderer has no render targets) and for no report at all", () => {
-    expect(memoryOf({ info: { memory: { geometries: 3, textures: 5 } } })).toEqual({ geometries: 3, textures: 5, targets: 0 });
+    expect(memoryOf({ info: { memory: { geometries: 3, textures: 5 } } })).toEqual({
+      geometries: 3,
+      textures: 5,
+      targets: 0,
+    });
     expect(memoryOf({ info: {} })).toEqual({ geometries: 0, textures: 0, targets: 0 });
     expect(memoryOf({})).toEqual({ geometries: 0, textures: 0, targets: 0 });
     expect(memoryOf({ info: { memory: { geometries: "3" } } }).geometries).toBe(0);
@@ -119,7 +127,8 @@ const watched = new Set([...canvasTags, "ScreenEffectsPass"]);
 
 type Element = ts.JsxElement | ts.JsxSelfClosingElement;
 const isElement = (node: ts.Node): node is Element => ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node);
-const openingOf = (element: Element): ts.JsxOpeningLikeElement => (ts.isJsxElement(element) ? element.openingElement : element);
+const openingOf = (element: Element): ts.JsxOpeningLikeElement =>
+  ts.isJsxElement(element) ? element.openingElement : element;
 
 /** The JSX elements under `node`, from its syntax tree (a comment or a string is no element). */
 function elementsUnder(node: ts.Node): Element[] {
@@ -133,7 +142,10 @@ function elementsUnder(node: ts.Node): Element[] {
 }
 
 /** Whether `element` has a prop called `name` written out (a spread may hold it, and that cannot be seen). */
-const hasProp = (element: Element, name: string): boolean => openingOf(element).attributes.properties.some((prop) => ts.isJsxAttribute(prop) && ts.isIdentifier(prop.name) && prop.name.text === name);
+const hasProp = (element: Element, name: string): boolean =>
+  openingOf(element).attributes.properties.some(
+    (prop) => ts.isJsxAttribute(prop) && ts.isIdentifier(prop.name) && prop.name.text === name,
+  );
 
 /**
  * What a source file shows of its 3D stages, read from its syntax tree: how many Canvas elements it has, and what is wrong with them.
@@ -151,17 +163,25 @@ function stagesIn(source: string, counter: string): { readonly stages: number; r
     const within = elementsUnder(canvas);
     const counters = within.filter((element) => tagOf(element) === counter);
     if (counters.length === 0) problems.push(`a ${tagOf(canvas)} has no ${counter} inside it`);
-    if (within.some((element) => tagOf(element) === "ScreenEffectsPass") && !counters.some((element) => hasProp(element, "screenEffects"))) problems.push(`a ${tagOf(canvas)} runs screen effects, and no ${counter} inside it says screenEffects`);
+    if (
+      within.some((element) => tagOf(element) === "ScreenEffectsPass") &&
+      !counters.some((element) => hasProp(element, "screenEffects"))
+    )
+      problems.push(`a ${tagOf(canvas)} runs screen effects, and no ${counter} inside it says screenEffects`);
     for (const element of within) inside.add(element);
   }
   for (const pass of everything.filter((element) => tagOf(element) === "ScreenEffectsPass")) {
     if (!hasProp(pass, "onPipeline")) problems.push("a ScreenEffectsPass has no onPipeline");
-    if (!inside.has(pass)) problems.push("a ScreenEffectsPass sits outside every Canvas in its file, so its stage cannot be seen");
+    if (!inside.has(pass))
+      problems.push("a ScreenEffectsPass sits outside every Canvas in its file, so its stage cannot be seen");
   }
   const visit = (node: ts.Node): void => {
     if (ts.isIdentifier(node) && watched.has(node.text)) {
       const parent = node.parent;
-      const named = ts.isImportSpecifier(parent) || ((ts.isJsxOpeningElement(parent) || ts.isJsxClosingElement(parent) || ts.isJsxSelfClosingElement(parent)) && parent.tagName === node);
+      const named =
+        ts.isImportSpecifier(parent) ||
+        ((ts.isJsxOpeningElement(parent) || ts.isJsxClosingElement(parent) || ts.isJsxSelfClosingElement(parent)) &&
+          parent.tagName === node);
       if (!named) problems.push(`${node.text} is used as a value, so the check cannot see the stage`);
     }
     ts.forEachChild(node, visit);
@@ -181,31 +201,50 @@ describe("the check on the stages", () => {
 
   it("passes a stage with its counter, and a stage with effects that reports its pipeline and says so", () => {
     expect(stagesIn(counted(""), "GpuCounts")).toEqual({ stages: 1, problems: [] });
-    expect(stagesIn('<Canvas><ScreenEffectsPass effects={x.filter((e) => e.on)} onPipeline={note} /><GpuCounts target={t} screenEffects /></Canvas>', "GpuCounts").problems).toEqual([]);
+    expect(
+      stagesIn(
+        "<Canvas><ScreenEffectsPass effects={x.filter((e) => e.on)} onPipeline={note} /><GpuCounts target={t} screenEffects /></Canvas>",
+        "GpuCounts",
+      ).problems,
+    ).toEqual([]);
   });
 
   it("sees a Canvas with no counter, however many Canvas elements the file has", () => {
-    expect(stagesIn("<Canvas frameloop={x}><Lights /></Canvas>", "GpuCounts").problems).toEqual(["a Canvas has no GpuCounts inside it"]);
-    expect(stagesIn(`${counted("")}<Canvas><Lights /></Canvas>`, "GpuCounts")).toMatchObject({ stages: 2, problems: ["a Canvas has no GpuCounts inside it"] });
+    expect(stagesIn("<Canvas frameloop={x}><Lights /></Canvas>", "GpuCounts").problems).toEqual([
+      "a Canvas has no GpuCounts inside it",
+    ]);
+    expect(stagesIn(`${counted("")}<Canvas><Lights /></Canvas>`, "GpuCounts")).toMatchObject({
+      stages: 2,
+      problems: ["a Canvas has no GpuCounts inside it"],
+    });
   });
 
   it("is not fooled by a counter or a prop that is only in a comment or a string, or by an arrow function in an earlier prop", () => {
     expect(stagesIn("<Canvas>{/* <GpuCounts target={t} /> */}</Canvas>", "GpuCounts").problems).toHaveLength(1);
     expect(stagesIn('<Canvas><Lights note="<GpuCounts />" /></Canvas>', "GpuCounts").problems).toHaveLength(1);
-    const pass = (props: string): string => `<Canvas><ScreenEffectsPass effects={x.filter((e) => e.on)} ${props} /><GpuCounts target={t} screenEffects /></Canvas>`;
-    expect(stagesIn(pass("{/* onPipeline={note} */}"), "GpuCounts").problems).toEqual(["a ScreenEffectsPass has no onPipeline"]);
+    const pass = (props: string): string =>
+      `<Canvas><ScreenEffectsPass effects={x.filter((e) => e.on)} ${props} /><GpuCounts target={t} screenEffects /></Canvas>`;
+    expect(stagesIn(pass("{/* onPipeline={note} */}"), "GpuCounts").problems).toEqual([
+      "a ScreenEffectsPass has no onPipeline",
+    ]);
     expect(stagesIn(pass("{...rest}"), "GpuCounts").problems).toEqual(["a ScreenEffectsPass has no onPipeline"]);
   });
 
   it("asks each Canvas that runs screen effects for its own counter to say so, not any counter in the file", () => {
-    const withEffects = '<Canvas><ScreenEffectsPass effects={e} onPipeline={note} /><GpuCounts target={a} /></Canvas>';
+    const withEffects = "<Canvas><ScreenEffectsPass effects={e} onPipeline={note} /><GpuCounts target={a} /></Canvas>";
     const other = "<Canvas><GpuCounts target={b} screenEffects /></Canvas>";
-    expect(stagesIn(`${withEffects}${other}`, "GpuCounts").problems).toEqual(["a Canvas runs screen effects, and no GpuCounts inside it says screenEffects"]);
+    expect(stagesIn(`${withEffects}${other}`, "GpuCounts").problems).toEqual([
+      "a Canvas runs screen effects, and no GpuCounts inside it says screenEffects",
+    ]);
   });
 
   it("flags what it cannot see: a pass outside every Canvas, a Canvas used as a value", () => {
-    expect(stagesIn("<Group><ScreenEffectsPass effects={e} onPipeline={n} /></Group>", "GpuCounts").problems).toEqual(["a ScreenEffectsPass sits outside every Canvas in its file, so its stage cannot be seen"]);
-    expect(stagesIn("const Stage = Canvas; export const Other = () => <Stage />;", "GpuCounts").problems).toEqual(["Canvas is used as a value, so the check cannot see the stage"]);
+    expect(stagesIn("<Group><ScreenEffectsPass effects={e} onPipeline={n} /></Group>", "GpuCounts").problems).toEqual([
+      "a ScreenEffectsPass sits outside every Canvas in its file, so its stage cannot be seen",
+    ]);
+    expect(stagesIn("const Stage = Canvas; export const Other = () => <Stage />;", "GpuCounts").problems).toEqual([
+      "Canvas is used as a value, so the check cannot see the stage",
+    ]);
     expect(stagesIn('import { Canvas } from "@react-three/fiber";', "GpuCounts")).toEqual({ stages: 0, problems: [] });
   });
 
@@ -221,7 +260,9 @@ describe("every 3D stage in the catalog", () => {
   it("has the counter inside each of its Canvas and WebGPUCanvas elements, and every screen-effect pass reporting its pipeline to a counter that says so", () => {
     const read = sources.map(([name, text]) => [name, stagesIn(text, "GpuCounts")] as const);
     expect(read.reduce((all, [, one]) => all + one.stages, 0)).toBeGreaterThanOrEqual(5);
-    expect(Object.fromEntries(read.filter(([, one]) => one.problems.length > 0).map(([name, one]) => [name, one.problems]))).toEqual({});
+    expect(
+      Object.fromEntries(read.filter(([, one]) => one.problems.length > 0).map(([name, one]) => [name, one.problems])),
+    ).toEqual({});
   });
 });
 

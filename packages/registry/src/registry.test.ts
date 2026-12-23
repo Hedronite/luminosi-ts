@@ -16,7 +16,11 @@ describe("registry", () => {
   });
 
   it("covers all seven kinds", () => {
-    const kinds = new Set(loadRegistry().list().map((asset) => asset.kind));
+    const kinds = new Set(
+      loadRegistry()
+        .list()
+        .map((asset) => asset.kind),
+    );
     expect([...kinds].sort()).toEqual(["effect", "icon", "material", "object", "primitive", "scene", "shader"]);
   });
 });

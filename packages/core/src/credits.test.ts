@@ -22,7 +22,8 @@ describe("vendorCredits", () => {
   });
 
   it("gives a link only to licenses that ask for one", () => {
-    for (const [, entry] of vendored) expect(entry.licenseUrl === undefined || entry.license.includes("CC-BY")).toBe(true);
+    for (const [, entry] of vendored)
+      expect(entry.licenseUrl === undefined || entry.license.includes("CC-BY")).toBe(true);
   });
 });
 
@@ -45,31 +46,64 @@ describe("creditSchema", () => {
 
   it("takes a credit for an asset and one for a look", () => {
     expect(creditSchema.safeParse(crt).success).toBe(true);
-    expect(creditSchema.safeParse({ ...crt, subject: "omarchy", kind: "look", relation: "adopted", path: "themes/omarchy/colors.toml" }).success).toBe(true);
+    expect(
+      creditSchema.safeParse({
+        ...crt,
+        subject: "omarchy",
+        kind: "look",
+        relation: "adopted",
+        path: "themes/omarchy/colors.toml",
+      }).success,
+    ).toBe(true);
   });
 
   it("names every field, with the link to the license optional", () => {
-    expect(Object.keys(creditSchema.unwrap().shape)).toEqual(["work", "source", "pin", "license", "licenseUrl", "credit", "subject", "kind", "relation", "path"]);
-    expect(creditSchema.safeParse({ ...crt, licenseUrl: "https://creativecommons.org/licenses/by/4.0/" }).success).toBe(true);
+    expect(Object.keys(creditSchema.unwrap().shape)).toEqual([
+      "work",
+      "source",
+      "pin",
+      "license",
+      "licenseUrl",
+      "credit",
+      "subject",
+      "kind",
+      "relation",
+      "path",
+    ]);
+    expect(creditSchema.safeParse({ ...crt, licenseUrl: "https://creativecommons.org/licenses/by/4.0/" }).success).toBe(
+      true,
+    );
   });
 
-  it.each(["work", "source", "pin", "license", "credit", "subject", "kind", "relation", "path"])("refuses a credit without %s", (field) => {
-    expect(creditSchema.safeParse({ ...crt, [field]: undefined }).success).toBe(false);
-  });
+  it.each(["work", "source", "pin", "license", "credit", "subject", "kind", "relation", "path"])(
+    "refuses a credit without %s",
+    (field) => {
+      expect(creditSchema.safeParse({ ...crt, [field]: undefined }).success).toBe(false);
+    },
+  );
 
   it("refuses a relation or a kind that is not on the list", () => {
     expect(creditSchema.safeParse({ ...crt, relation: "copied" }).success).toBe(false);
     expect(creditSchema.safeParse({ ...crt, kind: "planet" }).success).toBe(false);
   });
 
-  it.each(["http://example.com/work", "ftp://example.com/work", "javascript:alert(1)", "example.com/work", "file:///etc/passwd"])("takes https addresses only, so not %s", (address) => {
+  it.each([
+    "http://example.com/work",
+    "ftp://example.com/work",
+    "javascript:alert(1)",
+    "example.com/work",
+    "file:///etc/passwd",
+  ])("takes https addresses only, so not %s", (address) => {
     expect(creditSchema.safeParse({ ...crt, source: address }).success).toBe(false);
     expect(creditSchema.safeParse({ ...crt, licenseUrl: address }).success).toBe(false);
   });
 
-  it.each(["../secrets", "/etc/passwd", "a/../../b", "", "a\\b"])("takes a path by an origin path's rules: inside the work, forward slashes, nothing that climbs out, so not %j", (path) => {
-    expect(creditSchema.safeParse({ ...crt, path }).success).toBe(false);
-  });
+  it.each(["../secrets", "/etc/passwd", "a/../../b", "", "a\\b"])(
+    "takes a path by an origin path's rules: inside the work, forward slashes, nothing that climbs out, so not %j",
+    (path) => {
+      expect(creditSchema.safeParse({ ...crt, path }).success).toBe(false);
+    },
+  );
 
   it("takes license and credit as plain text: no backticks", () => {
     expect(creditSchema.safeParse({ ...crt, license: "MIT (`LICENSE`)" }).success).toBe(false);

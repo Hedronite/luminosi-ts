@@ -15,7 +15,11 @@ describe("scene kits", () => {
     for (const p of placements) expect(Math.hypot(...p.position) + p.scale).toBeLessThanOrEqual(1.2 + 1e-9);
     placements.forEach((a, i) => {
       placements.slice(i + 1).forEach((b) => {
-        const gap = Math.hypot(a.position[0] - b.position[0], a.position[1] - b.position[1], a.position[2] - b.position[2]);
+        const gap = Math.hypot(
+          a.position[0] - b.position[0],
+          a.position[1] - b.position[1],
+          a.position[2] - b.position[2],
+        );
         // Shapes are about one unit across, so radius ≈ scale.
         expect(gap).toBeGreaterThan((a.scale + b.scale) * 0.85);
       });
@@ -48,7 +52,8 @@ describe("applyPalette", () => {
     group.traverse((child) => {
       if (child instanceof HemisphereLight) colors.push(child.color.getHexString(), child.groundColor.getHexString());
       else if (child instanceof Light) colors.push(child.color.getHexString());
-      else if (child instanceof Mesh && child.material instanceof MeshPhysicalMaterial) colors.push(child.material.color.getHexString(), child.material.emissive.getHexString());
+      else if (child instanceof Mesh && child.material instanceof MeshPhysicalMaterial)
+        colors.push(child.material.color.getHexString(), child.material.emissive.getHexString());
     });
     return colors;
   };
@@ -66,7 +71,9 @@ describe("applyPalette", () => {
     const materials = kit.children.filter((child): child is Mesh => child instanceof Mesh).map((mesh) => mesh.material);
     applyPalette(kit, hedronite.scene);
     expect(kit.children).toEqual(parts);
-    expect(kit.children.filter((child): child is Mesh => child instanceof Mesh).map((mesh) => mesh.material)).toEqual(materials);
+    expect(kit.children.filter((child): child is Mesh => child instanceof Mesh).map((mesh) => mesh.material)).toEqual(
+      materials,
+    );
   });
 
   it("writes a kit's lights from the look's lighting tokens, and leaves a light it did not build alone", () => {
@@ -77,7 +84,9 @@ describe("applyPalette", () => {
     const stranger = new DirectionalLight(new Color("#654321"), 1);
     kit.add(stranger);
     applyPalette(kit, hedronite.scene);
-    expect(warm?.color.getHexString()).toBe(new Color(hedronite.scene.key).multiply(new Color(duskLightTints.key)).getHexString());
+    expect(warm?.color.getHexString()).toBe(
+      new Color(hedronite.scene.key).multiply(new Color(duskLightTints.key)).getHexString(),
+    );
     expect(stranger.color.getHexString()).toBe("654321");
   });
 

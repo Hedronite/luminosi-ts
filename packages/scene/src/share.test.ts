@@ -21,7 +21,9 @@ async function linkOf(text: string): Promise<string> {
 }
 
 /** The named issues of a result that failed. */
-function failed(result: SceneResult): readonly { readonly code: string; readonly path: readonly (string | number)[]; readonly message: string }[] {
+function failed(
+  result: SceneResult,
+): readonly { readonly code: string; readonly path: readonly (string | number)[]; readonly message: string }[] {
   if (result.ok) throw new Error("the link was accepted");
   return result.issues;
 }
@@ -29,12 +31,16 @@ function failed(result: SceneResult): readonly { readonly code: string; readonly
 const codesOf = (result: SceneResult): string[] => failed(result).map((issue) => issue.code);
 
 /** Whether a value is a result of `decodeScene`: an object that says whether it is ok. */
-const isResult = (value: unknown): value is SceneResult => typeof value === "object" && value !== null && "ok" in value && typeof value.ok === "boolean";
+const isResult = (value: unknown): value is SceneResult =>
+  typeof value === "object" && value !== null && "ok" in value && typeof value.ok === "boolean";
 
 /** A result that is a result: ok with a document that holds, or not ok with issues that each have a name, a path and a sentence. */
 function isWellFormed(result: SceneResult): boolean {
   if (result.ok) return typeof result.scene === "object";
-  return result.issues.length > 0 && result.issues.every((issue) => issue.code.length > 0 && Array.isArray(issue.path) && issue.message.length > 0);
+  return (
+    result.issues.length > 0 &&
+    result.issues.every((issue) => issue.code.length > 0 && Array.isArray(issue.path) && issue.message.length > 0)
+  );
 }
 
 describe("a link", () => {
@@ -42,7 +48,9 @@ describe("a link", () => {
     const link = await encodeScene(fixtureScene("v1"));
     expect(link.startsWith("s1.")).toBe(true);
     expect(link.slice(3)).toMatch(/^[A-Za-z0-9_-]+$/);
-    const inflated = new Response(new Blob([Buffer.from(link.slice(3), "base64url")]).stream().pipeThrough(new DecompressionStream("deflate-raw")));
+    const inflated = new Response(
+      new Blob([Buffer.from(link.slice(3), "base64url")]).stream().pipeThrough(new DecompressionStream("deflate-raw")),
+    );
     expect(await inflated.text()).toBe(toCanonicalJson(fixtureScene("v1")));
   });
 
@@ -97,11 +105,23 @@ describe("a link that is not one", () => {
       ["bad base64 (characters that are not base64url)", "s1.!!!!not base64!!!!", "bad-encoding"],
       ["standard base64 with padding", `s1.${Buffer.from("hello world").toString("base64")}`, "bad-encoding"],
       ["a partial byte", "s1.A", "bad-encoding"],
-      ["valid base64 of junk", `s1.${Buffer.from("this is not deflate data at all").toString("base64url")}`, "bad-compression"],
+      [
+        "valid base64 of junk",
+        `s1.${Buffer.from("this is not deflate data at all").toString("base64url")}`,
+        "bad-compression",
+      ],
       ["deflate of text that is not JSON", await linkOf("not json"), "invalid-json"],
       ["deflate of a JSON value that is not a document", await linkOf("[1, 2, 3]"), "wrong-type"],
-      ["deflate of bytes that are not UTF-8", `s1.${base64Url(await deflate(new Uint8Array([0xff, 0xfe, 0xfd])))}`, "invalid-json"],
-      ["deflate of a document of a later version", await linkOf(JSON.stringify({ format: "lts-scene", version: 9 })), "unsupported-version"],
+      [
+        "deflate of bytes that are not UTF-8",
+        `s1.${base64Url(await deflate(new Uint8Array([0xff, 0xfe, 0xfd])))}`,
+        "invalid-json",
+      ],
+      [
+        "deflate of a document of a later version",
+        await linkOf(JSON.stringify({ format: "lts-scene", version: 9 })),
+        "unsupported-version",
+      ],
     ];
     for (const [label, text, code] of cases) {
       // eslint-disable-next-line no-await-in-loop -- one case after another keeps the failing one named
@@ -132,7 +152,10 @@ describe("a link that is not one", () => {
     const over = await decodeScene(await linkOf(padded(300 * 1024)));
     expect(codesOf(over)).toEqual(["document-too-large"]);
     expect(codesOf(await decodeScene(await linkOf(padded(SHARE_LIMITS.document + 1))))).toEqual(["document-too-large"]);
-    expect(await decodeScene(await linkOf(padded(SHARE_LIMITS.document)))).toEqual({ ok: true, scene: fixtureScene("v1") });
+    expect(await decodeScene(await linkOf(padded(SHARE_LIMITS.document)))).toEqual({
+      ok: true,
+      scene: fixtureScene("v1"),
+    });
   });
 
   it("stops inflating at the limit: a small link that holds a huge text is refused, quickly", async () => {
@@ -149,10 +172,17 @@ describe("a link that is not one", () => {
 describe("decodeScene never throws", () => {
   it("returns a result for any string at all", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.oneof(fc.string(), fc.uint8Array({ maxLength: 40 }).map((bytes) => String.fromCharCode(...bytes)), fc.constant("")), async (text) => {
-        // A rejection fails the property: the promise is awaited through `resolves`.
-        await expect(decodeScene(text)).resolves.toSatisfy(isWellFormed);
-      }),
+      fc.asyncProperty(
+        fc.oneof(
+          fc.string(),
+          fc.uint8Array({ maxLength: 40 }).map((bytes) => String.fromCharCode(...bytes)),
+          fc.constant(""),
+        ),
+        async (text) => {
+          // A rejection fails the property: the promise is awaited through `resolves`.
+          await expect(decodeScene(text)).resolves.toSatisfy(isWellFormed);
+        },
+      ),
       { numRuns: 40 },
     );
   });
@@ -167,7 +197,7 @@ describe("decodeScene never throws", () => {
         ),
         async (text) => {
           // A rejection fails the property: the promise is awaited through `resolves`.
-        await expect(decodeScene(text)).resolves.toSatisfy(isWellFormed);
+          await expect(decodeScene(text)).resolves.toSatisfy(isWellFormed);
         },
       ),
       { numRuns: 40 },
@@ -177,13 +207,22 @@ describe("decodeScene never throws", () => {
   it("returns a result for a real link cut short, with a character changed, or with bytes added", async () => {
     const link = await encodeScene(fixtureScene("framed-solid-shader"));
     await fc.assert(
-      fc.asyncProperty(fc.nat(link.length), fc.constantFrom("A", "-", "_", "=", "+", "!", "é"), fc.uint8Array({ maxLength: 40 }), async (at, character, extra) => {
-        for (const text of [link.slice(0, at), `${link.slice(0, at)}${character}${link.slice(at + 1)}`, `${link}${base64Url(extra)}`]) {
-          // A rejection fails the property: the promise is awaited through `resolves`.
-          // eslint-disable-next-line no-await-in-loop -- three texts, one after another
-          await expect(decodeScene(text)).resolves.toSatisfy(isWellFormed);
-        }
-      }),
+      fc.asyncProperty(
+        fc.nat(link.length),
+        fc.constantFrom("A", "-", "_", "=", "+", "!", "é"),
+        fc.uint8Array({ maxLength: 40 }),
+        async (at, character, extra) => {
+          for (const text of [
+            link.slice(0, at),
+            `${link.slice(0, at)}${character}${link.slice(at + 1)}`,
+            `${link}${base64Url(extra)}`,
+          ]) {
+            // A rejection fails the property: the promise is awaited through `resolves`.
+            // eslint-disable-next-line no-await-in-loop -- three texts, one after another
+            await expect(decodeScene(text)).resolves.toSatisfy(isWellFormed);
+          }
+        },
+      ),
       { numRuns: 25 },
     );
   });
@@ -192,7 +231,9 @@ describe("decodeScene never throws", () => {
     for (const value of [undefined, null, 0, {}, [], Symbol("x")]) {
       const outcome: unknown = Reflect.apply(decodeScene, undefined, [value]);
       // eslint-disable-next-line no-await-in-loop -- one value after another
-      await expect(Promise.resolve(outcome)).resolves.toSatisfy((result: unknown) => isResult(result) && isWellFormed(result));
+      await expect(Promise.resolve(outcome)).resolves.toSatisfy(
+        (result: unknown) => isResult(result) && isWellFormed(result),
+      );
     }
   });
 });

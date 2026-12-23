@@ -30,13 +30,25 @@ export function Swatch({ id, size }: { readonly id: MaterialId; readonly size: n
           <stop offset="0.9" stopColor={scene.emissive} />
         </linearGradient>
         <radialGradient id={sheen} r="0.5">
-          <stop offset="0.7" stopColor={preset.sheenColor === undefined ? color : scene[preset.sheenColor]} stopOpacity={0} />
-          <stop offset="1" stopColor={preset.sheenColor === undefined ? color : scene[preset.sheenColor]} stopOpacity={0.85} />
+          <stop
+            offset="0.7"
+            stopColor={preset.sheenColor === undefined ? color : scene[preset.sheenColor]}
+            stopOpacity={0}
+          />
+          <stop
+            offset="1"
+            stopColor={preset.sheenColor === undefined ? color : scene[preset.sheenColor]}
+            stopOpacity={0.85}
+          />
         </radialGradient>
       </defs>
       <circle cx="1" cy="1" r="0.92" fill={color} fillOpacity={preset.transmission === undefined ? 1 : 0.45} />
-      {preset.iridescence === undefined ? null : <circle cx="1" cy="1" r="0.92" fill={`url(#${film})`} fillOpacity={preset.iridescence * 0.5} />}
-      {preset.sheen === undefined ? null : <circle cx="1" cy="1" r="0.92" fill={`url(#${sheen})`} fillOpacity={preset.sheen} />}
+      {preset.iridescence === undefined ? null : (
+        <circle cx="1" cy="1" r="0.92" fill={`url(#${film})`} fillOpacity={preset.iridescence * 0.5} />
+      )}
+      {preset.sheen === undefined ? null : (
+        <circle cx="1" cy="1" r="0.92" fill={`url(#${sheen})`} fillOpacity={preset.sheen} />
+      )}
       <circle cx="1" cy="1" r="0.92" fill={`url(#${gradient})`} />
       <circle cx="1" cy="1" r="0.92" fill="none" stroke="currentColor" strokeOpacity={0.15} strokeWidth={0.04} />
     </svg>

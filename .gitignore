@@ -45,3 +45,7 @@ e2e/scenes/plants/
 # out-motion, out-mount), removed again by the owning file's afterAll: scratch, never committed, and
 # never seen as untracked by a review's scope (lumin-ui reads `git ls-files --others --exclude-standard`)
 tools/scene-emit/out*/
+
+# Web-TOPS gate output and report (baselines stay tracked)
+**/.web-tops/out/
+**/.web-tops/report.json

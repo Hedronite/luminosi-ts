@@ -1,5 +1,14 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
@@ -43,7 +52,8 @@ const field = (text: string, length: number): Buffer => {
   out.write(text.slice(0, length), "utf8");
   return out;
 };
-const octal = (value: number, length: number): Buffer => field(`${value.toString(8).padStart(length - 1, "0")}\0`, length);
+const octal = (value: number, length: number): Buffer =>
+  field(`${value.toString(8).padStart(length - 1, "0")}\0`, length);
 
 /** One header block and the padded body. */
 function entry(type: string, name: string, body: Buffer, mode = 0o644, link = ""): Buffer {
@@ -71,7 +81,8 @@ const pax = (records: Readonly<Record<string, string>>): Buffer => {
   const lines = Object.entries(records).map(([key, value]) => {
     const rest = ` ${key}=${value}\n`;
     let length = Buffer.byteLength(rest) + 1;
-    while (String(length).length + Buffer.byteLength(rest) !== length) length = String(length).length + Buffer.byteLength(rest);
+    while (String(length).length + Buffer.byteLength(rest) !== length)
+      length = String(length).length + Buffer.byteLength(rest);
     return `${String(length)}${rest}`;
   });
   return Buffer.from(lines.join(""));
@@ -94,22 +105,33 @@ function tarOf(top: string, items: readonly Item[], options: Options = {}): Buff
     if (Buffer.byteLength(path) > 100) {
       blocks.push(entry("x", "pax", pax({ path })));
       blocks.push(entry(item.type ?? "0", "long", body, item.mode ?? 0o644, item.link ?? ""));
-    } else blocks.push(entry(item.type ?? "0", path, item.type === "2" || item.type === "1" ? Buffer.alloc(0) : body, item.mode ?? 0o644, item.link ?? ""));
+    } else
+      blocks.push(
+        entry(
+          item.type ?? "0",
+          path,
+          item.type === "2" || item.type === "1" ? Buffer.alloc(0) : body,
+          item.mode ?? 0o644,
+          item.link ?? "",
+        ),
+      );
   }
   if (options.end !== false) blocks.push(Buffer.alloc(1024));
   return Buffer.concat(blocks);
 }
 
 /** A download of a tar, in chunks of an awkward size, so no header lines up with a chunk. */
-const serve = (tar: Buffer, size = 333, failAfter?: number): Download => () => {
-  function* chunks(): Generator<Uint8Array> {
-    for (let at = 0, count = 0; at < tar.length; at += size, count += 1) {
-      if (failAfter !== undefined && count >= failAfter) throw new Error("the connection dropped");
-      yield tar.subarray(at, at + size);
+const serve =
+  (tar: Buffer, size = 333, failAfter?: number): Download =>
+  () => {
+    function* chunks(): Generator<Uint8Array> {
+      for (let at = 0, count = 0; at < tar.length; at += size, count += 1) {
+        if (failAfter !== undefined && count >= failAfter) throw new Error("the connection dropped");
+        yield tar.subarray(at, at + size);
+      }
     }
-  }
-  return Promise.resolve(Readable.from(chunks()));
-};
+    return Promise.resolve(Readable.from(chunks()));
+  };
 
 // ---- fixtures: a folder, its pin, and a download --------------------------------------------------------------------
 
@@ -126,7 +148,15 @@ const files: readonly Item[] = [
 ];
 
 /** A vendored folder `demo` in a fresh repository folder, its cache directory, and a pin whose hash is of what the pin keeps of `files`. */
-function setup(extra: { readonly include?: readonly string[]; readonly exclude?: readonly string[]; readonly overlay?: readonly string[]; readonly items?: readonly Item[]; readonly hash?: string } = {}) {
+function setup(
+  extra: {
+    readonly include?: readonly string[];
+    readonly exclude?: readonly string[];
+    readonly overlay?: readonly string[];
+    readonly items?: readonly Item[];
+    readonly hash?: string;
+  } = {},
+) {
   const base = temp();
   const vendorDir = join(base, "assets/vendor");
   mkdirSync(join(vendorDir, "demo"), { recursive: true });
@@ -143,7 +173,14 @@ function setup(extra: { readonly include?: readonly string[]; readonly exclude?:
   const kept = (extra.items ?? files).filter((item) => {
     const include = extra.include ?? ["**"];
     const exclude = extra.exclude ?? [];
-    const matches = (pattern: string): boolean => new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*/g, "\0").replace(/\*/g, "[^/]*").replace(/\0/g, ".*")}${pattern.endsWith("/") ? ".*" : ""}$`).test(item.path);
+    const matches = (pattern: string): boolean =>
+      new RegExp(
+        `^${pattern
+          .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+          .replace(/\*\*/g, "\0")
+          .replace(/\*/g, "[^/]*")
+          .replace(/\0/g, ".*")}${pattern.endsWith("/") ? ".*" : ""}$`,
+      ).test(item.path);
     return include.some(matches) && !exclude.some(matches);
   });
   for (const item of kept) {
@@ -156,13 +193,25 @@ function setup(extra: { readonly include?: readonly string[]; readonly exclude?:
     mkdirSync(dirname(join(expected, path)), { recursive: true });
     writeFileSync(join(expected, path), "overlay\n");
   }
-  const pin = parsePin({ schema: 1, kept: false, sources: [source], ...(extra.overlay === undefined ? {} : { overlay: [...extra.overlay] }), contentHash: extra.hash ?? digestOf(expected, false).hash }, "demo");
+  const pin = parsePin(
+    {
+      schema: 1,
+      kept: false,
+      sources: [source],
+      ...(extra.overlay === undefined ? {} : { overlay: [...extra.overlay] }),
+      contentHash: extra.hash ?? digestOf(expected, false).hash,
+    },
+    "demo",
+  );
   if (pin.kept) throw new Error("not a fetchable pin");
   writeFileSync(join(vendorDir, "demo/vendor.json"), `${JSON.stringify(pin)}\n`);
   return { base, vendorDir, cacheDir, pin, tar: tarOf(top, extra.items ?? files, { comment: commit }) };
 }
 
-const leftovers = (cacheDir: string): string[] => (existsSync(cacheDir) ? readdirSync(cacheDir).filter((name) => name.startsWith(".tmp-") || name.startsWith(".old-")) : []);
+const leftovers = (cacheDir: string): string[] =>
+  existsSync(cacheDir)
+    ? readdirSync(cacheDir).filter((name) => name.startsWith(".tmp-") || name.startsWith(".old-"))
+    : [];
 
 describe("fetching a folder", () => {
   it("writes what the pin keeps, verifies the hash, and leaves a marker beside the folder", async () => {
@@ -173,13 +222,24 @@ describe("fetching a folder", () => {
     expect(readFileSync(join(cacheDir, "demo/LICENSE"), "utf8")).toBe("MIT\n");
     expect(statSync(join(cacheDir, "demo/src/run.sh")).mode & 0o111).not.toBe(0);
     expect(statSync(join(cacheDir, "demo/src/a.ts")).mode & 0o111).toBe(0);
-    expect(readMarker(cacheDir, "demo")).toEqual({ schema: 1, folder: "demo", commits: [commit], contentHash: pin.contentHash });
+    expect(readMarker(cacheDir, "demo")).toEqual({
+      schema: 1,
+      folder: "demo",
+      commits: [commit],
+      contentHash: pin.contentHash,
+    });
     expect(leftovers(cacheDir)).toEqual([]);
-    expect(resolveVendor("demo", { vendorDir, env: { LTS_VENDOR_CACHE: cacheDir } })).toMatchObject({ ok: true, via: "cache" });
+    expect(resolveVendor("demo", { vendorDir, env: { LTS_VENDOR_CACHE: cacheDir } })).toMatchObject({
+      ok: true,
+      via: "cache",
+    });
   });
 
   it("writes only what `include` names and `exclude` leaves, and never extracts the rest", async () => {
-    const { vendorDir, cacheDir, pin, tar } = setup({ include: ["src/**", "LICENSE", ".github/"], exclude: [".github/"] });
+    const { vendorDir, cacheDir, pin, tar } = setup({
+      include: ["src/**", "LICENSE", ".github/"],
+      exclude: [".github/"],
+    });
     await fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tar) });
     expect(readdirSync(join(cacheDir, "demo")).sort()).toEqual(["LICENSE", "src"]);
     expect(existsSync(join(cacheDir, "demo/media"))).toBe(false);
@@ -202,7 +262,9 @@ describe("fetching a folder", () => {
   it("refuses an overlay that is not a file in the repository", async () => {
     const { vendorDir, cacheDir, pin, tar } = setup({ overlay: ["docs/guide.md"] });
     rmSync(join(vendorDir, "demo/docs/guide.md"));
-    await expect(fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tar) })).rejects.toMatchObject({ kind: "bad_pin" });
+    await expect(fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tar) })).rejects.toMatchObject({
+      kind: "bad_pin",
+    });
     expect(existsSync(join(cacheDir, "demo"))).toBe(false);
   });
 
@@ -225,7 +287,15 @@ describe("fetching a folder", () => {
     writeFileSync(join(expected, "one/a.txt"), "one\n");
     writeFileSync(join(expected, "two/b.txt"), "two\n");
     const pin = parsePin(
-      { schema: 1, kept: false, sources: [{ source: "https://github.com/x/one", commit, into: "one" }, { source: "https://github.com/x/two", commit: other, into: "two" }], contentHash: digestOf(expected, false).hash },
+      {
+        schema: 1,
+        kept: false,
+        sources: [
+          { source: "https://github.com/x/one", commit, into: "one" },
+          { source: "https://github.com/x/two", commit: other, into: "two" },
+        ],
+        contentHash: digestOf(expected, false).hash,
+      },
       "multi",
     );
     if (pin.kept) throw new Error("not fetchable");
@@ -275,7 +345,9 @@ describe("a fetch that does not match", () => {
     await fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tar) });
     const before = digestOf(join(cacheDir, "demo"), false).hash;
     const wrong: FetchablePin = { ...pin, contentHash: "c".repeat(64) };
-    await expect(fetchFolder("demo", wrong, { vendorDir, cacheDir, download: serve(tar) })).rejects.toMatchObject({ kind: "hash_mismatch" });
+    await expect(fetchFolder("demo", wrong, { vendorDir, cacheDir, download: serve(tar) })).rejects.toMatchObject({
+      kind: "hash_mismatch",
+    });
     expect(digestOf(join(cacheDir, "demo"), false).hash).toBe(before);
     expect(readMarker(cacheDir, "demo")?.contentHash).toBe(pin.contentHash);
   });
@@ -284,25 +356,43 @@ describe("a fetch that does not match", () => {
     const { vendorDir, cacheDir, pin, tar } = setup();
     await fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tar) });
     const moved = parsePin({ ...pin, contentHash: "d".repeat(64) }, "demo");
-    expect(resolveVendor("demo", { vendorDir, env: { LTS_VENDOR_CACHE: cacheDir } })).toMatchObject({ ok: true, via: "cache" });
+    expect(resolveVendor("demo", { vendorDir, env: { LTS_VENDOR_CACHE: cacheDir } })).toMatchObject({
+      ok: true,
+      via: "cache",
+    });
     mkdirSync(join(vendorDir, "demo"), { recursive: true });
     writeFileSync(join(vendorDir, "demo/vendor.json"), JSON.stringify(moved));
-    expect(resolveVendor("demo", { vendorDir, env: { LTS_VENDOR_CACHE: cacheDir } })).toMatchObject({ ok: false, kind: "not_fetched" });
+    expect(resolveVendor("demo", { vendorDir, env: { LTS_VENDOR_CACHE: cacheDir } })).toMatchObject({
+      ok: false,
+      kind: "not_fetched",
+    });
   });
 });
 
 describe("an archive that is not what it should be", () => {
   /** Fetches an archive made of `items` (with whatever pin keeps them all) and gives the error. */
-  async function refused(items: readonly Item[], options: Options = { comment: commit }, extra: { readonly include?: readonly string[] } = {}): Promise<FetchError> {
+  async function refused(
+    items: readonly Item[],
+    options: Options = { comment: commit },
+    extra: { readonly include?: readonly string[] } = {},
+  ): Promise<FetchError> {
     const good = setup({ items: items.filter((item) => item.path === "ok.txt" || item.path === "src/a.ts"), ...extra });
     const tar = tarOf(top, items, options);
-    const result = await fetchFolder("demo", good.pin, { vendorDir: good.vendorDir, cacheDir: good.cacheDir, download: serve(tar) }).then(
+    const result = await fetchFolder("demo", good.pin, {
+      vendorDir: good.vendorDir,
+      cacheDir: good.cacheDir,
+      download: serve(tar),
+    }).then(
       () => undefined,
       (caught: unknown) => caught,
     );
     if (!(result instanceof FetchError)) throw new Error("the fetch was not refused");
     expect(existsSync(join(good.cacheDir, "demo"))).toBe(false);
-    expect(existsSync(join(good.base, "evil.txt")) || existsSync(join(good.cacheDir, "evil.txt")) || existsSync("/etc/evil.txt")).toBe(false);
+    expect(
+      existsSync(join(good.base, "evil.txt")) ||
+        existsSync(join(good.cacheDir, "evil.txt")) ||
+        existsSync("/etc/evil.txt"),
+    ).toBe(false);
     expect(leftovers(good.cacheDir)).toEqual([]);
     return result;
   }
@@ -315,7 +405,10 @@ describe("an archive that is not what it should be", () => {
     ["a path with a backslash", "src\\a.ts"],
     ["a drive path", "C:evil.txt"],
   ])("refuses %s", async (_name, path) => {
-    const error = await refused([{ path: "src/a.ts", data: "a" }, { path, data: "evil" }]);
+    const error = await refused([
+      { path: "src/a.ts", data: "a" },
+      { path, data: "evil" },
+    ]);
     expect(error.kind).toBe("unsafe_path");
   });
 
@@ -324,29 +417,67 @@ describe("an archive that is not what it should be", () => {
     ["a hard link", "1"],
     ["a device", "3"],
   ] as const)("refuses %s in what the pin keeps", async (_name, type) => {
-    const error = await refused([{ path: "src/a.ts", data: "a" }, { path: "src/link.ts", type, link: "../../secret" }]);
+    const error = await refused([
+      { path: "src/a.ts", data: "a" },
+      { path: "src/link.ts", type, link: "../../secret" },
+    ]);
     expect(error.kind).toBe("unsafe_path");
     expect(error.message).toContain("src/link.ts");
   });
 
   it("ignores a link in what the pin leaves out", async () => {
-    const items: readonly Item[] = [{ path: "src/a.ts", data: "a" }, { path: "site/link", type: "2", link: "/etc" }];
+    const items: readonly Item[] = [
+      { path: "src/a.ts", data: "a" },
+      { path: "site/link", type: "2", link: "/etc" },
+    ];
     const { vendorDir, cacheDir, pin } = setup({ items: [{ path: "src/a.ts", data: "a" }], exclude: ["site/"] });
     await fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tarOf(top, items, { comment: commit })) });
     expect(readdirSync(join(cacheDir, "demo"))).toEqual(["src"]);
   });
 
   it("refuses two paths that differ only in case, and one that appears twice", async () => {
-    expect((await refused([{ path: "src/a.ts", data: "a" }, { path: "SRC/A.ts", data: "b" }])).kind).toBe("unsafe_path");
-    expect((await refused([{ path: "src/a.ts", data: "a" }, { path: "src/a.ts", data: "b" }])).kind).toBe("unsafe_path");
+    expect(
+      (
+        await refused([
+          { path: "src/a.ts", data: "a" },
+          { path: "SRC/A.ts", data: "b" },
+        ])
+      ).kind,
+    ).toBe("unsafe_path");
+    expect(
+      (
+        await refused([
+          { path: "src/a.ts", data: "a" },
+          { path: "src/a.ts", data: "b" },
+        ])
+      ).kind,
+    ).toBe("unsafe_path");
   });
 
   it("refuses the archive of another commit: by its folder, and by the commit in its header", async () => {
     const items: readonly Item[] = [{ path: "src/a.ts", data: "a" }];
     const { vendorDir, cacheDir, pin } = setup({ items });
-    await expect(fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tarOf(`demo-${"9".repeat(40)}`, items, { comment: commit })) })).rejects.toMatchObject({ kind: "bad_archive" });
-    await expect(fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tarOf(top, items, { comment: "9".repeat(40) })) })).rejects.toMatchObject({ kind: "bad_archive" });
-    await expect(fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tarOf("elsewhere", items, { comment: commit })) })).rejects.toMatchObject({ kind: "bad_archive" });
+    await expect(
+      fetchFolder("demo", pin, {
+        vendorDir,
+        cacheDir,
+        download: serve(tarOf(`demo-${"9".repeat(40)}`, items, { comment: commit })),
+      }),
+    ).rejects.toMatchObject({ kind: "bad_archive" });
+    await expect(
+      fetchFolder("demo", pin, {
+        vendorDir,
+        cacheDir,
+        download: serve(tarOf(top, items, { comment: "9".repeat(40) })),
+      }),
+    ).rejects.toMatchObject({ kind: "bad_archive" });
+    await expect(
+      fetchFolder("demo", pin, {
+        vendorDir,
+        cacheDir,
+        download: serve(tarOf("elsewhere", items, { comment: commit })),
+      }),
+    ).rejects.toMatchObject({ kind: "bad_archive" });
     expect(existsSync(join(cacheDir, "demo"))).toBe(false);
   });
 
@@ -354,9 +485,15 @@ describe("an archive that is not what it should be", () => {
     const { vendorDir, cacheDir, pin, tar } = setup();
     const damaged = Buffer.from(tar);
     damaged[1030] = (damaged[1030] ?? 0) ^ 0xff;
-    await expect(fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(damaged) })).rejects.toMatchObject({ kind: "bad_archive" });
-    await expect(fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tar.subarray(0, tar.length - 3000)) })).rejects.toMatchObject({ kind: "bad_archive" });
-    await expect(fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tar, 333, 5) })).rejects.toThrow(/connection dropped/);
+    await expect(fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(damaged) })).rejects.toMatchObject({
+      kind: "bad_archive",
+    });
+    await expect(
+      fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tar.subarray(0, tar.length - 3000)) }),
+    ).rejects.toMatchObject({ kind: "bad_archive" });
+    await expect(fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tar, 333, 5) })).rejects.toThrow(
+      /connection dropped/,
+    );
     expect(existsSync(join(cacheDir, "demo"))).toBe(false);
     expect(existsSync(markerFile(cacheDir, "demo"))).toBe(false);
     expect(leftovers(cacheDir)).toEqual([]);
@@ -377,7 +514,10 @@ describe("reading a tar", () => {
   });
 
   it("reports the commit in the global header", async () => {
-    const facts = await readTar(await serve(tarOf(top, [], { comment: commit }))("x"), { select: () => false, accept: () => Promise.resolve() });
+    const facts = await readTar(await serve(tarOf(top, [], { comment: commit }))("x"), {
+      select: () => false,
+      accept: () => Promise.resolve(),
+    });
     expect(facts.comment).toBe(commit);
   });
 });
@@ -387,7 +527,11 @@ describe("verifying a cached folder offline", () => {
     const { vendorDir, cacheDir, pin, tar } = setup();
     await fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tar) });
     writeFileSync(join(vendorDir, "demo/LICENSE"), "MIT\n");
-    expect(verifyFolder("demo", pin, vendorDir, cacheDir)).toMatchObject({ folder: "demo", contentHash: pin.contentHash, licenseDifferences: [] });
+    expect(verifyFolder("demo", pin, vendorDir, cacheDir)).toMatchObject({
+      folder: "demo",
+      contentHash: pin.contentHash,
+      licenseDifferences: [],
+    });
     writeFileSync(join(vendorDir, "demo/LICENSE"), "changed\n");
     expect(verifyFolder("demo", pin, vendorDir, cacheDir).licenseDifferences).toEqual(["LICENSE"]);
     writeFileSync(join(cacheDir, "demo/src/a.ts"), "tampered\n");
@@ -404,7 +548,14 @@ describe("verifying a cached folder offline", () => {
   it("is the same hash a different way: the files hashed by hand", async () => {
     const { vendorDir, cacheDir, pin, tar } = setup({ include: ["src/**"] });
     await fetchFolder("demo", pin, { vendorDir, cacheDir, download: serve(tar) });
-    const lines = ["src/a.ts", "src/run.sh"].map((path) => `${createHash("sha256").update(readFileSync(join(cacheDir, "demo", path))).digest("hex")}  ${path}\n`).join("");
+    const lines = ["src/a.ts", "src/run.sh"]
+      .map(
+        (path) =>
+          `${createHash("sha256")
+            .update(readFileSync(join(cacheDir, "demo", path)))
+            .digest("hex")}  ${path}\n`,
+      )
+      .join("");
     expect(createHash("sha256").update(lines).digest("hex")).toBe(pin.contentHash);
   });
 });

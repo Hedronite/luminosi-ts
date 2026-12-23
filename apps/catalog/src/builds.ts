@@ -1,7 +1,8 @@
 import type { Object3D } from "three";
 
 const noteUuid = (value: unknown, seen: Set<string>): void => {
-  if (typeof value === "object" && value !== null && "uuid" in value && typeof value.uuid === "string") seen.add(value.uuid);
+  if (typeof value === "object" && value !== null && "uuid" in value && typeof value.uuid === "string")
+    seen.add(value.uuid);
 };
 
 /**
@@ -29,7 +30,8 @@ function family(): (host: Pick<HTMLElement, "dataset">) => Set<string> {
   const byStage = new Map<string, Set<string>>();
   return (host) => {
     const name = host.dataset["testid"];
-    if (name === undefined) throw new Error("a stage reports its counts onto a host with a data-testid: this host has none");
+    if (name === undefined)
+      throw new Error("a stage reports its counts onto a host with a data-testid: this host has none");
     const held = byStage.get(name) ?? new Set<string>();
     byStage.set(name, held);
     return held;
@@ -55,7 +57,10 @@ export const effectBuildsOf = family();
  * whenever one of its passes reports).
  */
 export function noteEffectTargets(host: Pick<HTMLElement, "dataset"> | null, ids: readonly string[]): void {
-  if (host === null) throw new Error("a screen-effect pipeline was built on a stage whose host is not mounted: its targets would go uncounted");
+  if (host === null)
+    throw new Error(
+      "a screen-effect pipeline was built on a stage whose host is not mounted: its targets would go uncounted",
+    );
   const seen = effectBuildsOf(host);
   for (const id of ids) seen.add(id);
 }
@@ -64,8 +69,13 @@ export function noteEffectTargets(host: Pick<HTMLElement, "dataset"> | null, ids
  * What the renderer itself reports it holds, from `info.memory`: geometries, textures and render targets. The WebGPU renderer counts
  * all three; the WebGL renderer counts no render targets, so those read 0 there.
  */
-export function memoryOf(gl: object): { readonly geometries: number; readonly textures: number; readonly targets: number } {
-  const read = (from: unknown, key: string): unknown => (typeof from === "object" && from !== null ? Reflect.get(from, key) : undefined);
+export function memoryOf(gl: object): {
+  readonly geometries: number;
+  readonly textures: number;
+  readonly targets: number;
+} {
+  const read = (from: unknown, key: string): unknown =>
+    typeof from === "object" && from !== null ? Reflect.get(from, key) : undefined;
   const memory = read(read(gl, "info"), "memory");
   const count = (key: string): number => {
     const value = read(memory, key);

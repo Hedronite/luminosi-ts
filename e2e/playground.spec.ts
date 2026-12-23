@@ -41,7 +41,10 @@ async function settled(host: Locator, attribute: string): Promise<number> {
       }),
     { name: attribute, quiet: QUIET_REPORTS, ceiling: STAGE_WAIT },
   );
-  expect(result.settled, `${attribute} did not settle: ${String(result.reports)} reports in ${String(STAGE_WAIT)} ms, the last of ${String(result.value)}`).toBe(true);
+  expect(
+    result.settled,
+    `${attribute} did not settle: ${String(result.reports)} reports in ${String(STAGE_WAIT)} ms, the last of ${String(result.value)}`,
+  ).toBe(true);
   return result.value;
 }
 
@@ -63,17 +66,27 @@ test("the playground composes primitives and exports the scene", async ({ page }
   await expect(scene).toHaveCount(before + 1);
 
   // The counter's positive control in the playground: an added node is a new build.
-  await expect.poll(() => builds(viewport), { message: "builds after an add", timeout: STAGE_WAIT }).toBeGreaterThan(built);
-  await expect(page.getByRole("region", { name: "JSON export" }).locator("code")).toContainText('"kind": "primitive", "id": "hexagonal-bipyramid"');
-  await expect(page.getByRole("region", { name: "React export" }).locator("code")).toContainText('<PrimitiveMesh primitive="hexagonal-bipyramid" material="glass"');
-  await expect(page.getByRole("region", { name: "Vanilla export" }).locator("code")).toContainText('createPolyhedronGeometry(primitive("hexagonal-bipyramid")');
+  await expect
+    .poll(() => builds(viewport), { message: "builds after an add", timeout: STAGE_WAIT })
+    .toBeGreaterThan(built);
+  await expect(page.getByRole("region", { name: "JSON export" }).locator("code")).toContainText(
+    '"kind": "primitive", "id": "hexagonal-bipyramid"',
+  );
+  await expect(page.getByRole("region", { name: "React export" }).locator("code")).toContainText(
+    '<PrimitiveMesh primitive="hexagonal-bipyramid" material="glass"',
+  );
+  await expect(page.getByRole("region", { name: "Vanilla export" }).locator("code")).toContainText(
+    'createPolyhedronGeometry(primitive("hexagonal-bipyramid")',
+  );
   await expect(page.getByTestId("playground-viewport")).toHaveAttribute("data-frames", /^[1-9]\d*$/);
 
   await page.getByRole("button", { name: "Remove Hexagonal bipyramid, Glass" }).click();
   await expect(scene).toHaveCount(before);
 
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual(
+    [],
+  );
 });
 
 test("the playground lines up every material on one shape", async ({ page }) => {
@@ -120,7 +133,8 @@ interface FileDoc {
   nodes: FileNode[];
 }
 
-const isFileDoc = (value: unknown): value is FileDoc => typeof value === "object" && value !== null && "nodes" in value && Array.isArray(value.nodes);
+const isFileDoc = (value: unknown): value is FileDoc =>
+  typeof value === "object" && value !== null && "nodes" in value && Array.isArray(value.nodes);
 
 /** The page's JSON export as a document with `change` applied, as a file's bytes. */
 async function fileWith(page: Page, change: (doc: FileDoc) => void): Promise<Buffer> {
@@ -137,7 +151,11 @@ function firstNode(doc: FileDoc): FileNode {
   return first;
 }
 
-const sceneFile = (name: string, buffer: Buffer): { name: string; mimeType: string; buffer: Buffer } => ({ name, mimeType: "application/json", buffer });
+const sceneFile = (name: string, buffer: Buffer): { name: string; mimeType: string; buffer: Buffer } => ({
+  name,
+  mimeType: "application/json",
+  buffer,
+});
 
 test("the stage stays in view while the controls scroll, since a stage out of view draws nothing", async ({ page }) => {
   await playgroundAt(page);
@@ -168,7 +186,9 @@ test("opening a scene file replaces the document in one step that undo takes bac
   await expect(undo(page)).toBeDisabled();
 });
 
-test("a file that is not a scene, one that names what the library lacks, and one over the node cap are each refused with their issues and leave the document alone", async ({ page }) => {
+test("a file that is not a scene, one that names what the library lacks, and one over the node cap are each refused with their issues and leave the document alone", async ({
+  page,
+}) => {
   const start = await playgroundAt(page);
   await openInput(page).setInputFiles(sceneFile("broken.json", Buffer.from("{ not json")));
   await expect(problems(page)).toContainText("This is not a scene document");
@@ -191,10 +211,14 @@ test("a file that is not a scene, one that names what the library lacks, and one
   await expect(exported(page)).toHaveText(start);
   await expect(undo(page)).toBeDisabled();
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual(
+    [],
+  );
 });
 
-test("saving downloads the JSON export under the scene's name, and opening that file gives the same document", async ({ page }) => {
+test("saving downloads the JSON export under the scene's name, and opening that file gives the same document", async ({
+  page,
+}) => {
   const start = await playgroundAt(page);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -210,7 +234,10 @@ test("saving downloads the JSON export under the scene's name, and opening that 
   await expect(exported(page)).toHaveText(start);
 });
 
-test("a shared link opens an equal document in a new page, and the link is gone from the address once another view opens", async ({ page, context }) => {
+test("a shared link opens an equal document in a new page, and the link is gone from the address once another view opens", async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await playgroundAt(page);
   await page.getByRole("button", { name: "Add to scene" }).click();
@@ -244,7 +271,9 @@ for (const [what, link] of [
   });
 }
 
-test("undo and redo buttons step back through an add, an effect and an ink, and the look and the add form are not steps", async ({ page }) => {
+test("undo and redo buttons step back through an add, an effect and an ink, and the look and the add form are not steps", async ({
+  page,
+}) => {
   await playgroundAt(page);
   await expect(undo(page)).toBeDisabled();
   await expect(redo(page)).toBeDisabled();
@@ -276,7 +305,9 @@ test("undo and redo buttons step back through an add, an effect and an ink, and 
   await expect(exported(page)).toHaveText(added);
 });
 
-test("one run of key presses on the light slider is one step, a remove is a step, and undo takes both back", async ({ page }) => {
+test("one run of key presses on the light slider is one step, a remove is a step, and undo takes both back", async ({
+  page,
+}) => {
   const start = await playgroundAt(page);
   await page.getByRole("slider").focus();
   await page.keyboard.press("ArrowRight");
@@ -284,7 +315,10 @@ test("one run of key presses on the light slider is one step, a remove is a step
   await page.keyboard.press("ArrowRight");
   await expect(exported(page)).not.toHaveText(start);
   const lit = (await exported(page).textContent()) ?? "";
-  await page.getByRole("button", { name: /^Remove / }).first().click();
+  await page
+    .getByRole("button", { name: /^Remove / })
+    .first()
+    .click();
   await expect(things(page)).toHaveCount(2);
 
   await undo(page).click();
@@ -295,7 +329,9 @@ test("one run of key presses on the light slider is one step, a remove is a step
   await expect(undo(page)).toBeDisabled();
 });
 
-test("Ctrl+Z, Shift+Ctrl+Z and Ctrl+Y undo and redo outside a text field, and a new change drops what was undone", async ({ page }) => {
+test("Ctrl+Z, Shift+Ctrl+Z and Ctrl+Y undo and redo outside a text field, and a new change drops what was undone", async ({
+  page,
+}) => {
   const start = await playgroundAt(page);
   await page.getByRole("button", { name: "Add to scene" }).click();
   await expect(things(page)).toHaveCount(4);
@@ -349,7 +385,8 @@ interface Placed {
   readonly rotation: Triple;
   readonly scale: Triple;
 }
-const isTriple = (value: unknown): value is Triple => Array.isArray(value) && value.length === 3 && value.every((entry) => typeof entry === "number");
+const isTriple = (value: unknown): value is Triple =>
+  Array.isArray(value) && value.length === 3 && value.every((entry) => typeof entry === "number");
 const isPlaced = (value: unknown): value is Placed =>
   typeof value === "object" &&
   value !== null &&
@@ -370,8 +407,17 @@ const isPlaced = (value: unknown): value is Placed =>
  */
 async function documentOf(page: Page): Promise<{ readonly nodes: readonly Placed[] }> {
   const parsed: unknown = JSON.parse(await exported(page).innerText());
-  if (typeof parsed === "object" && parsed !== null && "nodes" in parsed && Array.isArray(parsed.nodes) && parsed.nodes.every(isPlaced)) return { nodes: parsed.nodes };
-  throw new Error("the JSON export is not a document whose nodes each have an id, a parent, a position, a rotation and a scale");
+  if (
+    typeof parsed === "object" &&
+    parsed !== null &&
+    "nodes" in parsed &&
+    Array.isArray(parsed.nodes) &&
+    parsed.nodes.every(isPlaced)
+  )
+    return { nodes: parsed.nodes };
+  throw new Error(
+    "the JSON export is not a document whose nodes each have an id, a parent, a position, a rotation and a scale",
+  );
 }
 
 const panel = (page: Page): Locator => page.getByRole("region", { name: "Transform", exact: true });
@@ -380,7 +426,10 @@ const radians = (degrees: number): number => (degrees * Math.PI) / 180;
 
 /** Selects the node at `index` of the scene list for editing. */
 async function select(page: Page, index: number): Promise<void> {
-  await things(page).nth(index).getByRole("button", { name: /^Edit transform of / }).click();
+  await things(page)
+    .nth(index)
+    .getByRole("button", { name: /^Edit transform of / })
+    .click();
   await expect(panel(page)).toBeVisible();
 }
 
@@ -401,21 +450,39 @@ async function playgroundStage(page: Page): Promise<Locator> {
 }
 
 test.describe("free transforms", () => {
-  test("a root node's nine fields set the document: position and scale as typed, rotation in degrees back to radians within 1e-9", async ({ page }) => {
+  test("a root node's nine fields set the document: position and scale as typed, rotation in degrees back to radians within 1e-9", async ({
+    page,
+  }) => {
     await playgroundStage(page);
     const before = await documentOf(page);
     await select(page, 0);
-    const typed = { "Position X": 1.25, "Position Y": -0.5, "Position Z": 2, "Rotation X": 30, "Rotation Y": 45, "Rotation Z": -60, "Scale X": 1.5, "Scale Y": 0.75, "Scale Z": 2 } as const;
+    const typed = {
+      "Position X": 1.25,
+      "Position Y": -0.5,
+      "Position Z": 2,
+      "Rotation X": 30,
+      "Rotation Y": 45,
+      "Rotation Z": -60,
+      "Scale X": 1.5,
+      "Scale Y": 0.75,
+      "Scale Z": 2,
+    } as const;
     for (const [label, value] of Object.entries(typed)) {
       // eslint-disable-next-line no-await-in-loop -- the fields are filled one after another, as a person would
       await field(page, label).fill(String(value));
     }
-    await expect.poll(async () => (await nodeAt(page, 0)).scale[2], { message: "the last field reaches the document", timeout: STAGE_WAIT }).toBe(2);
+    await expect
+      .poll(async () => (await nodeAt(page, 0)).scale[2], {
+        message: "the last field reaches the document",
+        timeout: STAGE_WAIT,
+      })
+      .toBe(2);
 
     const node = await nodeAt(page, 0);
     expect(node.position).toEqual([1.25, -0.5, 2]);
     expect(node.scale).toEqual([1.5, 0.75, 2]);
-    for (const [at, degrees] of [30, 45, -60].entries()) expect(Math.abs((node.rotation[at] ?? Number.NaN) - radians(degrees))).toBeLessThan(1e-9);
+    for (const [at, degrees] of [30, 45, -60].entries())
+      expect(Math.abs((node.rotation[at] ?? Number.NaN) - radians(degrees))).toBeLessThan(1e-9);
     // Nothing else moved: the other nodes, the id and the parent are as they were.
     const after = await documentOf(page);
     expect(after.nodes.slice(1)).toEqual(before.nodes.slice(1));
@@ -425,7 +492,9 @@ test.describe("free transforms", () => {
   test("a nested node edits its transform relative to its parent, and says so", async ({ page }) => {
     await playgroundStage(page);
     await openInput(page).setInputFiles("packages/scene/fixtures/transform-hierarchy.json");
-    await expect.poll(async () => (await documentOf(page)).nodes.some((node) => node.parent !== null), { timeout: STAGE_WAIT }).toBe(true);
+    await expect
+      .poll(async () => (await documentOf(page)).nodes.some((node) => node.parent !== null), { timeout: STAGE_WAIT })
+      .toBe(true);
     const opened = await documentOf(page);
     const childAt = opened.nodes.findIndex((node) => node.parent !== null);
     const child = opened.nodes[childAt];
@@ -449,29 +518,47 @@ test.describe("free transforms", () => {
     await expect(panel(page)).not.toContainText("Relative to");
   });
 
-  test("the arrow keys nudge the focused field: a tenth, ten times that with Shift, a tenth of that with Alt, a degree for a rotation", async ({ page }) => {
+  test("the arrow keys nudge the focused field: a tenth, ten times that with Shift, a tenth of that with Alt, a degree for a rotation", async ({
+    page,
+  }) => {
     await playgroundStage(page);
     await select(page, 0);
     const start = await nodeAt(page, 0);
     const x = field(page, "Position X");
     await x.focus();
     await page.keyboard.press("ArrowUp");
-    await expect.poll(async () => (await nodeAt(page, 0)).position[0], { timeout: STAGE_WAIT }).toBeCloseTo(start.position[0] + 0.1, 9);
+    await expect
+      .poll(async () => (await nodeAt(page, 0)).position[0], { timeout: STAGE_WAIT })
+      .toBeCloseTo(start.position[0] + 0.1, 9);
     await page.keyboard.press("Shift+ArrowUp");
-    await expect.poll(async () => (await nodeAt(page, 0)).position[0], { timeout: STAGE_WAIT }).toBeCloseTo(start.position[0] + 1.1, 9);
+    await expect
+      .poll(async () => (await nodeAt(page, 0)).position[0], { timeout: STAGE_WAIT })
+      .toBeCloseTo(start.position[0] + 1.1, 9);
     await page.keyboard.press("Alt+ArrowDown");
-    await expect.poll(async () => (await nodeAt(page, 0)).position[0], { timeout: STAGE_WAIT }).toBeCloseTo(start.position[0] + 1.09, 9);
+    await expect
+      .poll(async () => (await nodeAt(page, 0)).position[0], { timeout: STAGE_WAIT })
+      .toBeCloseTo(start.position[0] + 1.09, 9);
 
     const turn = field(page, "Rotation Y");
     await turn.focus();
     await page.keyboard.press("ArrowUp");
-    await expect.poll(async () => (await nodeAt(page, 0)).rotation[1], { timeout: STAGE_WAIT }).toBeCloseTo(start.rotation[1] + radians(1), 9);
+    await expect
+      .poll(async () => (await nodeAt(page, 0)).rotation[1], { timeout: STAGE_WAIT })
+      .toBeCloseTo(start.rotation[1] + radians(1), 9);
     // The other two fields of each group kept the exact numbers they had.
     const nudged = await nodeAt(page, 0);
-    expect([nudged.position[1], nudged.position[2], nudged.rotation[0], nudged.rotation[2], ...nudged.scale]).toEqual([start.position[1], start.position[2], start.rotation[0], start.rotation[2], ...start.scale]);
+    expect([nudged.position[1], nudged.position[2], nudged.rotation[0], nudged.rotation[2], ...nudged.scale]).toEqual([
+      start.position[1],
+      start.position[2],
+      start.rotation[0],
+      start.rotation[2],
+      ...start.scale,
+    ]);
   });
 
-  test("a new node starts on the next ring slot, and an edited scene is never put back on the ring", async ({ page }) => {
+  test("a new node starts on the next ring slot, and an edited scene is never put back on the ring", async ({
+    page,
+  }) => {
     await playgroundStage(page);
     await select(page, 0);
     await field(page, "Position X").fill("9");
@@ -480,34 +567,52 @@ test.describe("free transforms", () => {
     const before = await documentOf(page);
 
     await page.getByRole("button", { name: "Add to scene" }).click();
-    await expect.poll(async () => (await documentOf(page)).nodes.length, { timeout: STAGE_WAIT }).toBe(before.nodes.length + 1);
+    await expect
+      .poll(async () => (await documentOf(page)).nodes.length, { timeout: STAGE_WAIT })
+      .toBe(before.nodes.length + 1);
     const added = await documentOf(page);
     expect(added.nodes.slice(0, before.nodes.length)).toEqual(before.nodes);
     const slot = ringLayout(added.nodes.length)[before.nodes.length];
     const position = added.nodes.at(-1)?.position ?? [Number.NaN, Number.NaN, Number.NaN];
-    for (const [at, expected] of (slot ?? [Number.NaN, Number.NaN, Number.NaN]).entries()) expect(Math.abs((position[at] ?? Number.NaN) - expected)).toBeLessThan(1e-9);
+    for (const [at, expected] of (slot ?? [Number.NaN, Number.NaN, Number.NaN]).entries())
+      expect(Math.abs((position[at] ?? Number.NaN) - expected)).toBeLessThan(1e-9);
 
     // Taking a node away moves nobody either.
-    await page.getByRole("button", { name: /^Remove / }).last().click();
-    await expect.poll(async () => (await documentOf(page)).nodes.length, { timeout: STAGE_WAIT }).toBe(before.nodes.length);
+    await page
+      .getByRole("button", { name: /^Remove / })
+      .last()
+      .click();
+    await expect
+      .poll(async () => (await documentOf(page)).nodes.length, { timeout: STAGE_WAIT })
+      .toBe(before.nodes.length);
     expect((await documentOf(page)).nodes).toEqual(before.nodes);
   });
 
-  test("every field has a label, and the panel has no serious or critical accessibility violation", async ({ page }) => {
+  test("every field has a label, and the panel has no serious or critical accessibility violation", async ({
+    page,
+  }) => {
     await playgroundStage(page);
     await select(page, 0);
     await expect(panel(page).getByRole("spinbutton")).toHaveCount(9);
-    const labels = ["Position", "Rotation", "Scale"].flatMap((group) => ["X", "Y", "Z"].map((axis) => `${group} ${axis}`));
+    const labels = ["Position", "Rotation", "Scale"].flatMap((group) =>
+      ["X", "Y", "Z"].map((axis) => `${group} ${axis}`),
+    );
     await Promise.all(labels.map((label) => expect(field(page, label)).toBeVisible()));
     const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+    expect(
+      results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id),
+    ).toEqual([]);
   });
 
-  test("ten transform edits and an undo build nothing: builds, programs and effect builds stay flat while the frames rise", async ({ page }) => {
+  test("ten transform edits and an undo build nothing: builds, programs and effect builds stay flat while the frames rise", async ({
+    page,
+  }) => {
     const host = await playgroundStage(page);
     // An effect on, so the playground draws through a pipeline and its counter has something to hold flat.
     await page.getByRole("checkbox", { name: "Dither" }).check();
-    await expect.poll(() => effectBuilds(host), { message: "the effect pipeline is built", timeout: STAGE_WAIT }).toBeGreaterThan(0);
+    await expect
+      .poll(() => effectBuilds(host), { message: "the effect pipeline is built", timeout: STAGE_WAIT })
+      .toBeGreaterThan(0);
     const built = await settled(host, "data-builds");
     const programs = await settled(host, "data-programs");
     const pipelines = await settled(host, "data-effect-builds");
@@ -530,11 +635,18 @@ test.describe("free transforms", () => {
       // eslint-disable-next-line no-await-in-loop -- one edit after another, each a gesture of its own
       await field(page, label).fill(value);
     }
-    await expect.poll(async () => (await nodeAt(page, 0)).position[0], { message: "the last edit reaches the document", timeout: STAGE_WAIT }).toBe(-0.5);
+    await expect
+      .poll(async () => (await nodeAt(page, 0)).position[0], {
+        message: "the last edit reaches the document",
+        timeout: STAGE_WAIT,
+      })
+      .toBe(-0.5);
 
     // Frames drawn after the edits, enough for a rebuild they caused to have landed and been counted.
     const after = await counted(host, "data-frames");
-    await expect.poll(() => counted(host, "data-frames"), { message: "frames after ten edits", timeout: STAGE_WAIT }).toBeGreaterThan(Math.max(after, frames) + 5);
+    await expect
+      .poll(() => counted(host, "data-frames"), { message: "frames after ten edits", timeout: STAGE_WAIT })
+      .toBeGreaterThan(Math.max(after, frames) + 5);
     expect(await counted(host, "data-builds"), "builds after ten transform edits").toBe(built);
     expect(await counted(host, "data-programs"), "programs after ten transform edits").toBe(programs);
     expect(await effectBuilds(host), "effect builds after ten transform edits").toBe(pipelines);
@@ -542,15 +654,24 @@ test.describe("free transforms", () => {
     // An undo is a transform written back: flat too, and the last edit is gone.
     const beforeUndo = await counted(host, "data-frames");
     await undo(page).click();
-    await expect.poll(async () => (await nodeAt(page, 0)).position[0], { message: "the undo reaches the document", timeout: STAGE_WAIT }).toBe(0.5);
-    await expect.poll(() => counted(host, "data-frames"), { message: "frames after the undo", timeout: STAGE_WAIT }).toBeGreaterThan(beforeUndo + 5);
+    await expect
+      .poll(async () => (await nodeAt(page, 0)).position[0], {
+        message: "the undo reaches the document",
+        timeout: STAGE_WAIT,
+      })
+      .toBe(0.5);
+    await expect
+      .poll(() => counted(host, "data-frames"), { message: "frames after the undo", timeout: STAGE_WAIT })
+      .toBeGreaterThan(beforeUndo + 5);
     expect(await counted(host, "data-builds"), "builds after the undo").toBe(built);
     expect(await counted(host, "data-programs"), "programs after the undo").toBe(programs);
     expect(await effectBuilds(host), "effect builds after the undo").toBe(pipelines);
   });
 });
 
-test("the code the playground shows carries the credits of the work it uses once they have loaded, and the JSON has none", async ({ page }) => {
+test("the code the playground shows carries the credits of the work it uses once they have loaded, and the JSON has none", async ({
+  page,
+}) => {
   await page.goto("/?view=playground");
   const react = page.getByRole("region", { name: "React export" }).locator("code");
   const vanilla = page.getByRole("region", { name: "Vanilla export" }).locator("code");

@@ -10,7 +10,11 @@ const asset = (id: string, kind: AssetMeta["kind"], tags: string[] = []): AssetM
   version: "0.1.0",
 });
 
-const assets = [asset("arrow-right", "icon", ["navigation"]), asset("cube", "primitive", ["geometry"]), asset("check", "icon", ["status"])];
+const assets = [
+  asset("arrow-right", "icon", ["navigation"]),
+  asset("cube", "primitive", ["geometry"]),
+  asset("check", "icon", ["status"]),
+];
 
 describe("filterAssets", () => {
   it("returns everything for an empty query", () => {
@@ -42,7 +46,11 @@ describe("kindCounts", () => {
 
 describe("rankAssets", () => {
   it("ranks an exact id first, then names, prefixes, words and tags", () => {
-    const pool = [asset("cube-outline", "icon", ["geometry"]), asset("cube", "primitive", ["platonic"]), asset("ice-cube-tray", "object", ["kitchen"])];
+    const pool = [
+      asset("cube-outline", "icon", ["geometry"]),
+      asset("cube", "primitive", ["platonic"]),
+      asset("ice-cube-tray", "object", ["kitchen"]),
+    ];
     expect(rankAssets(pool, "cube").map((r) => [r.asset.id, r.score])).toEqual([
       ["cube", 100],
       ["cube-outline", 60],

@@ -24,7 +24,8 @@ export interface WebGPUEnvironmentProps {
 export function WebGPUEnvironment({ kind = "studio", intensity, rotation, hdri, hdriLoader }: WebGPUEnvironmentProps) {
   const gl: unknown = useThree((state) => state.gl);
   const get = useThree((state) => state.get);
-  if (!(gl instanceof WebGPURenderer)) throw new Error("WebGPUEnvironment runs on the WebGPU renderer: put it inside <WebGPUCanvas>");
+  if (!(gl instanceof WebGPURenderer))
+    throw new Error("WebGPUEnvironment runs on the WebGPU renderer: put it inside <WebGPUCanvas>");
 
   const proceduralTarget = useMemo(() => bakeRoom(new PMREMGenerator(gl), kind), [gl, kind]);
   const hdriKey = hdri === undefined ? "" : `${kind}|${hdri.url}|${hdri.credit}`;
@@ -34,7 +35,9 @@ export function WebGPUEnvironment({ kind = "studio", intensity, rotation, hdri, 
     hdriRef.current = hdri;
     hdriLoaderRef.current = hdriLoader;
   });
-  const [hdriState, setHdriState] = useState<{ readonly key: string; readonly target: RoomTarget } | undefined>(undefined);
+  const [hdriState, setHdriState] = useState<{ readonly key: string; readonly target: RoomTarget } | undefined>(
+    undefined,
+  );
   // Without an HDRI the procedural room shows: letting go of the loaded target here frees it now (its cleanup below), not at unmount.
   if (hdri === undefined && hdriState !== undefined) setHdriState(undefined);
 

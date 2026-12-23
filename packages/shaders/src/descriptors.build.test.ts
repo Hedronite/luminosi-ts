@@ -13,7 +13,9 @@ const find = (id: string) => {
 
 describe("shader descriptors, built", () => {
   it("build every shader as a handle, with its default parameters, in the neutral colors or the palette given", async () => {
-    const cases = descriptors.flatMap((descriptor) => [undefined, hedronite.scene].map((palette) => ({ descriptor, palette })));
+    const cases = descriptors.flatMap((descriptor) =>
+      [undefined, hedronite.scene].map((palette) => ({ descriptor, palette })),
+    );
     await Promise.all(
       cases.map(async ({ descriptor, palette }) => {
         const effect = await descriptor.build({}, palette);
@@ -31,8 +33,16 @@ describe("shader descriptors, built", () => {
       expect(descriptor.parameters).toBe(effectSchemas[id]);
     }
     expect(find("fresnel-glow").defaults).toEqual({ power: 2.5, intensity: 2 });
-    expect(find("fresnel-glow").fields.find((field) => field.key === "power")).toMatchObject({ type: "number", min: 0.5, max: 8, default: 2.5 });
-    expect(find("fresnel-glow").fields.find((field) => field.key === "base")).toMatchObject({ type: "color", optional: true });
+    expect(find("fresnel-glow").fields.find((field) => field.key === "power")).toMatchObject({
+      type: "number",
+      min: 0.5,
+      max: 8,
+      default: 2.5,
+    });
+    expect(find("fresnel-glow").fields.find((field) => field.key === "base")).toMatchObject({
+      type: "color",
+      optional: true,
+    });
     expect(find("dissolve").fields.find((field) => field.key === "progress")).toMatchObject({ optional: true });
   });
 

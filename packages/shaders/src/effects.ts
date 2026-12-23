@@ -22,7 +22,15 @@ import {
   vec3,
   viewportSharedTexture,
 } from "three/tsl";
-import { AdditiveBlending, Color, DoubleSide, MeshBasicNodeMaterial, MeshStandardNodeMaterial, Vector3, type NodeMaterial } from "three/webgpu";
+import {
+  AdditiveBlending,
+  Color,
+  DoubleSide,
+  MeshBasicNodeMaterial,
+  MeshStandardNodeMaterial,
+  Vector3,
+  type NodeMaterial,
+} from "three/webgpu";
 import { z } from "zod";
 import { effectSchemas, type EffectId, type EffectParams } from "./info.js";
 
@@ -76,13 +84,20 @@ interface Bindings {
 }
 
 /** For each color the look supplies a default for: its role, kept only where the caller gave no color of their own. */
-const followsLook = (given: Readonly<Record<string, unknown>>, roles: Readonly<Record<string, SceneColorKey>>): Record<string, SceneColorKey> =>
+const followsLook = (
+  given: Readonly<Record<string, unknown>>,
+  roles: Readonly<Record<string, SceneColorKey>>,
+): Record<string, SceneColorKey> =>
   Object.fromEntries(Object.entries(roles).filter(([key]) => given[key] === undefined));
 
 /** The colors of each effect that follow the look, by name: a color the caller sets leaves the list. */
 const following = new WeakMap<object, Map<string, SceneColorKey>>();
 
-function effectHandle<Id extends EffectId, Material extends NodeMaterial>(id: Id, material: Material, bindings: Bindings): EffectHandle<Id, Material> {
+function effectHandle<Id extends EffectId, Material extends NodeMaterial>(
+  id: Id,
+  material: Material,
+  bindings: Bindings,
+): EffectHandle<Id, Material> {
   const roles = new Map(Object.entries(bindings.roles ?? {}));
   const shape: Readonly<Record<string, z.ZodType>> = effectSchemas[id].shape;
   const uniforms: Record<string, FloatUniform | ColorUniform> = { ...bindings.numbers, ...bindings.colors };
@@ -99,9 +114,14 @@ function effectHandle<Id extends EffectId, Material extends NodeMaterial>(id: Id
         if (field === undefined) throw new RangeError(`${id} has no parameter "${key}"`);
         next.set(key, z.parse(field, raw));
       }
-      bindings.check?.((key) => (next.has(key) ? next.get(key) : (bindings.numbers[key]?.value ?? bindings.fixed[key])));
+      bindings.check?.((key) =>
+        next.has(key) ? next.get(key) : (bindings.numbers[key]?.value ?? bindings.fixed[key]),
+      );
       for (const [key, value] of next) {
-        const inPlace = Object.hasOwn(bindings.numbers, key) || Object.hasOwn(bindings.colors, key) || (Object.hasOwn(bindings.fixed, key) && Object.is(bindings.fixed[key], value));
+        const inPlace =
+          Object.hasOwn(bindings.numbers, key) ||
+          Object.hasOwn(bindings.colors, key) ||
+          (Object.hasOwn(bindings.fixed, key) && Object.is(bindings.fixed[key], value));
         if (!inPlace) return false;
       }
       for (const [key, value] of next) {
@@ -137,7 +157,10 @@ export function applyPalette(effect: EffectHandle, palette: ScenePalette): void 
 }
 
 /** Lights the rim of a surface, where it turns away from the viewer. */
-export function createFresnelGlowEffect(params: EffectParams<"fresnel-glow"> = {}, palette: ScenePalette = neutral.scene): EffectHandle<"fresnel-glow", MeshStandardNodeMaterial> {
+export function createFresnelGlowEffect(
+  params: EffectParams<"fresnel-glow"> = {},
+  palette: ScenePalette = neutral.scene,
+): EffectHandle<"fresnel-glow", MeshStandardNodeMaterial> {
   const p = effectSchemas["fresnel-glow"].parse(params);
   const power = uniform(p.power);
   const intensity = uniform(p.intensity);
@@ -147,11 +170,20 @@ export function createFresnelGlowEffect(params: EffectParams<"fresnel-glow"> = {
   material.colorNode = base;
   const facing = saturate(dot(normalView, positionViewDirection));
   material.emissiveNode = glow.mul(pow(oneMinus(facing), power)).mul(intensity);
-  return effectHandle("fresnel-glow", material, { numbers: { power, intensity }, colors: { base, glow }, roles: followsLook(p, { base: "base", glow: "emissive" }), fixed: {}, structural: [] });
+  return effectHandle("fresnel-glow", material, {
+    numbers: { power, intensity },
+    colors: { base, glow },
+    roles: followsLook(p, { base: "base", glow: "emissive" }),
+    fixed: {},
+    structural: [],
+  });
 }
 
 /** Blends two colors from bottom to top in the object's own space. */
-export function createHeightGradientEffect(params: EffectParams<"height-gradient"> = {}, palette: ScenePalette = neutral.scene): EffectHandle<"height-gradient", MeshStandardNodeMaterial> {
+export function createHeightGradientEffect(
+  params: EffectParams<"height-gradient"> = {},
+  palette: ScenePalette = neutral.scene,
+): EffectHandle<"height-gradient", MeshStandardNodeMaterial> {
   const p = effectSchemas["height-gradient"].parse(params);
   if (p.minY >= p.maxY) throw new RangeError(`minY (${String(p.minY)}) must be below maxY (${String(p.maxY)})`);
   const minY = uniform(p.minY);
@@ -169,13 +201,18 @@ export function createHeightGradientEffect(params: EffectParams<"height-gradient
     check: (read) => {
       const low = read("minY");
       const high = read("maxY");
-      if (typeof low === "number" && typeof high === "number" && low >= high) throw new RangeError(`minY (${String(low)}) must be below maxY (${String(high)})`);
+      if (typeof low === "number" && typeof high === "number" && low >= high)
+        throw new RangeError(`minY (${String(low)}) must be below maxY (${String(high)})`);
     },
   });
 }
 
 /** Glows in and out over time. Needs continuous rendering while visible. */
-export function createPulseEffect(params: EffectParams<"pulse"> = {}, palette: ScenePalette = neutral.scene, { clock = time }: EffectOptions = {}): EffectHandle<"pulse", MeshStandardNodeMaterial> {
+export function createPulseEffect(
+  params: EffectParams<"pulse"> = {},
+  palette: ScenePalette = neutral.scene,
+  { clock = time }: EffectOptions = {},
+): EffectHandle<"pulse", MeshStandardNodeMaterial> {
   const p = effectSchemas.pulse.parse(params);
   const speed = uniform(p.speed);
   const intensity = uniform(p.intensity);
@@ -183,7 +220,13 @@ export function createPulseEffect(params: EffectParams<"pulse"> = {}, palette: S
   const material = new MeshStandardNodeMaterial({ name: "pulse", roughness: 0.6 });
   material.colorNode = color.mul(0.3);
   material.emissiveNode = color.mul(sin(clock.mul(speed)).mul(0.5).add(0.5)).mul(intensity);
-  return effectHandle("pulse", material, { numbers: { speed, intensity }, colors: { color }, roles: followsLook(p, { color: "emissive" }), fixed: {}, structural: [] });
+  return effectHandle("pulse", material, {
+    numbers: { speed, intensity },
+    colors: { color },
+    roles: followsLook(p, { color: "emissive" }),
+    fixed: {},
+    structural: [],
+  });
 }
 
 /**
@@ -191,7 +234,10 @@ export function createPulseEffect(params: EffectParams<"pulse"> = {}, palette: S
  * The line comes from how far the surface turns away from the viewer, so smooth shapes get the cleanest
  * lines; flat-faced ones ink whole faces near the edge. The number of `bands` is structural.
  */
-export function createToonEffect(params: EffectParams<"toon"> = {}, palette: ScenePalette = neutral.scene): EffectHandle<"toon", MeshBasicNodeMaterial> {
+export function createToonEffect(
+  params: EffectParams<"toon"> = {},
+  palette: ScenePalette = neutral.scene,
+): EffectHandle<"toon", MeshBasicNodeMaterial> {
   const p = effectSchemas.toon.parse(params);
   const material = new MeshBasicNodeMaterial({ name: "toon" });
   const outline = uniform(p.outline);
@@ -204,31 +250,55 @@ export function createToonEffect(params: EffectParams<"toon"> = {}, palette: Sce
   const shade = mix(color.mul(0.35), color, band);
   const facing = saturate(dot(normalView, positionViewDirection));
   material.colorNode = mix(shade, ink, step(facing, outline));
-  return effectHandle("toon", material, { numbers: { outline }, colors: { color, ink }, roles: followsLook(p, { color: "accent" }), fixed: { bands: p.bands }, structural: ["bands"] });
+  return effectHandle("toon", material, {
+    numbers: { outline },
+    colors: { color, ink },
+    roles: followsLook(p, { color: "accent" }),
+    fixed: { bands: p.bands },
+    structural: ["bands"],
+  });
 }
 
 /**
  * Bends whatever was drawn behind the surface, read back from the screen, and tints it. Cheaper than
  * physical transmission and works on any background, but it can only bend what is already on screen.
  */
-export function createRefractionEffect(params: EffectParams<"refraction"> = {}, palette: ScenePalette = neutral.scene): EffectHandle<"refraction", MeshStandardNodeMaterial> {
+export function createRefractionEffect(
+  params: EffectParams<"refraction"> = {},
+  palette: ScenePalette = neutral.scene,
+): EffectHandle<"refraction", MeshStandardNodeMaterial> {
   const p = effectSchemas.refraction.parse(params);
   const strength = uniform(p.strength);
   const clarity = uniform(p.clarity);
   const tint = uniform(new Color(p.tint ?? palette.glass));
   // Transparent so it draws after the opaque scene it reads from.
-  const material = new MeshStandardNodeMaterial({ name: "refraction", roughness: 0.05, metalness: 0, transparent: true });
+  const material = new MeshStandardNodeMaterial({
+    name: "refraction",
+    roughness: 0.05,
+    metalness: 0,
+    transparent: true,
+  });
   const behind = viewportSharedTexture(screenUV.add(normalView.xy.mul(strength.negate()))).rgb;
   material.backdropNode = behind.mul(tint);
   material.backdropAlphaNode = clarity;
-  return effectHandle("refraction", material, { numbers: { strength, clarity }, colors: { tint }, roles: followsLook(p, { tint: "glass" }), fixed: {}, structural: [] });
+  return effectHandle("refraction", material, {
+    numbers: { strength, clarity },
+    colors: { tint },
+    roles: followsLook(p, { tint: "glass" }),
+    fixed: {},
+    structural: [],
+  });
 }
 
 /**
  * Eats the surface away along a noise field, with a glowing edge where it burns. Animates unless `progress` is set.
  * Whether `progress` is set is structural; once it is, its value moves live.
  */
-export function createDissolveEffect(params: EffectParams<"dissolve"> = {}, palette: ScenePalette = neutral.scene, { clock = time }: EffectOptions = {}): EffectHandle<"dissolve", MeshStandardNodeMaterial> {
+export function createDissolveEffect(
+  params: EffectParams<"dissolve"> = {},
+  palette: ScenePalette = neutral.scene,
+  { clock = time }: EffectOptions = {},
+): EffectHandle<"dissolve", MeshStandardNodeMaterial> {
   const p = effectSchemas.dissolve.parse(params);
   const scale = uniform(p.scale);
   const edgeWidth = uniform(p.edgeWidth);
@@ -255,18 +325,40 @@ export function createDissolveEffect(params: EffectParams<"dissolve"> = {}, pale
 }
 
 /** See-through and additive, brightest at the rim, with scan lines climbing it. Steady: nothing in it flashes. */
-export function createHologramEffect(params: EffectParams<"hologram"> = {}, palette: ScenePalette = neutral.scene, { clock = time }: EffectOptions = {}): EffectHandle<"hologram", MeshBasicNodeMaterial> {
+export function createHologramEffect(
+  params: EffectParams<"hologram"> = {},
+  palette: ScenePalette = neutral.scene,
+  { clock = time }: EffectOptions = {},
+): EffectHandle<"hologram", MeshBasicNodeMaterial> {
   const p = effectSchemas.hologram.parse(params);
   const density = uniform(p.density);
   const speed = uniform(p.speed);
   const intensity = uniform(p.intensity);
   const color = uniform(new Color(p.color ?? palette.emissive));
-  const material = new MeshBasicNodeMaterial({ name: "hologram", transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide });
+  const material = new MeshBasicNodeMaterial({
+    name: "hologram",
+    transparent: true,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    side: DoubleSide,
+  });
   const rim = pow(oneMinus(saturate(abs(dot(normalView, positionViewDirection)))), 2);
-  const lines = smoothstep(0.2, 0.8, sin(positionLocal.y.mul(density).add(clock.mul(speed))).mul(0.5).add(0.5));
+  const lines = smoothstep(
+    0.2,
+    0.8,
+    sin(positionLocal.y.mul(density).add(clock.mul(speed)))
+      .mul(0.5)
+      .add(0.5),
+  );
   material.colorNode = color.mul(intensity);
   material.opacityNode = rim.mul(0.8).add(0.15).mul(lines.mul(0.6).add(0.4));
-  return effectHandle("hologram", material, { numbers: { density, speed, intensity }, colors: { color }, roles: followsLook(p, { color: "emissive" }), fixed: {}, structural: [] });
+  return effectHandle("hologram", material, {
+    numbers: { density, speed, intensity },
+    colors: { color },
+    roles: followsLook(p, { color: "emissive" }),
+    fixed: {},
+    structural: [],
+  });
 }
 
 /**
@@ -277,30 +369,52 @@ export function createHologramEffect(params: EffectParams<"hologram"> = {}, pale
  * Adopted from Codevember 2026 by Theo Tillberg (https://github.com/ttillberg/codevember-2026),
  * 07/src/Balloon.tsx (filmMaterial), under MIT. The upstream notice: assets/vendor/codevember-2026/LICENSE.
  */
-export function createSoapFilmEffect(params: EffectParams<"soap-film"> = {}, palette: ScenePalette = neutral.scene, { clock = time }: EffectOptions = {}): EffectHandle<"soap-film", MeshBasicNodeMaterial> {
+export function createSoapFilmEffect(
+  params: EffectParams<"soap-film"> = {},
+  palette: ScenePalette = neutral.scene,
+  { clock = time }: EffectOptions = {},
+): EffectHandle<"soap-film", MeshBasicNodeMaterial> {
   const p = effectSchemas["soap-film"].parse(params);
   const amount = uniform(p.color);
   const bands = uniform(p.bands);
   const speed = uniform(p.speed);
   const sheen = uniform(p.sheen);
   const tint = uniform(new Color(p.tint ?? palette.glass));
-  const material = new MeshBasicNodeMaterial({ name: "soap-film", transparent: true, depthWrite: false, side: DoubleSide });
+  const material = new MeshBasicNodeMaterial({
+    name: "soap-film",
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+  });
   const edgeOn = saturate(oneMinus(abs(dot(normalView, positionViewDirection))));
   const swirl = mx_noise_float(positionLocal.mul(1.4).add(vec3(0, clock.mul(speed), 0)));
   // In bands: each whole step of thickness is one turn of the rainbow.
   const thickness = swirl.mul(0.35).add(0.5).add(edgeOn.mul(0.7));
-  const rainbow = cos(thickness.mul(bands.mul(Math.PI * 2)).add(vec3(0, 2.1, 4.2))).mul(0.5).add(0.5);
+  const rainbow = cos(thickness.mul(bands.mul(Math.PI * 2)).add(vec3(0, 2.1, 4.2)))
+    .mul(0.5)
+    .add(0.5);
   const film = mix(rainbow, tint, oneMinus(amount));
   // The film mirrors only bright things: here the studio's key light, upper right.
   const key = uniform(new Vector3(0.5, 0.7, 0.6).normalize());
   const glint = smoothstep(0.93, 0.99, dot(reflectView, key));
   material.colorNode = mix(film, vec3(1), glint);
   material.opacityNode = saturate(edgeOn.mul(edgeOn).mul(sheen).add(0.03).add(glint));
-  return effectHandle("soap-film", material, { numbers: { color: amount, bands, speed, sheen }, colors: { tint }, roles: followsLook(p, { tint: "glass" }), fixed: {}, structural: [] });
+  return effectHandle("soap-film", material, {
+    numbers: { color: amount, bands, speed, sheen },
+    colors: { tint },
+    roles: followsLook(p, { tint: "glass" }),
+    fixed: {},
+    structural: [],
+  });
 }
 
 /** The effect for any id. `params` are validated against that effect's schema; missing ones take its defaults. */
-export function createEffect(id: EffectId, params: unknown = {}, palette: ScenePalette = neutral.scene, options: EffectOptions = {}): EffectHandle {
+export function createEffect(
+  id: EffectId,
+  params: unknown = {},
+  palette: ScenePalette = neutral.scene,
+  options: EffectOptions = {},
+): EffectHandle {
   switch (id) {
     case "dissolve":
       return createDissolveEffect(effectSchemas.dissolve.parse(params), palette, options);

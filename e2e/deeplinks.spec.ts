@@ -5,7 +5,8 @@ import { servePages, type Served } from "../tools/release/src/deploy/serve.js";
 import { expect, test } from "./fixtures.js";
 
 const external = process.env["E2E_CATALOG_URL"] !== undefined;
-const reason = "deep links are checked on this machine's build served by the Pages rules; the container lane serves Caddy, which e2e/hosting.spec.ts holds to the table";
+const reason =
+  "deep links are checked on this machine's build served by the Pages rules; the container lane serves Caddy, which e2e/hosting.spec.ts holds to the table";
 
 let served: Served | undefined;
 test.beforeAll(async () => {
@@ -25,20 +26,24 @@ const origin = (name = "catalog"): string => `http://${name}.localhost:${String(
 
 const things = (page: Page): Locator => page.getByRole("list", { name: "Scene" }).getByRole("listitem");
 const exported = (page: Page): Locator => page.getByRole("region", { name: "JSON export" }).locator("code");
-const view = (page: Page, name: string): Locator => page.getByRole("navigation", { name: "Views" }).getByRole("button", { name, exact: true });
+const view = (page: Page, name: string): Locator =>
+  page.getByRole("navigation", { name: "Views" }).getByRole("button", { name, exact: true });
 const dialog = (page: Page): Locator => page.getByRole("dialog", { name: "Arrow right" });
 
 /** What the page refused or threw: a content security policy the app does not fit shows here, as an error rather than a warning. */
 function refusals(page: Page): string[] {
   const found: string[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error" && /Content Security Policy|Refused to/.test(message.text())) found.push(message.text());
+    if (message.type() === "error" && /Content Security Policy|Refused to/.test(message.text()))
+      found.push(message.text());
   });
   page.on("pageerror", (error) => found.push(error.message));
   return found;
 }
 
-test("an asset link opens its dialog under the Pages headers, after a reload and from a deeper address", async ({ page }) => {
+test("an asset link opens its dialog under the Pages headers, after a reload and from a deeper address", async ({
+  page,
+}) => {
   const refused = refusals(page);
   const response = await page.goto(`${origin()}/?asset=arrow-right`);
   expect(response?.headers()["content-security-policy"]).toContain("default-src 'self'");
@@ -58,7 +63,10 @@ test("an asset link opens its dialog under the Pages headers, after a reload and
   expect(refused).toEqual([]);
 });
 
-for (const [id, name] of [["playground", "Playground"], ["looks", "Looks"]] as const) {
+for (const [id, name] of [
+  ["playground", "Playground"],
+  ["looks", "Looks"],
+] as const) {
   test(`a view link opens ${name} under the Pages headers`, async ({ page }) => {
     const refused = refusals(page);
     await page.goto(`${origin()}/?view=${id}`);
@@ -77,11 +85,16 @@ test("the icons view loads under the served policy with no violation", async ({ 
     });
   });
   await page.goto(`${origin()}/?view=icons&pack=lucide`);
-  await expect(page.getByRole("list", { name: "Lucide icons" }).getByRole("button", { name: "Arrow right", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Lucide icons" }).getByRole("button", { name: "Arrow right", exact: true }),
+  ).toBeVisible();
   expect(await page.evaluate(() => window.__cspViolations ?? [])).toEqual([]);
 });
 
-test("a shared scene link is made for the page's own origin and opens an equal document there and on another", async ({ page, context }) => {
+test("a shared scene link is made for the page's own origin and opens an equal document there and on another", async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const copyLink = async (from: Page): Promise<string> => {
     await from.getByRole("button", { name: /^Copy: share link/ }).click();

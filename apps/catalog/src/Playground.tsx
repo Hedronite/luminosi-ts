@@ -2,7 +2,36 @@ import { Close } from "@hedronite/lts-icons/react";
 import { isMaterialId, materialIds, materialPreset, type MaterialId } from "@hedronite/lts-materials";
 import { isScreenEffectId, screenEffectIds, screenEffectInfo } from "@hedronite/lts-postfx";
 import { isPrimitiveId, primitiveIds, primitiveInfo, type PrimitiveId } from "@hedronite/lts-primitives";
-import { addNode, canRedo, canUndo, createHistory, encodeScene, endGesture, push, redo, removeNode, ringLayout, setEffects, setEnvironment, setInk, setLights, setStage, setSurface, setTransform, SHARE_LIMITS, undo, type InkMode, type Scene as SceneDocument, type SceneEnvironment, type SceneHistory, type SceneIssue, type SceneNode, type SceneResult, type SceneSurface, type SceneStage } from "@hedronite/lts-scene";
+import {
+  addNode,
+  canRedo,
+  canUndo,
+  createHistory,
+  encodeScene,
+  endGesture,
+  push,
+  redo,
+  removeNode,
+  ringLayout,
+  setEffects,
+  setEnvironment,
+  setInk,
+  setLights,
+  setStage,
+  setSurface,
+  setTransform,
+  SHARE_LIMITS,
+  undo,
+  type InkMode,
+  type Scene as SceneDocument,
+  type SceneEnvironment,
+  type SceneHistory,
+  type SceneIssue,
+  type SceneNode,
+  type SceneResult,
+  type SceneSurface,
+  type SceneStage,
+} from "@hedronite/lts-scene";
 import { toCanonicalJson } from "@hedronite/lts-scene/emit/json";
 import { effectIds, effectInfo, isEffectId, type EffectId } from "@hedronite/lts-shaders";
 import { presets } from "@hedronite/lts-tokens";
@@ -26,17 +55,28 @@ import { useCredits } from "./useCredits";
 import PlaygroundStage from "./PlaygroundStage.js";
 const StageControls = lazy(() => import("./StageControls.js").then((m) => ({ default: m.StageControls })));
 
-const field = "rounded-lg border border-line bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-accent";
+const field =
+  "rounded-lg border border-line bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-accent";
 
 /** The most things the playground holds at once. */
 
 const MAX_NODES = 8;
 
-
 /** One thing to add: a primitive in a material or a surface shader, a framed solid (its faces in either), or a library object. */
 type Item =
-  | { readonly kind: "primitive"; readonly primitive: PrimitiveId; readonly material: MaterialId; readonly shader?: EffectId }
-  | { readonly kind: "framed"; readonly primitive: PrimitiveId; readonly faces: MaterialId; readonly edges: MaterialId; readonly shader?: EffectId }
+  | {
+      readonly kind: "primitive";
+      readonly primitive: PrimitiveId;
+      readonly material: MaterialId;
+      readonly shader?: EffectId;
+    }
+  | {
+      readonly kind: "framed";
+      readonly primitive: PrimitiveId;
+      readonly faces: MaterialId;
+      readonly edges: MaterialId;
+      readonly shader?: EffectId;
+    }
   | { readonly kind: "object"; readonly object: string; readonly material?: MaterialId };
 type AddKind = Item["kind"];
 const addKinds: readonly (readonly [AddKind, string])[] = [
@@ -73,14 +113,35 @@ const newId = (taken: readonly SceneNode[] = []): string => {
  * composition is given on migrating), and `arranged` puts the starter's on the ring and `slotFor` puts a node added later on the next place.
  */
 function nodeFor(item: Item, id: string): SceneNode {
-  const at = (scale: number): Pick<SceneNode, "id" | "parent" | "position" | "rotation" | "scale"> => ({ id, parent: null, position: [0, 0, 0], rotation: [0.3, 0.5, 0], scale: [scale, scale, scale] });
+  const at = (scale: number): Pick<SceneNode, "id" | "parent" | "position" | "rotation" | "scale"> => ({
+    id,
+    parent: null,
+    position: [0, 0, 0],
+    rotation: [0.3, 0.5, 0],
+    scale: [scale, scale, scale],
+  });
   switch (item.kind) {
     case "primitive":
-      return { ...at(SHAPE_SCALE), asset: { kind: "primitive", id: item.primitive }, surface: item.shader === undefined ? { material: item.material } : { shader: item.shader } };
+      return {
+        ...at(SHAPE_SCALE),
+        asset: { kind: "primitive", id: item.primitive },
+        surface: item.shader === undefined ? { material: item.material } : { shader: item.shader },
+      };
     case "framed":
-      return { ...at(SHAPE_SCALE), asset: { kind: "framed", id: item.primitive, edges: { material: item.edges } }, surface: item.shader === undefined ? { material: item.faces } : { shader: item.shader } };
+      return {
+        ...at(SHAPE_SCALE),
+        asset: { kind: "framed", id: item.primitive, edges: { material: item.edges } },
+        surface: item.shader === undefined ? { material: item.faces } : { shader: item.shader },
+      };
     case "object":
-      return { ...at(OBJECT_SCALE), asset: { kind: "object", id: item.object, ...(item.material === undefined ? {} : { params: { material: item.material } }) } };
+      return {
+        ...at(OBJECT_SCALE),
+        asset: {
+          kind: "object",
+          id: item.object,
+          ...(item.material === undefined ? {} : { params: { material: item.material } }),
+        },
+      };
   }
 }
 
@@ -103,7 +164,10 @@ const starter: SceneDocument = {
   seed: 0,
   nodes: arranged([
     nodeFor({ kind: "primitive", primitive: "platonic-cube", material: "satin" }, newId()),
-    nodeFor({ kind: "framed", primitive: "archimedean-truncated-icosahedron", faces: "glass", edges: "metal" }, newId()),
+    nodeFor(
+      { kind: "framed", primitive: "archimedean-truncated-icosahedron", faces: "glass", edges: "metal" },
+      newId(),
+    ),
     nodeFor({ kind: "primitive", primitive: "platonic-octahedron", material: "metal" }, newId()),
   ]),
   lights: { rig: "studio", intensity: 1 },
@@ -114,15 +178,19 @@ const starter: SceneDocument = {
 };
 
 /** What the playground says about the last thing a person did to the document: it was opened, or it could not be (and the document is as it was). */
-type Note = { readonly kind: "ok"; readonly text: string } | { readonly kind: "problem"; readonly title: string; readonly issues: readonly SceneIssue[] };
+type Note =
+  | { readonly kind: "ok"; readonly text: string }
+  | { readonly kind: "problem"; readonly title: string; readonly issues: readonly SceneIssue[] };
 
 /** The most issues listed at once; the rest are counted. */
 const MAX_LISTED = 8;
 
 /** Beside the controls, on a window wide and tall enough for both, the stage and its buttons stay in view while the controls scroll: a stage out of view draws nothing, and the controls are longer than the window. */
-const stays = "[@media(min-width:64rem)_and_(min-height:40rem)]:sticky [@media(min-width:64rem)_and_(min-height:40rem)]:top-4";
+const stays =
+  "[@media(min-width:64rem)_and_(min-height:40rem)]:sticky [@media(min-width:64rem)_and_(min-height:40rem)]:top-4";
 
-const barButton = "rounded-lg border border-line bg-surface px-3 py-2 text-sm hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
+const barButton =
+  "rounded-lg border border-line bg-surface px-3 py-2 text-sm hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
 
 /** The ids of the looks a scene may name. */
 const lookIds = presets.map((preset) => preset.id);
@@ -137,10 +205,14 @@ const slotFor = (count: number): [number, number, number] => {
 function typesText(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable || target instanceof HTMLTextAreaElement) return true;
-  return target instanceof HTMLInputElement && ["text", "search", "number", "email", "url", "tel", "password", ""].includes(target.type);
+  return (
+    target instanceof HTMLInputElement &&
+    ["text", "search", "number", "email", "url", "tel", "password", ""].includes(target.type)
+  );
 }
 
-const objectName = (id: string, objects: readonly Placeable[]): string => objects.find((object) => object.id === id)?.name ?? id;
+const objectName = (id: string, objects: readonly Placeable[]): string =>
+  objects.find((object) => object.id === id)?.name ?? id;
 
 const shaderName = (id: string): string => (isEffectId(id) ? effectInfo[id].name : id);
 const materialName = (id: string): string => (isMaterialId(id) ? materialPreset(id).name : id);
@@ -148,7 +220,12 @@ const primitiveName = (id: string): string => (isPrimitiveId(id) ? primitiveInfo
 
 /** How a node reads in the scene list and in its remove button's name. */
 function describeNode({ asset, surface }: SceneNode, objects: readonly Placeable[]): string {
-  const surfaceName = surface === undefined ? undefined : "shader" in surface ? shaderName(surface.shader) : materialName(surface.material);
+  const surfaceName =
+    surface === undefined
+      ? undefined
+      : "shader" in surface
+        ? shaderName(surface.shader)
+        : materialName(surface.material);
   switch (asset.kind) {
     case "primitive":
       return `${primitiveName(asset.id)}, ${surfaceName ?? materialName("satin")}`;
@@ -156,7 +233,9 @@ function describeNode({ asset, surface }: SceneNode, objects: readonly Placeable
       return `Framed ${primitiveName(asset.id).toLowerCase()}${surface !== undefined && "shader" in surface ? `, ${shaderName(surface.shader)}` : ""}`;
     case "object": {
       const material = asset.params?.["material"];
-      return typeof material === "string" ? `${objectName(asset.id, objects)}, ${materialName(material)}` : objectName(asset.id, objects);
+      return typeof material === "string"
+        ? `${objectName(asset.id, objects)}, ${materialName(material)}`
+        : objectName(asset.id, objects);
     }
   }
 }
@@ -272,9 +351,12 @@ export function Playground() {
   useEffect(() => {
     if (link === undefined) return undefined;
     let current = true;
-    openLink(link, lookIds, MAX_NODES).then((opened) => {
-      if (current) take(opened, "the link", true);
-    }, () => undefined);
+    openLink(link, lookIds, MAX_NODES).then(
+      (opened) => {
+        if (current) take(opened, "the link", true);
+      },
+      () => undefined,
+    );
     return () => {
       current = false;
     };
@@ -297,7 +379,16 @@ export function Playground() {
   const takesMaterial = takesShader || objectTakesMaterial;
   const withShader = takesShader && shader !== undefined ? { shader } : {};
   // Tracks are motion as data: a document that carries them animates, like one with an animated effect or shader surface.
-  const animated = doc.effects.length > 0 || doc.tracks.length > 0 || doc.nodes.some(({ surface }) => surface !== undefined && "shader" in surface && isEffectId(surface.shader) && effectInfo[surface.shader].animated === true);
+  const animated =
+    doc.effects.length > 0 ||
+    doc.tracks.length > 0 ||
+    doc.nodes.some(
+      ({ surface }) =>
+        surface !== undefined &&
+        "shader" in surface &&
+        isEffectId(surface.shader) &&
+        effectInfo[surface.shader].animated === true,
+    );
   const host = useRef<HTMLDivElement>(null);
   const clock = useRef(0);
   const { clock: shaderClock, write: writeShaderTime } = useShaderClock();
@@ -347,7 +438,9 @@ export function Playground() {
             >
               Redo
             </button>
-            <label className={`${barButton} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent`}>
+            <label
+              className={`${barButton} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent`}
+            >
               Open scene
               <input
                 type="file"
@@ -359,10 +452,13 @@ export function Playground() {
                   // Cleared, so the same file can be opened again after it changes on disk.
                   input.value = "";
                   if (file === undefined) return;
-                  openFile(file, lookIds, MAX_NODES).then((opened) => {
-                    if (opened.ok) setName(stemOf(file.name));
-                    take(opened, file.name, false);
-                  }, () => undefined);
+                  openFile(file, lookIds, MAX_NODES).then(
+                    (opened) => {
+                      if (opened.ok) setName(stemOf(file.name));
+                      take(opened, file.name, false);
+                    },
+                    () => undefined,
+                  );
                 }}
               />
             </label>
@@ -387,7 +483,9 @@ export function Playground() {
                   <li key={`${describeIssue(issue)}:${String(index)}`}>{describeIssue(issue)}</li>
                 ))}
               </ul>
-              {note.issues.length > MAX_LISTED ? <p className="mt-1 text-fg-muted">and {String(note.issues.length - MAX_LISTED)} more</p> : null}
+              {note.issues.length > MAX_LISTED ? (
+                <p className="mt-1 text-fg-muted">and {String(note.issues.length - MAX_LISTED)} more</p>
+              ) : null}
             </div>
           )}
           <div className="flex flex-col gap-1 text-sm">
@@ -508,7 +606,10 @@ export function Playground() {
             {doc.nodes.map((node) => {
               const label = describeNode(node, objects);
               return (
-                <li key={node.id} className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-sm">
+                <li
+                  key={node.id}
+                  className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-sm"
+                >
                   {label}
                   <span className="flex items-center gap-1">
                     <button
@@ -552,29 +653,29 @@ export function Playground() {
 
           {selectedNode?.surface !== undefined && "material" in selectedNode.surface ? (
             <FinishControls
-                material={isMaterialId(selectedNode.surface.material) ? selectedNode.surface.material : "satin"}
-                value={finishChoiceFromSurface(selectedNode.surface)}
-                onChange={(choice) => {
-                  if (selectedNode.surface === undefined || !("material" in selectedNode.surface)) return;
-                  const material = isMaterialId(selectedNode.surface.material) ? selectedNode.surface.material : "satin";
-                  const applied = finishForNode(material, choice);
-                  const nextSurface: Extract<SceneSurface, { material: string }> =
-                    applied.finish === undefined
-                      ? {
-                          material: applied.material,
-                          ...(selectedNode.surface.params === undefined ? {} : { params: selectedNode.surface.params }),
-                        }
-                      : {
-                          material: applied.material,
-                          finish: { id: applied.finish.id, params: { ...applied.finish.params } },
-                          ...(selectedNode.surface.params === undefined ? {} : { params: selectedNode.surface.params }),
-                        };
-                  commit(
-                    setSurface(doc, selectedNode.id, nextSurface),
-                    applied.finish === undefined ? "surface.finish" : `surface.finish.${applied.finish.id}`,
-                  );
-                }}
-              />
+              material={isMaterialId(selectedNode.surface.material) ? selectedNode.surface.material : "satin"}
+              value={finishChoiceFromSurface(selectedNode.surface)}
+              onChange={(choice) => {
+                if (selectedNode.surface === undefined || !("material" in selectedNode.surface)) return;
+                const material = isMaterialId(selectedNode.surface.material) ? selectedNode.surface.material : "satin";
+                const applied = finishForNode(material, choice);
+                const nextSurface: Extract<SceneSurface, { material: string }> =
+                  applied.finish === undefined
+                    ? {
+                        material: applied.material,
+                        ...(selectedNode.surface.params === undefined ? {} : { params: selectedNode.surface.params }),
+                      }
+                    : {
+                        material: applied.material,
+                        finish: { id: applied.finish.id, params: { ...applied.finish.params } },
+                        ...(selectedNode.surface.params === undefined ? {} : { params: selectedNode.surface.params }),
+                      };
+                commit(
+                  setSurface(doc, selectedNode.id, nextSurface),
+                  applied.finish === undefined ? "surface.finish" : `surface.finish.${applied.finish.id}`,
+                );
+              }}
+            />
           ) : null}
 
           <fieldset className="flex flex-col gap-2">
@@ -587,7 +688,9 @@ export function Playground() {
                   checked={doc.effects.some((effect) => effect.id === id)}
                   onChange={(event) => {
                     const on = event.target.checked;
-                    commit(setEffects(doc, on ? [...doc.effects, { id }] : doc.effects.filter((effect) => effect.id !== id)));
+                    commit(
+                      setEffects(doc, on ? [...doc.effects, { id }] : doc.effects.filter((effect) => effect.id !== id)),
+                    );
                   }}
                 />
                 {screenEffectInfo[id].name}
@@ -641,21 +744,23 @@ export function Playground() {
             />
           </div>
 
-          <Suspense fallback={null}><StageControls
-            environment={doc.environment}
-            stage={doc.stage}
-            palette={preset.scene}
-            distance={Math.hypot(...doc.camera.position.map((at, axis) => at - (doc.camera.target[axis] ?? 0)))}
-            onEnvironment={(environment: SceneEnvironment) => {
-              commit(setEnvironment(doc, environment));
-            }}
-            onStage={(stage: SceneStage | undefined, gesture?: string) => {
-              commit(setStage(doc, stage), gesture);
-            }}
-            onGestureEnd={() => {
-              setHistory(endGesture);
-            }}
-          /></Suspense>
+          <Suspense fallback={null}>
+            <StageControls
+              environment={doc.environment}
+              stage={doc.stage}
+              palette={preset.scene}
+              distance={Math.hypot(...doc.camera.position.map((at, axis) => at - (doc.camera.target[axis] ?? 0)))}
+              onEnvironment={(environment: SceneEnvironment) => {
+                commit(setEnvironment(doc, environment));
+              }}
+              onStage={(stage: SceneStage | undefined, gesture?: string) => {
+                commit(setStage(doc, stage), gesture);
+              }}
+              onGestureEnd={() => {
+                setHistory(endGesture);
+              }}
+            />
+          </Suspense>
 
           <TrackPanel doc={doc} commit={commit} />
         </div>
@@ -671,19 +776,19 @@ export function Playground() {
             >
               {/* Screen effects and some shaders animate, so the scene renders every frame while any are on. */}
               {/* The WebGPU renderer (WebGL 2 where WebGPU is missing) runs surface shaders and screen effects together; the scene brings its own lights, environment and effects. */}
-                <PlaygroundStage
-                  shown={shown}
-                  palette={preset.scene}
-                  lookId={preset.id}
-                  motion={motion}
-                  animated={animated}
-                  onscreen={onscreen}
-                  host={host}
-                  builtRef={builtRef}
-                  clockRef={clock}
-                  shaderClock={shaderClock}
-                  writeShaderTime={writeShaderTime}
-                />
+              <PlaygroundStage
+                shown={shown}
+                palette={preset.scene}
+                lookId={preset.id}
+                motion={motion}
+                animated={animated}
+                onscreen={onscreen}
+                host={host}
+                builtRef={builtRef}
+                clockRef={clock}
+                shaderClock={shaderClock}
+                writeShaderTime={writeShaderTime}
+              />
             </StageFrame>
           </div>
           {exports.map((snippet) => (
@@ -693,8 +798,13 @@ export function Playground() {
                 {snippet.code === undefined ? null : <CopyButton text={snippet.code} what={snippet.label} />}
               </div>
               {snippet.code === undefined ? (
-                <p className="mt-2 rounded-lg bg-surface-raised p-3 text-xs text-fg-muted" role={credits.status === "failed" ? "alert" : "status"}>
-                  {credits.status === "failed" ? "The credits that go with this code could not be loaded, so it is not shown: code that uses the work of others should say so. Reload to try again." : "Loading the credits that go with this code…"}
+                <p
+                  className="mt-2 rounded-lg bg-surface-raised p-3 text-xs text-fg-muted"
+                  role={credits.status === "failed" ? "alert" : "status"}
+                >
+                  {credits.status === "failed"
+                    ? "The credits that go with this code could not be loaded, so it is not shown: code that uses the work of others should say so. Reload to try again."
+                    : "Loading the credits that go with this code…"}
                 </p>
               ) : (
                 <pre className="mt-2 whitespace-pre-wrap break-all rounded-lg bg-surface-raised p-3 text-xs">

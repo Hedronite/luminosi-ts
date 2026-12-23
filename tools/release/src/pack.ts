@@ -31,7 +31,9 @@ const filesIn = (dir: string): readonly string[] =>
 async function packOne(folder: string, into: string): Promise<Packed> {
   const out = join(into, folder);
   mkdirSync(out);
-  const { stdout } = await run("bun", ["pm", "pack", "--destination", out, "--quiet", "--ignore-scripts"], { cwd: join(root, pathOf(folder)) });
+  const { stdout } = await run("bun", ["pm", "pack", "--destination", out, "--quiet", "--ignore-scripts"], {
+    cwd: join(root, pathOf(folder)),
+  });
   const tarball = stdout.trim().split("\n").at(-1) ?? "";
   await run("tar", ["-xzf", tarball, "-C", out]);
   const dir = join(out, "package");
@@ -56,12 +58,15 @@ export async function settle(promises: readonly Promise<Packed>[]): Promise<read
   if (settled.some((one) => one.status === "rejected")) throw new Error("a pack attempt itself rejected");
   const attempts = settled.flatMap((one) => (one.status === "fulfilled" ? [one.value] : []));
   const failed = attempts.flatMap((one) => (one.ok ? [] : [one.failed]));
-  if (failed.length > 0) throw new AggregateError(failed, `${String(failed.length)} of ${String(promises.length)} packages did not pack`);
+  if (failed.length > 0)
+    throw new AggregateError(failed, `${String(failed.length)} of ${String(promises.length)} packages did not pack`);
   return attempts.flatMap((one) => (one.ok ? [one.packed] : []));
 }
 
 /** Every publishable package, packed. `dispose` removes the temporary folder, once every sibling has settled. */
-export async function packAll(pack: (folder: string, into: string) => Promise<Packed> = packOne): Promise<{ readonly packed: readonly Packed[]; readonly dispose: () => void }> {
+export async function packAll(
+  pack: (folder: string, into: string) => Promise<Packed> = packOne,
+): Promise<{ readonly packed: readonly Packed[]; readonly dispose: () => void }> {
   const into = mkdtempSync(join(tmpdir(), "lts-release-"));
   const dispose = (): void => {
     rmSync(into, { recursive: true, force: true });

@@ -17,37 +17,54 @@ interface Bake {
 const { bakes, recorder } = vi.hoisted(() => {
   const bakes: Bake[] = [];
   const recorder = (from: string) =>
-  class {
-    private gone = false;
-    fromScene(room: unknown, sigma: number) {
-      const texture = new Texture();
-      let targetGone = false;
-      bakes.push({ from, room, sigma, generatorDisposed: () => this.gone, targetDisposed: () => targetGone, texture });
-      return {
-        texture,
-        dispose: () => {
-          targetGone = true;
-        },
-      };
-    }
-    fromEquirectangular() {
-      const texture = new Texture();
-      let targetGone = false;
-      bakes.push({ from, room: "hdri", sigma: 0, generatorDisposed: () => this.gone, targetDisposed: () => targetGone, texture });
-      return {
-        texture,
-        dispose: () => {
-          targetGone = true;
-        },
-      };
-    }
-    dispose() {
-      this.gone = true;
-    }
-  };
+    class {
+      private gone = false;
+      fromScene(room: unknown, sigma: number) {
+        const texture = new Texture();
+        let targetGone = false;
+        bakes.push({
+          from,
+          room,
+          sigma,
+          generatorDisposed: () => this.gone,
+          targetDisposed: () => targetGone,
+          texture,
+        });
+        return {
+          texture,
+          dispose: () => {
+            targetGone = true;
+          },
+        };
+      }
+      fromEquirectangular() {
+        const texture = new Texture();
+        let targetGone = false;
+        bakes.push({
+          from,
+          room: "hdri",
+          sigma: 0,
+          generatorDisposed: () => this.gone,
+          targetDisposed: () => targetGone,
+          texture,
+        });
+        return {
+          texture,
+          dispose: () => {
+            targetGone = true;
+          },
+        };
+      }
+      dispose() {
+        this.gone = true;
+      }
+    };
   return { bakes, recorder };
 });
-vi.mock("three", async (importOriginal) => ({ ...(await importOriginal<Record<string, unknown>>()), PMREMGenerator: recorder("webgl") }));
+vi.mock("three", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  PMREMGenerator: recorder("webgl"),
+}));
 vi.mock("three/webgpu", () => ({
   PMREMGenerator: recorder("webgpu"),
   // Every renderer is "the WebGPU renderer" here: the check it makes is the one under test elsewhere, in entry.test.ts and the lane.
@@ -107,7 +124,8 @@ describe("the WebGPU studio environment", () => {
   });
 });
 
-const roomName = (room: unknown): unknown => (typeof room === "object" && room !== null ? Reflect.get(room, "name") : undefined);
+const roomName = (room: unknown): unknown =>
+  typeof room === "object" && room !== null ? Reflect.get(room, "name") : undefined;
 
 describe("WebGPUEnvironment", () => {
   it("switches across procedural rooms cleanly and disposes replaced PMREM targets, while applying intensity and rotation", async () => {
@@ -141,7 +159,11 @@ describe("WebGPUEnvironment", () => {
         resolved = resolve;
       });
     const webgpu = await mounted(
-      <WebGPUEnvironment kind="noir" hdri={{ url: "https://example.com/noir.hdr", license: "CC0-1.0", credit: "Poly Haven" }} hdriLoader={loader} />,
+      <WebGPUEnvironment
+        kind="noir"
+        hdri={{ url: "https://example.com/noir.hdr", license: "CC0-1.0", credit: "Poly Haven" }}
+        hdriLoader={loader}
+      />,
     );
     expect(bakes[0]?.targetDisposed()).toBe(false);
     resolved?.(new DataTexture(new Uint8Array(16), 2, 2));
@@ -154,7 +176,11 @@ describe("WebGPUEnvironment", () => {
 
     bakes.length = 0;
     const offline = await mounted(
-      <WebGPUEnvironment kind="gallery" hdri={{ url: "https://offline.invalid/a.hdr", license: "CC0-1.0", credit: "Offline" }} hdriLoader={() => Promise.reject(new Error("offline"))} />,
+      <WebGPUEnvironment
+        kind="gallery"
+        hdri={{ url: "https://offline.invalid/a.hdr", license: "CC0-1.0", credit: "Offline" }}
+        hdriLoader={() => Promise.reject(new Error("offline"))}
+      />,
     );
     await new Promise((r) => setTimeout(r, 20));
     expect(roomName(bakes[0]?.room)).toBe("room-gallery");

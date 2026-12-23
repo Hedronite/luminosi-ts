@@ -19,7 +19,12 @@ vi.mock("three/tsl", () => {
 
 describe("shader descriptors", () => {
   it("describe every shader in the manifest exactly once", () => {
-    expect(compareDescriptors(manifest, descriptors)).toEqual({ missing: [], extra: [], duplicate: [], mismatched: [] });
+    expect(compareDescriptors(manifest, descriptors)).toEqual({
+      missing: [],
+      extra: [],
+      duplicate: [],
+      mismatched: [],
+    });
     expect(descriptors).toHaveLength(manifest.assets.length);
   });
 

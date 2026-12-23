@@ -9,9 +9,20 @@ import { eventAt, headRef, releaseExemption, releaseRef, versionsAt, versionsNow
 
 const base = process.argv[2] ?? "origin/main";
 
-if (releaseExemption({ head: headRef(process.env), pending: pendingChangesets().length, before: versionsAt(base), now: versionsNow(), payload: eventAt(process.env["GITHUB_EVENT_PATH"]) })) {
+if (
+  releaseExemption({
+    head: headRef(process.env),
+    pending: pendingChangesets().length,
+    before: versionsAt(base),
+    now: versionsNow(),
+    payload: eventAt(process.env["GITHUB_EVENT_PATH"]),
+  })
+) {
   console.log(`release status: on ${releaseRef}, package versions differ from ${base} and no changeset is pending`);
 } else {
-  const run = spawnSync(join(root, "node_modules/.bin/changeset"), ["status", `--since=${base}`], { cwd: root, stdio: "inherit" });
+  const run = spawnSync(join(root, "node_modules/.bin/changeset"), ["status", `--since=${base}`], {
+    cwd: root,
+    stdio: "inherit",
+  });
   process.exit(run.status ?? 1);
 }

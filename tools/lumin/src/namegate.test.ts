@@ -26,7 +26,10 @@ const skipped = ["assets/vendor/", "tools/img-to-object/upstream/"];
 /** A vendored folder's pin is ours, not someone else's code: it is read by the gate whatever tree it is in (a pin field may carry no name, SPEC-wave9 S2). */
 const isPin = (file: string): boolean => /^assets\/vendor\/[^/]+\/vendor\.json$/.test(file);
 
-const hashToken = (token: string): string => createHash("sha256").update(salt + token.toLowerCase()).digest("hex");
+const hashToken = (token: string): string =>
+  createHash("sha256")
+    .update(salt + token.toLowerCase())
+    .digest("hex");
 
 const runPattern = /[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*/g;
 const maxParts = 4;
@@ -35,13 +38,15 @@ const maxParts = 4;
  * Split a part where a lower-case letter is followed by an upper-case one (`fooBar` gives `foo`,
  * `Bar`) and wherever a letter meets a digit, in either order (`foo2` gives `foo`, `2`; `2foo` gives `2`, `foo`).
  */
-const boundaryParts = (part: string): readonly string[] => part.split(/(?<=[a-z])(?=[A-Z])|(?<=[A-Za-z])(?=[0-9])|(?<=[0-9])(?=[A-Za-z])/);
+const boundaryParts = (part: string): readonly string[] =>
+  part.split(/(?<=[a-z])(?=[A-Z])|(?<=[A-Za-z])(?=[0-9])|(?<=[0-9])(?=[A-Za-z])/);
 
 /** Every run of one to `maxParts` consecutive parts, joined with a hyphen. */
 const windows = (parts: readonly string[]): readonly string[] => {
   const out: string[] = [];
   for (let from = 0; from < parts.length; from += 1) {
-    for (let to = from + 1; to <= Math.min(parts.length, from + maxParts); to += 1) out.push(parts.slice(from, to).join("-"));
+    for (let to = from + 1; to <= Math.min(parts.length, from + maxParts); to += 1)
+      out.push(parts.slice(from, to).join("-"));
   }
   return out;
 };
@@ -120,10 +125,17 @@ const scanText = (file: string, text: string, gated: ReadonlySet<string>, firstL
 
 /** Tracked files and new files not ignored by git, minus the vendored trees. */
 const textFiles = (): readonly string[] => {
-  const listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
   return listed
     .split("\0")
-    .filter((file) => file !== "" && (isPin(file) || !skipped.some((tree) => file.startsWith(tree))) && existsSync(join(root, file)))
+    .filter(
+      (file) =>
+        file !== "" && (isPin(file) || !skipped.some((tree) => file.startsWith(tree))) && existsSync(join(root, file)),
+    )
     .sort();
 };
 
@@ -161,7 +173,8 @@ const partsOf = (all: readonly string[]): readonly (readonly Slice[])[] => {
 };
 
 /** The lines of `lines` that the `index`th of `of` slices holds: each line belongs to exactly one slice. */
-const sliceOf = <T,>(lines: readonly T[], index: number, of: number): readonly T[] => lines.slice(Math.floor((lines.length * index) / of), Math.floor((lines.length * (index + 1)) / of));
+const sliceOf = <T>(lines: readonly T[], index: number, of: number): readonly T[] =>
+  lines.slice(Math.floor((lines.length * index) / of), Math.floor((lines.length * (index + 1)) / of));
 
 /** Binary files hold a NUL byte early; they are skipped. */
 const readText = (file: string): string | undefined => {
@@ -170,9 +183,11 @@ const readText = (file: string): string | undefined => {
 };
 
 const isAllowed = (hit: Hit, list: typeof allowed = allowed): boolean =>
-  hit.kind === "name" && list.some((entry) => entry.file === hit.file && entry.line === hit.line && entry.hash === hit.what);
+  hit.kind === "name" &&
+  list.some((entry) => entry.file === hit.file && entry.line === hit.line && entry.hash === hit.what);
 
-const show = (hit: Hit): string => `${hit.file}:${String(hit.line)} ${hit.kind === "name" ? `gated name (hash ${hit.what.slice(0, 8)})` : `${hit.kind} ${hit.what}`}`;
+const show = (hit: Hit): string =>
+  `${hit.file}:${String(hit.line)} ${hit.kind === "name" ? `gated name (hash ${hit.what.slice(0, 8)})` : `${hit.kind} ${hit.what}`}`;
 
 describe("the name gate", () => {
   const fake = new Set([hashToken("zzplanted")]);
@@ -214,8 +229,10 @@ describe("the name gate", () => {
   });
 
   it("finds a planted name in a Markdown file and a TypeScript file alike", () => {
-    const prefix = (([...fake][0]) ?? "").slice(0, 8);
-    expect(scanText("docs/plant.md", "Deployed on zzplanted.\n", fake).map(show)).toEqual([`docs/plant.md:1 gated name (hash ${prefix})`]);
+    const prefix = ([...fake][0] ?? "").slice(0, 8);
+    expect(scanText("docs/plant.md", "Deployed on zzplanted.\n", fake).map(show)).toEqual([
+      `docs/plant.md:1 gated name (hash ${prefix})`,
+    ]);
     expect(scanText("src/plant.ts", 'export const host = "zzplanted";\n', fake)).toHaveLength(1);
   });
 
@@ -227,7 +244,13 @@ describe("the name gate", () => {
     expect(scanText("a.md", label("12", "3", ""), new Set())).toHaveLength(1);
     expect(scanText("a.md", address(100, 70, 1, 2), new Set())).toHaveLength(1);
     expect(scanText("a.md", address(100, 127, 255, 255), new Set())).toHaveLength(1);
-    expect(scanText("a.md", [address(100, 128, 0, 1), address(100, 63, 1, 1), address(1100, 70, 1, 2)].join(" and "), new Set())).toEqual([]);
+    expect(
+      scanText(
+        "a.md",
+        [address(100, 128, 0, 1), address(100, 63, 1, 1), address(1100, 70, 1, 2)].join(" and "),
+        new Set(),
+      ),
+    ).toEqual([]);
   });
 
   it("allows one place only: the same file and line and the same hash", () => {
@@ -251,7 +274,9 @@ describe("the name gate", () => {
     const stale = allowed.filter((entry) => {
       const text = existsSync(join(root, entry.file)) ? readText(entry.file) : undefined;
       if (text === undefined) return true;
-      return !scanText(entry.file, text, new Set(hashes)).some((hit) => hit.line === entry.line && hit.what === entry.hash);
+      return !scanText(entry.file, text, new Set(hashes)).some(
+        (hit) => hit.line === entry.line && hit.what === entry.hash,
+      );
     });
     expect(stale).toEqual([]);
   });
@@ -268,7 +293,8 @@ describe("the name gate", () => {
     expect([...seen.values()].every((count) => Math.abs(count - 1) < 1e-9)).toBe(true);
     expect(parts.every((part) => part.length > 0)).toBe(true);
     const lines = Array.from({ length: 1003 }, (_, line) => line);
-    for (const of of [1, 2, 3, 7]) expect(Array.from({ length: of }, (_, index) => sliceOf(lines, index, of)).flat()).toEqual(lines);
+    for (const of of [1, 2, 3, 7])
+      expect(Array.from({ length: of }, (_, index) => sliceOf(lines, index, of)).flat()).toEqual(lines);
   });
 
   // The whole tree in one test took longer than a unit test should: icon packs alone are most of its bytes. Each part is a test of its own, so

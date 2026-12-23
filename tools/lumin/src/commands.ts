@@ -36,7 +36,11 @@ export function packages(): Envelope {
     const exportsField = field(manifest, "exports");
     const readme = join(root, "packages", dir, "README.md");
     const summary = existsSync(readme)
-      ? (readFileSync(readme, "utf8").split("\n\n").find((block) => block.trim() !== "" && !block.startsWith("#")) ?? "").trim()
+      ? (
+          readFileSync(readme, "utf8")
+            .split("\n\n")
+            .find((block) => block.trim() !== "" && !block.startsWith("#")) ?? ""
+        ).trim()
       : "";
     const owned = all.filter((a) => a.package === name);
     return {
@@ -57,7 +61,8 @@ const numbersById = (rows: unknown): Record<string, Record<string, number>> => {
   for (const [id, value] of Object.entries(rows)) {
     const row: unknown = value;
     const numbers: Record<string, number> = {};
-    if (typeof row === "object" && row !== null) for (const [key, n] of Object.entries(row)) if (typeof n === "number") numbers[key] = n;
+    if (typeof row === "object" && row !== null)
+      for (const [key, n] of Object.entries(row)) if (typeof n === "number") numbers[key] = n;
     result[id] = numbers;
   }
   return result;
@@ -71,7 +76,8 @@ export function budgets(): Envelope {
   const reportPath = join(root, "tools/assets/dist/report.json");
   const sizesPath = join(root, "tools/assets/sizes.json");
   if (!existsSync(reportPath)) return fail("budgets", "not_built", "no asset report yet; run `bun run build`");
-  if (!existsSync(sizesPath)) return fail("budgets", "not_built", "no size report yet; run `bun run build`, then `bun run validate`");
+  if (!existsSync(sizesPath))
+    return fail("budgets", "not_built", "no size report yet; run `bun run build`, then `bun run validate`");
   const limits: unknown = JSON.parse(readFileSync(join(root, "assets/budgets.json"), "utf8"));
   const report: unknown = JSON.parse(readFileSync(reportPath, "utf8"));
   const sizes: unknown = JSON.parse(readFileSync(sizesPath, "utf8"));
@@ -83,8 +89,19 @@ export function budgets(): Envelope {
   const rows = families.flatMap(({ family, limit, actual }) =>
     Object.entries(numbersById(limit)).map(([id, max]) => {
       const measured = actual[id] ?? {};
-      const checks = Object.entries(max).map(([key, budget]) => ({ key, actual: measured[key] ?? null, budget, ok: (measured[key] ?? Infinity) <= budget }));
-      return { family, id, ok: checks.every((c) => c.ok), checks, bytes: measured["bytes"] ?? measured["gzipBytes"] ?? null };
+      const checks = Object.entries(max).map(([key, budget]) => ({
+        key,
+        actual: measured[key] ?? null,
+        budget,
+        ok: (measured[key] ?? Infinity) <= budget,
+      }));
+      return {
+        family,
+        id,
+        ok: checks.every((c) => c.ok),
+        checks,
+        bytes: measured["bytes"] ?? measured["gzipBytes"] ?? null,
+      };
     }),
   );
   return ok("budgets", rows);
@@ -101,21 +118,42 @@ export function boundaries(packageName?: string): Envelope {
     from: field(rule, "from") ?? null,
     to: field(rule, "to") ?? null,
   }));
-  const relevant = packageName === undefined ? rules : rules.filter((r) => JSON.stringify(r.from).includes(packageName.replace(/^@hedronite\/lts-/, "")));
+  const relevant =
+    packageName === undefined
+      ? rules
+      : rules.filter((r) => JSON.stringify(r.from).includes(packageName.replace(/^@hedronite\/lts-/, "")));
   return ok("boundaries", { source: ".dependency-cruiser.cjs", rules: relevant });
 }
 
 /** The gate, in CI order. */
-const checkSteps = ["icons:check", "typecheck", "build", "validate", "test", "lint", "boundaries", "knip", "e2e"] as const;
+const checkSteps = [
+  "icons:check",
+  "typecheck",
+  "build",
+  "validate",
+  "test",
+  "lint",
+  "boundaries",
+  "knip",
+  "e2e",
+] as const;
 
 export function check(options: { readonly only?: readonly string[]; readonly keepGoing?: boolean }): Envelope {
   const unknown = (options.only ?? []).filter((step) => !checkSteps.some((s) => s === step));
-  if (unknown.length > 0) return fail("check", "usage", `unknown step(s): ${unknown.join(", ")}; steps are ${checkSteps.join(", ")}`);
-  const steps = options.only === undefined || options.only.length === 0 ? checkSteps : checkSteps.filter((s) => options.only?.includes(s));
+  if (unknown.length > 0)
+    return fail("check", "usage", `unknown step(s): ${unknown.join(", ")}; steps are ${checkSteps.join(", ")}`);
+  const steps =
+    options.only === undefined || options.only.length === 0
+      ? checkSteps
+      : checkSteps.filter((s) => options.only?.includes(s));
   const results: { step: string; ok: boolean; ms: number; tail: string[] }[] = [];
   for (const step of steps) {
     const started = Date.now();
-    const run = spawnSync("bun", ["run", step], { cwd: root, encoding: "utf8", env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" } });
+    const run = spawnSync("bun", ["run", step], {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" },
+    });
     const output = `${run.stdout}${run.stderr}`.split("\n").filter((line) => line.trim() !== "");
     results.push({ step, ok: run.status === 0, ms: Date.now() - started, tail: output.slice(-15) });
     if (run.status !== 0 && options.keepGoing !== true) break;
@@ -143,21 +181,31 @@ export interface NewIconOptions {
 export function newIcon(id: string, options: NewIconOptions): Envelope {
   if (!SLUG.test(id)) return fail("new-icon", "usage", `id "${id}" must be a lowercase slug like "arrow-up-right"`);
   if (options.name.trim() === "") return fail("new-icon", "usage", "--name is required");
-  if (options.tags.length === 0 || !options.tags.every((t) => SLUG.test(t))) return fail("new-icon", "usage", "--tags needs one or more slugs, comma-separated");
-  if (registry.get(id) !== undefined || existsSync(join(root, "assets/src/icons", `${id}.svg`))) return fail("new-icon", "exists", `an asset or icon source "${id}" already exists`);
+  if (options.tags.length === 0 || !options.tags.every((t) => SLUG.test(t)))
+    return fail("new-icon", "usage", "--tags needs one or more slugs, comma-separated");
+  if (registry.get(id) !== undefined || existsSync(join(root, "assets/src/icons", `${id}.svg`)))
+    return fail("new-icon", "exists", `an asset or icon source "${id}" already exists`);
   const svg = options.svg.trim();
-  if (!/^<svg\b[^>]*viewBox="0 0 24 24"/.test(svg)) return fail("new-icon", "invalid", 'the SVG must start with <svg … viewBox="0 0 24 24">');
+  if (!/^<svg\b[^>]*viewBox="0 0 24 24"/.test(svg))
+    return fail("new-icon", "invalid", 'the SVG must start with <svg … viewBox="0 0 24 24">');
   const tags = [...svg.matchAll(/<([a-zA-Z][\w-]*)\b/g)].map((m) => m[1] ?? "");
   const disallowed = [...new Set(tags.filter((t) => !ALLOWED.test(t)))];
-  if (disallowed.length > 0) return fail("new-icon", "invalid", `elements not allowed in a stroke icon: ${disallowed.join(", ")}`);
-  if (/\b(fill|stroke|style|class)=/.test(svg.replace(/^<svg\b[^>]*>/, ""))) return fail("new-icon", "invalid", "drop fill, stroke, style and class: the renderer applies the stroke style");
+  if (disallowed.length > 0)
+    return fail("new-icon", "invalid", `elements not allowed in a stroke icon: ${disallowed.join(", ")}`);
+  if (/\b(fill|stroke|style|class)=/.test(svg.replace(/^<svg\b[^>]*>/, "")))
+    return fail("new-icon", "invalid", "drop fill, stroke, style and class: the renderer applies the stroke style");
   const metaPath = join(root, "assets/src/icons/icons.json");
   const meta: unknown = JSON.parse(readFileSync(metaPath, "utf8"));
   const entries: [string, unknown][] = typeof meta === "object" && meta !== null ? Object.entries(meta) : [];
   const added = options.today ?? new Date().toISOString().slice(0, 10);
   entries.push([id, { name: options.name.trim(), tags: options.tags, added }]);
   const next = Object.fromEntries(entries.sort((a, b) => a[0].localeCompare(b[0])));
-  const plan = { svgPath: `assets/src/icons/${id}.svg`, metaPath: "assets/src/icons/icons.json", entry: { name: options.name.trim(), tags: options.tags, added }, next: "bun run icons" };
+  const plan = {
+    svgPath: `assets/src/icons/${id}.svg`,
+    metaPath: "assets/src/icons/icons.json",
+    entry: { name: options.name.trim(), tags: options.tags, added },
+    next: "bun run icons",
+  };
   if (options.dryRun === true) return ok("new-icon", { ...plan, dryRun: true });
   writeFileSync(join(root, plan.svgPath), `${svg}\n`);
   writeFileSync(metaPath, `${JSON.stringify(next, null, 2)}\n`);

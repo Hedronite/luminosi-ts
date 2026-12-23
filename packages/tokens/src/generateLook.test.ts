@@ -4,7 +4,16 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, relativeLuminance } from "./color.js";
-import { constructionLuminanceTarget, DEAD_BAND, FOCUS_TARGET, TEXT_TARGET, generateLook, luminanceOf, tokenLuminanceSide, type InterfaceBandKey } from "./generateLook.js";
+import {
+  constructionLuminanceTarget,
+  DEAD_BAND,
+  FOCUS_TARGET,
+  TEXT_TARGET,
+  generateLook,
+  luminanceOf,
+  tokenLuminanceSide,
+  type InterfaceBandKey,
+} from "./generateLook.js";
 import { themeCss } from "./css.js";
 
 /** Ten thousand seeds per property, the same count on every host, plus the edge seeds the PM named. */
@@ -108,7 +117,8 @@ describe("generateLook", () => {
         const look = generateLook(value);
         for (const palette of [look.light, look.dark]) {
           const lum = relativeLuminance(palette.accent);
-          if (lum > DEAD_BAND.low && lum < DEAD_BAND.high) inside.push(`${String(value)} accent luminance ${lum.toFixed(4)}`);
+          if (lum > DEAD_BAND.low && lum < DEAD_BAND.high)
+            inside.push(`${String(value)} accent luminance ${lum.toFixed(4)}`);
         }
         return inside.length === 0;
       }),
@@ -163,13 +173,23 @@ describe("generateLook", () => {
   });
 
   it("names itself by its seed, and says which scheme it is fixed to", () => {
-    expect(generateLook(42)).toMatchObject({ id: "generated-42", name: "Generated 42", category: "generated", generated: { seed: 42 } });
+    expect(generateLook(42)).toMatchObject({
+      id: "generated-42",
+      name: "Generated 42",
+      category: "generated",
+      generated: { seed: 42 },
+    });
     expect(generateLook(42, { scheme: "dark" })).toMatchObject({ id: "generated-42-dark", scheme: "dark" });
     expect(generateLook(42, { scheme: "dark" }).light).toEqual(generateLook(42).dark);
   });
 
   it("emits one theme block per look and scheme, so contrast cannot skip a generated look", () => {
-    const generated = [generateLook(42), generateLook(1337), generateLook(2027, { scheme: "light" }), generateLook(8080, { scheme: "dark" })];
+    const generated = [
+      generateLook(42),
+      generateLook(1337),
+      generateLook(2027, { scheme: "light" }),
+      generateLook(8080, { scheme: "dark" }),
+    ];
     const css = themeCss(generated);
     for (const look of generated) {
       const blocks = css.split(`data-preset="${look.id}"`).length - 1;
@@ -203,7 +223,8 @@ describe("generateLook", () => {
             const lum = relativeLuminance(hex);
             const side = tokenLuminanceSide(scheme, role);
             const ok = side === "up" ? lum + 1e-4 >= target : lum <= target + 1e-4;
-            if (!ok) misses.push(`${String(value)} ${scheme} ${role}: ${lum.toFixed(4)} vs ${target.toFixed(4)} (${side})`);
+            if (!ok)
+              misses.push(`${String(value)} ${scheme} ${role}: ${lum.toFixed(4)} vs ${target.toFixed(4)} (${side})`);
           }
         }
         return misses.length === 0;
@@ -212,5 +233,4 @@ describe("generateLook", () => {
     );
     expect(misses.slice(0, 5)).toEqual([]);
   }, 120_000);
-
 });

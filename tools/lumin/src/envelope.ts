@@ -17,7 +17,12 @@ export type Envelope =
 
 export const ok = (command: string, data: unknown): Envelope => ({ ok: true, command, data });
 
-export const fail = (command: string, kind: string, error: string, extra: { readonly matches?: readonly string[]; readonly data?: unknown } = {}): Envelope => ({
+export const fail = (
+  command: string,
+  kind: string,
+  error: string,
+  extra: { readonly matches?: readonly string[]; readonly data?: unknown } = {},
+): Envelope => ({
   ok: false,
   command,
   error,

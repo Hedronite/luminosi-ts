@@ -27,21 +27,28 @@ function builtEntry(specifier: string): string {
   if (parts === null) throw new Error(`not a workspace package: ${specifier}`);
   const dir = resolve(packages, parts[1] ?? "");
   const manifest: unknown = JSON.parse(readFileSync(resolve(dir, "package.json"), "utf8"));
-  const exported = isRecord(manifest) && isRecord(manifest.exports) ? manifest.exports[`.${parts[2] ?? ""}`] : undefined;
+  const exported =
+    isRecord(manifest) && isRecord(manifest.exports) ? manifest.exports[`.${parts[2] ?? ""}`] : undefined;
   const target = isRecord(exported) ? exported.import : exported;
   if (typeof target !== "string") throw new Error(`${specifier} has no import entry`);
   return resolve(dir, target);
 }
 
-function walk(entry: string): { readonly modules: number; readonly three: readonly string[]; readonly files: readonly string[] } {
+function walk(entry: string): {
+  readonly modules: number;
+  readonly three: readonly string[];
+  readonly files: readonly string[];
+} {
   const seen = new Set<string>();
   const three: string[] = [];
   const visit = (file: string): void => {
     if (seen.has(file)) return;
     seen.add(file);
     for (const specifier of staticSpecifiers(readFileSync(file, "utf8"))) {
-      if (specifier === "three" || specifier.startsWith("three/")) three.push(`${relative(packages, file)} -> ${specifier}`);
-      else if (specifier.startsWith(".")) visit(resolve(dirname(file), specifier).replace(/\.js$/, file.endsWith(".ts") ? ".ts" : ".js"));
+      if (specifier === "three" || specifier.startsWith("three/"))
+        three.push(`${relative(packages, file)} -> ${specifier}`);
+      else if (specifier.startsWith("."))
+        visit(resolve(dirname(file), specifier).replace(/\.js$/, file.endsWith(".ts") ? ".ts" : ".js"));
       else if (specifier.startsWith("@hedronite/lts-")) visit(builtEntry(specifier));
     }
   };
@@ -66,10 +73,16 @@ describe("the registry's imports", () => {
   });
 
   it("does not read an import written inside a snippet's template string", () => {
-    expect(staticSpecifiers('export const a = {\n  code: `import { b } from "three";\\nimport "three/webgpu";`,\n};\nexport { c } from "./c.js";\nimport type { D } from "three";\nimport "side-effect";\n')).toEqual(["./c.js", "side-effect"]);
+    expect(
+      staticSpecifiers(
+        'export const a = {\n  code: `import { b } from "three";\\nimport "three/webgpu";`,\n};\nexport { c } from "./c.js";\nimport type { D } from "three";\nimport "side-effect";\n',
+      ),
+    ).toEqual(["./c.js", "side-effect"]);
   });
 
   it("would notice one: the same walk from a package's three.js entry finds it", () => {
-    expect(walk(builtEntry("@hedronite/lts-materials").replace(/index\.js$/, "three.js")).three).toEqual(["materials/dist/three.js -> three"]);
+    expect(walk(builtEntry("@hedronite/lts-materials").replace(/index\.js$/, "three.js")).three).toEqual([
+      "materials/dist/three.js -> three",
+    ]);
   });
 });

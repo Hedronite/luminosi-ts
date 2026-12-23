@@ -20,7 +20,8 @@ export const structuralParams: Readonly<Record<string, readonly string[]>> = {
 const notShown: readonly string[] = ["url"];
 
 /** The parameters the panel offers and the address carries: the descriptor's, less those the view cannot honour. */
-export const shownFields = (described: Pick<Described, "fields">): readonly ParameterField[] => described.fields.filter((field) => !notShown.includes(field.key));
+export const shownFields = (described: Pick<Described, "fields">): readonly ParameterField[] =>
+  described.fields.filter((field) => !notShown.includes(field.key));
 
 /**
  * Reads a `params` value: a JSON object (`{"density":80}`), or pairs joined by commas (`density=80,speed=3`). The values are
@@ -35,7 +36,12 @@ export function readParams(text: string): Values | undefined {
         return undefined;
       }
     }
-    const pairs = text.split(",").map((pair): [string, string] => [pair.slice(0, Math.max(pair.indexOf("="), 0)).trim(), pair.slice(pair.indexOf("=") + 1)]);
+    const pairs = text
+      .split(",")
+      .map((pair): [string, string] => [
+        pair.slice(0, Math.max(pair.indexOf("="), 0)).trim(),
+        pair.slice(pair.indexOf("=") + 1),
+      ]);
     return Object.fromEntries(pairs.filter(([name]) => name !== ""));
   })();
   if (typeof read !== "object" || read === null || Array.isArray(read)) return undefined;
@@ -62,7 +68,8 @@ function coerce(field: ParameterField, raw: unknown): unknown {
 }
 
 /** Whether `value` is one the descriptor's schema takes for `key`. */
-export const accepts = (described: Described, key: string, value: unknown): boolean => described.parameters.safeParse({ [key]: value }).success;
+export const accepts = (described: Described, key: string, value: unknown): boolean =>
+  described.parameters.safeParse({ [key]: value }).success;
 
 /**
  * The parameters an address asks for, fitted to the asset: only its own parameters, each made the type it takes, and only
@@ -92,16 +99,22 @@ export function withEdit(start: Values, overrides: Values, key: string, value: u
 export function formatParams(overrides: Values): string {
   const entries = Object.entries(overrides);
   if (entries.length === 0) return "";
-  const plain = entries.every(([, value]) => typeof value !== "string" || (!/[,={]/.test(value) && value.trim() === value && value !== ""));
+  const plain = entries.every(
+    ([, value]) => typeof value !== "string" || (!/[,={]/.test(value) && value.trim() === value && value !== ""),
+  );
   return plain ? entries.map(([key, value]) => `${key}=${String(value)}`).join(",") : JSON.stringify(overrides);
 }
 
 /** Whether going from `before` to `after` takes out a parameter that has no default: it cannot be written back live, so the asset is built again. */
-export const dropsUnset = (described: Described, before: Values, after: Values): boolean => Object.keys(before).some((key) => !Object.hasOwn(after, key) && described.defaults[key] === undefined);
+export const dropsUnset = (described: Described, before: Values, after: Values): boolean =>
+  Object.keys(before).some((key) => !Object.hasOwn(after, key) && described.defaults[key] === undefined);
 
 /** The parameters that differ from the start, as a snippet: for an asset whose usage code does not take them, so the code still shows what the view shows. */
 export function changedParameters(overrides: Values): Snippet | undefined {
   const entries = Object.entries(overrides);
   if (entries.length === 0) return undefined;
-  return { label: "Changed parameters", code: `const params = { ${entries.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ")} };` };
+  return {
+    label: "Changed parameters",
+    code: `const params = { ${entries.map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ")} };`,
+  };
 }

@@ -45,7 +45,12 @@ const nodesUnder = (root: Node | null): Node[] => {
 };
 
 const graph = (material: NodeMaterial): Node[] =>
-  [material.colorNode, material.opacityNode, material.backdropNode, material instanceof MeshStandardNodeMaterial ? material.emissiveNode : null].flatMap((root) => nodesUnder(root));
+  [
+    material.colorNode,
+    material.opacityNode,
+    material.backdropNode,
+    material instanceof MeshStandardNodeMaterial ? material.emissiveNode : null,
+  ].flatMap((root) => nodesUnder(root));
 
 describe("effect handles", () => {
   it.each(effectIds)("%s: every parameter is either a uniform it moves or a structural one it names", (id) => {

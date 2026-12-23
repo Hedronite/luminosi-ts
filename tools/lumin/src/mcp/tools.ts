@@ -33,7 +33,12 @@ interface Tool {
   readonly name: string;
   readonly description: string;
   readonly inputSchema: Readonly<Record<string, unknown>>;
-  readonly annotations: { readonly readOnlyHint: boolean; readonly destructiveHint: boolean; readonly idempotentHint: boolean; readonly openWorldHint: boolean };
+  readonly annotations: {
+    readonly readOnlyHint: boolean;
+    readonly destructiveHint: boolean;
+    readonly idempotentHint: boolean;
+    readonly openWorldHint: boolean;
+  };
 }
 
 /** A tool's answer: the envelope as the structured result, the same JSON on one line as the text, and `isError` exactly when the envelope is not ok. */
@@ -53,13 +58,16 @@ export interface Tools {
 /** The longest any string in a tool's input may be, where its row sets no shorter. */
 const STRING_MAX = 4096;
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Every string of a schema gets a `maxLength`: the row's own where it set one, and `STRING_MAX` where it did not. */
 function capped(schema: unknown): unknown {
   if (Array.isArray(schema)) return schema.map(capped);
   if (!isRecord(schema)) return schema;
-  const copy: Record<string, unknown> = Object.fromEntries(Object.entries(schema).map(([key, value]) => [key, capped(value)]));
+  const copy: Record<string, unknown> = Object.fromEntries(
+    Object.entries(schema).map(([key, value]) => [key, capped(value)]),
+  );
   if (copy["type"] === "string" && copy["maxLength"] === undefined) copy["maxLength"] = STRING_MAX;
   return copy;
 }
@@ -68,15 +76,29 @@ function capped(schema: unknown): unknown {
 function schemaOf(input: z.ZodType, left: readonly string[] = []): Readonly<Record<string, unknown>> {
   const schema = capped(z.toJSONSchema(input, { io: "input", unrepresentable: "any" }));
   if (!isRecord(schema)) throw new Error("an input schema is an object");
-  const properties = isRecord(schema["properties"]) ? Object.fromEntries(Object.entries(schema["properties"]).filter(([name]) => !left.includes(name)).map(([name, property]) => [name, mcpWords(property)])) : {};
-  const required = Array.isArray(schema["required"]) ? schema["required"].filter((name) => typeof name === "string" && !left.includes(name)) : [];
+  const properties = isRecord(schema["properties"])
+    ? Object.fromEntries(
+        Object.entries(schema["properties"])
+          .filter(([name]) => !left.includes(name))
+          .map(([name, property]) => [name, mcpWords(property)]),
+      )
+    : {};
+  const required = Array.isArray(schema["required"])
+    ? schema["required"].filter((name) => typeof name === "string" && !left.includes(name))
+    : [];
   return { ...schema, properties, ...(required.length === 0 ? {} : { required }), additionalProperties: false };
 }
 
 /** A document's words as a tool says them: a path under a root, with no stdin. */
 function mcpWords(property: unknown): unknown {
   if (!isRecord(property) || typeof property["description"] !== "string") return property;
-  return { ...property, description: property["description"].replace('a path, "-" for stdin, or the document', "a path under a root, or the document") };
+  return {
+    ...property,
+    description: property["description"].replace(
+      'a path, "-" for stdin, or the document',
+      "a path under a root, or the document",
+    ),
+  };
 }
 
 /** The envelope as a tool's result. It goes through JSON, so it is exactly what the command line prints. */
@@ -93,7 +115,10 @@ const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\
 function scrubString(text: string, places: readonly (readonly [string, string])[], bases: readonly string[]): string {
   let out = text;
   for (const [from, to] of places) out = out.split(from).join(to);
-  for (const base of bases) out = out.replace(new RegExp(`${escape(base)}${escape(sep)}`, "g"), "").replace(new RegExp(`${escape(base)}(?![\\w.-])`, "g"), ".");
+  for (const base of bases)
+    out = out
+      .replace(new RegExp(`${escape(base)}${escape(sep)}`, "g"), "")
+      .replace(new RegExp(`${escape(base)}(?![\\w.-])`, "g"), ".");
   return out;
 }
 
@@ -103,18 +128,30 @@ const PATHS = /(?<![\w:./~-])\/(?:[\w.@+-]+\/)*[\w.@+-]+/g;
 /** Whether a value is an envelope: the shape `fail` and `ok` make. */
 function isEnvelope(value: unknown): value is Envelope {
   if (!isRecord(value) || typeof value["command"] !== "string") return false;
-  return value["ok"] === true || (value["ok"] === false && typeof value["error"] === "string" && typeof value["kind"] === "string" && typeof value["exit"] === "number");
+  return (
+    value["ok"] === true ||
+    (value["ok"] === false &&
+      typeof value["error"] === "string" &&
+      typeof value["kind"] === "string" &&
+      typeof value["exit"] === "number")
+  );
 }
 
 function scrub(value: unknown, change: (text: string) => string): unknown {
   if (typeof value === "string") return change(value);
   if (Array.isArray(value)) return value.map((item) => scrub(item, change));
-  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, scrub(item, change)]));
+  if (isRecord(value))
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, scrub(item, change)]));
   return value;
 }
 
 /** An envelope with no absolute path in it: the places of the roots, the working folder and the install named from where they begin, and a path in an exception's message hidden. */
-function withoutPaths(envelope: Envelope, options: Options, installRoot: string, places: readonly (readonly [string, string])[]): Envelope {
+function withoutPaths(
+  envelope: Envelope,
+  options: Options,
+  installRoot: string,
+  places: readonly (readonly [string, string])[],
+): Envelope {
   const bases = [...options.roots, process.cwd(), installRoot].filter((base) => base.length > 1);
   const clean = scrub(envelope, (text) => scrubString(text, places, bases));
   if (!isEnvelope(clean)) return envelope;
@@ -124,7 +161,11 @@ function withoutPaths(envelope: Envelope, options: Options, installRoot: string,
 /** The two asset tools. They read the registry and nothing else: no file, no network, no process. */
 const assetSearch = z.strictObject({
   query: z.string().min(1).max(200).describe("words to look for in the asset names, tags and descriptions"),
-  kind: z.string().max(64).optional().describe(`only this kind: ${assetKinds.join(", ")}`),
+  kind: z
+    .string()
+    .max(64)
+    .optional()
+    .describe(`only this kind: ${assetKinds.join(", ")}`),
   limit: z.number().int().min(1).max(100).optional().describe("at most this many rows; 10 by default"),
 });
 const assetShow = z.strictObject({ id: z.string().min(1).max(200).describe("an asset id, such as button-primary") });
@@ -135,7 +176,13 @@ interface Entry {
 }
 
 const usage = (command: string, error: z.ZodError): Envelope =>
-  fail(command, "usage", error.issues.map((issue) => `${issue.path.length === 0 ? "" : `${issue.path.join(".")}: `}${issue.message}`).join("; "));
+  fail(
+    command,
+    "usage",
+    error.issues
+      .map((issue) => `${issue.path.length === 0 ? "" : `${issue.path.join(".")}: `}${issue.message}`)
+      .join("; "),
+  );
 
 /** The tools of a server started with `options` on a `host`. */
 export function createTools(options: Options, host: Host): Tools {
@@ -143,7 +190,11 @@ export function createTools(options: Options, host: Host): Tools {
   let context: Promise<Context> | undefined;
   /** The scene context: the registry, files held to the roots, and no stdin. Loaded when the first call needs it. */
   const sceneContext = (): Promise<Context> => {
-    context ??= nodeContext().then((base) => ({ ...base, files: rootFiles(options.roots, options.allowWrite), stdin: () => Promise.resolve({ ok: false as const, failure: NO_STDIN }) }));
+    context ??= nodeContext().then((base) => ({
+      ...base,
+      files: rootFiles(options.roots, options.allowWrite),
+      stdin: () => Promise.resolve({ ok: false as const, failure: NO_STDIN }),
+    }));
     return context;
   };
 
@@ -151,12 +202,20 @@ export function createTools(options: Options, host: Host): Tools {
     const command = `scene ${row.name}`;
     const writes = row.needs !== "none" && !row.readOnly;
     const fields = writes && !options.allowWrite ? ["out", "force"] : [];
-    const description = writes && options.allowWrite ? `${row.summary} A file is written only under a root; a path that is there needs force.` : row.summary;
+    const description =
+      writes && options.allowWrite
+        ? `${row.summary} A file is written only under a root; a path that is there needs force.`
+        : row.summary;
     const tool: Tool = {
       name: `scene_${row.name}`,
       description,
       inputSchema: schemaOf(row.input, fields),
-      annotations: { readOnlyHint: row.readOnly || !options.allowWrite, destructiveHint: writes && options.allowWrite, idempotentHint: row.readOnly, openWorldHint: false },
+      annotations: {
+        readOnlyHint: row.readOnly || !options.allowWrite,
+        destructiveHint: writes && options.allowWrite,
+        idempotentHint: row.readOnly,
+        openWorldHint: false,
+      },
     };
     const run = async (args: Readonly<Record<string, unknown>>): Promise<Envelope> => {
       if (!options.allowWrite && ("out" in args || "force" in args)) return failureEnvelope(command, WRITE_NOT_ALLOWED);
@@ -178,13 +237,19 @@ export function createTools(options: Options, host: Host): Tools {
   const searchTool: Entry = {
     tool: {
       name: "asset_search",
-      description: "Find library assets by words: the closest matches first, each with its id, kind and package. The same as `lumin search`.",
+      description:
+        "Find library assets by words: the closest matches first, each with its id, kind and package. The same as `lumin search`.",
       inputSchema: schemaOf(assetSearch),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     run: (args) => {
       const parsed = assetSearch.safeParse(args);
-      const envelope = parsed.success ? search(parsed.data.query, { ...(parsed.data.kind === undefined ? {} : { kind: parsed.data.kind }), ...(parsed.data.limit === undefined ? {} : { limit: parsed.data.limit }) }) : usage("search", parsed.error);
+      const envelope = parsed.success
+        ? search(parsed.data.query, {
+            ...(parsed.data.kind === undefined ? {} : { kind: parsed.data.kind }),
+            ...(parsed.data.limit === undefined ? {} : { limit: parsed.data.limit }),
+          })
+        : usage("search", parsed.error);
       return Promise.resolve(withoutPaths(envelope, options, installRoot, []));
     },
   };
@@ -197,12 +262,18 @@ export function createTools(options: Options, host: Host): Tools {
     },
     run: (args) => {
       const parsed = assetShow.safeParse(args);
-      return (parsed.success ? show(parsed.data.id) : Promise.resolve(usage("show", parsed.error))).then((envelope) => withoutPaths(envelope, options, installRoot, []));
+      return (parsed.success ? show(parsed.data.id) : Promise.resolve(usage("show", parsed.error))).then((envelope) =>
+        withoutPaths(envelope, options, installRoot, []),
+      );
     },
   };
 
   // A row that needs the browser is listed, and callable, only when the server may render and may write the PNG.
-  const entries: readonly Entry[] = [...operations.filter((row) => row.needs !== "render" || (options.allowRender && options.allowWrite)).map(rowTool), searchTool, showTool];
+  const entries: readonly Entry[] = [
+    ...operations.filter((row) => row.needs !== "render" || (options.allowRender && options.allowWrite)).map(rowTool),
+    searchTool,
+    showTool,
+  ];
   const byName = new Map(entries.map((entry) => [entry.tool.name, entry]));
   return {
     list: () => entries.map((entry) => entry.tool),

@@ -31,11 +31,36 @@ interface PackSource {
   readonly terms: string;
 }
 
-const lucideSource: PackSource = { folder: "icons-lucide", vendor: "lucide", changed: "Each SVG file", terms: "ISC; the icons derived from Feather are MIT (both texts are in `LICENSE`)" };
-const famiconsSource: PackSource = { folder: "icons-famicons", vendor: "famicons", changed: "Each SVG file", terms: "MIT (`LICENSE`)" };
-const coreuiSource: PackSource = { folder: "icons-coreui", vendor: "coreui-icons", changed: "Each free SVG icon", terms: "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (`LICENSE`)" };
-const stashSource: PackSource = { folder: "icons-stash", vendor: "stash-icons", changed: "The SVG inside each TSX component", terms: "MIT (`LICENSE`)" };
-const isoconsSource: PackSource = { folder: "icons-isocons", vendor: "isocons", changed: "Each SVG file", terms: "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (`LICENSE`)" };
+const lucideSource: PackSource = {
+  folder: "icons-lucide",
+  vendor: "lucide",
+  changed: "Each SVG file",
+  terms: "ISC; the icons derived from Feather are MIT (both texts are in `LICENSE`)",
+};
+const famiconsSource: PackSource = {
+  folder: "icons-famicons",
+  vendor: "famicons",
+  changed: "Each SVG file",
+  terms: "MIT (`LICENSE`)",
+};
+const coreuiSource: PackSource = {
+  folder: "icons-coreui",
+  vendor: "coreui-icons",
+  changed: "Each free SVG icon",
+  terms: "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (`LICENSE`)",
+};
+const stashSource: PackSource = {
+  folder: "icons-stash",
+  vendor: "stash-icons",
+  changed: "The SVG inside each TSX component",
+  terms: "MIT (`LICENSE`)",
+};
+const isoconsSource: PackSource = {
+  folder: "icons-isocons",
+  vendor: "isocons",
+  changed: "Each SVG file",
+  terms: "CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (`LICENSE`)",
+};
 
 interface Source {
   readonly id: string;
@@ -61,10 +86,17 @@ interface PackDefinition {
 const svgFiles = async (dir: string, idOf: (file: string) => string = (f) => f.slice(0, -4)): Promise<Source[]> => {
   const [folder = "", ...rest] = dir.split("/");
   const at = join(rawDir(folder), ...rest);
-  return (await readdir(at)).filter((f) => f.endsWith(".svg")).sort().map((f) => ({ id: idOf(f), path: join(at, f) }));
+  return (await readdir(at))
+    .filter((f) => f.endsWith(".svg"))
+    .sort()
+    .map((f) => ({ id: idOf(f), path: join(at, f) }));
 };
 
-const kebab = (pascal: string): string => pascal.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])([A-Z][a-z])/g, "$1-$2").toLowerCase();
+const kebab = (pascal: string): string =>
+  pascal
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .replace(/([A-Z])([A-Z][a-z])/g, "$1-$2")
+    .toLowerCase();
 
 const stashStyle = (style: string): PackDefinition => ({
   id: `stash-${style}`,
@@ -99,7 +131,9 @@ const isoconsVariant = (variant: string): PackDefinition => ({
     const catalog = isoconsCatalog.parse(JSON.parse(await readFile(join(at, "catalog.json"), "utf8")));
     const titles = new Map(catalog.map((entry) => [`${entry.category}/${entry.id}`, entry.title]));
     const categories = (await readdir(join(at, "svg"))).sort();
-    const listings = await Promise.all(categories.map(async (category) => ({ category, icons: (await readdir(join(at, "svg", category))).sort() })));
+    const listings = await Promise.all(
+      categories.map(async (category) => ({ category, icons: (await readdir(join(at, "svg", category))).sort() })),
+    );
     return listings.flatMap(({ category, icons }) =>
       icons.flatMap((icon): Source[] => {
         const title = titles.get(`${category}/${icon}`);
@@ -113,15 +147,49 @@ const isoconsVariant = (variant: string): PackDefinition => ({
 });
 
 export const definitions: readonly PackDefinition[] = [
-  { id: "lucide", from: lucideSource, name: "Lucide", description: "Lucide's stroke icons on a 24-unit grid.", license: "ISC AND MIT", credit: "Lucide Icons and contributors", source: "https://lucide.dev", sources: () => svgFiles("lucide/icons") },
-  { id: "famicons", from: famiconsSource, name: "Famicons", description: "Famicons in filled, outline and sharp styles.", license: "MIT", credit: "Family", source: "https://github.com/familyjs/famicons", sources: () => svgFiles("famicons/src/svg") },
-  { id: "coreui", from: coreuiSource, name: "CoreUI Icons", description: "CoreUI Icons Free, linear style.", license: "CC-BY-4.0", credit: "CoreUI (coreui.io)", source: "https://github.com/coreui/coreui-icons", sources: () => svgFiles("coreui-icons/svg/free", (f) => f.slice(0, -4).replace(/^cil-/, "")) },
+  {
+    id: "lucide",
+    from: lucideSource,
+    name: "Lucide",
+    description: "Lucide's stroke icons on a 24-unit grid.",
+    license: "ISC AND MIT",
+    credit: "Lucide Icons and contributors",
+    source: "https://lucide.dev",
+    sources: () => svgFiles("lucide/icons"),
+  },
+  {
+    id: "famicons",
+    from: famiconsSource,
+    name: "Famicons",
+    description: "Famicons in filled, outline and sharp styles.",
+    license: "MIT",
+    credit: "Family",
+    source: "https://github.com/familyjs/famicons",
+    sources: () => svgFiles("famicons/src/svg"),
+  },
+  {
+    id: "coreui",
+    from: coreuiSource,
+    name: "CoreUI Icons",
+    description: "CoreUI Icons Free, linear style.",
+    license: "CC-BY-4.0",
+    credit: "CoreUI (coreui.io)",
+    source: "https://github.com/coreui/coreui-icons",
+    sources: () => svgFiles("coreui-icons/svg/free", (f) => f.slice(0, -4).replace(/^cil-/, "")),
+  },
   stashStyle("regular"),
   stashStyle("light"),
   stashStyle("solid"),
   stashStyle("duotone"),
   stashStyle("editor"),
-  ...["edge-rounded-left", "edge-rounded-right", "edge-rounded-top", "edge-sharp-left", "edge-sharp-right", "edge-sharp-top"].map(isoconsVariant),
+  ...[
+    "edge-rounded-left",
+    "edge-rounded-right",
+    "edge-rounded-top",
+    "edge-sharp-left",
+    "edge-sharp-right",
+    "edge-sharp-top",
+  ].map(isoconsVariant),
   // The repo's own polyhedra, drawn from packages/primitives rather than converted from a vendor folder (R27).
   {
     id: "hedronite-solids",
@@ -159,7 +227,14 @@ async function packIcons(pack: PackDefinition): Promise<readonly EmittedIcon[]> 
     const where = `${pack.id}/${source.id}`;
     const text = texts[index] ?? "";
     const icon: ConvertedIcon = convertSvg(pack.tsx === true ? svgFromTsx(text, where) : text, where);
-    return { id: source.id, name: source.name ?? humanize(source.id), importName: importName(source.id), viewBox: icon.viewBox, paint: icon.paint, paths: icon.paths };
+    return {
+      id: source.id,
+      name: source.name ?? humanize(source.id),
+      importName: importName(source.id),
+      viewBox: icon.viewBox,
+      paint: icon.paint,
+      paths: icon.paths,
+    };
   });
 }
 
@@ -184,7 +259,15 @@ function emit(pack: PackDefinition, icons: readonly EmittedIcon[]): { file: stri
       `export const ${icon.importName}: PackIcon = { id: ${JSON.stringify(icon.id)}, name: ${JSON.stringify(icon.name)}, importName: ${JSON.stringify(icon.importName)}, viewBox: ${viewBoxes.get(icon.viewBox) ?? ""}, paint: ${paints.get(paintKey) ?? ""}, paths: [${paths}] };`,
     );
   }
-  const info = { id: pack.id, name: pack.name, description: pack.description, count: icons.length, license: pack.license, credit: pack.credit, source: pack.source };
+  const info = {
+    id: pack.id,
+    name: pack.name,
+    description: pack.description,
+    count: icons.length,
+    license: pack.license,
+    credit: pack.credit,
+    source: pack.source,
+  };
   const file = [
     header(pack),
     'import type { IconPackInfo, PackIcon, PackPaint } from "../pack.js";\n',
@@ -205,7 +288,8 @@ function emit(pack: PackDefinition, icons: readonly EmittedIcon[]): { file: stri
 const folderOf = (pack: PackDefinition): string => pack.from?.folder ?? "icons";
 
 /** The module a pack's icons are imported from. The repo's own pack is a subpath of the icons package. */
-const moduleOf = (pack: PackDefinition): string => (pack.from === undefined ? `@hedronite/lts-icons/packs/${pack.id}` : `@hedronite/lts-${pack.from.folder}/${pack.id}`);
+const moduleOf = (pack: PackDefinition): string =>
+  pack.from === undefined ? `@hedronite/lts-icons/packs/${pack.id}` : `@hedronite/lts-${pack.from.folder}/${pack.id}`;
 
 /** Where a source's files were taken: the commit its pin names, or, for a folder kept here, the release and the hash of the folder. */
 function takenAt(source: PackSource): { readonly address: string; readonly at: string } {
@@ -221,7 +305,10 @@ function takenAt(source: PackSource): { readonly address: string; readonly at: s
 }
 
 /** The CREDITS.md a source's package ships: who made the icons, where they were taken, their license, and what was changed. */
-function credits(source: PackSource, packs: readonly { readonly pack: PackDefinition; readonly count: number }[]): string {
+function credits(
+  source: PackSource,
+  packs: readonly { readonly pack: PackDefinition; readonly count: number }[],
+): string {
   const { address, at } = takenAt(source);
   return [
     `# Credits: @hedronite/lts-${source.folder}`,
@@ -232,7 +319,10 @@ function credits(source: PackSource, packs: readonly { readonly pack: PackDefini
     "",
     "| Pack | Icons | Source | Taken at | License | Credit |",
     "|---|---|---|---|---|---|",
-    ...packs.map(({ pack, count }) => `| \`${pack.id}\` | ${String(count)} | ${address} | ${at} | ${source.terms} | ${pack.credit} |`),
+    ...packs.map(
+      ({ pack, count }) =>
+        `| \`${pack.id}\` | ${String(count)} | ${address} | ${at} | ${source.terms} | ${pack.credit} |`,
+    ),
     "",
     `What was changed: ${source.changed.charAt(0).toLowerCase()}${source.changed.slice(1)} was converted to path data and paint, and every black became \`currentColor\`.`,
     "",
@@ -262,7 +352,16 @@ async function build(): Promise<Map<string, string>> {
     "",
     "/** Every icon pack: what it is, how many icons, its license, credit and module. Small; loads no icons. */",
     `export const iconPacks: readonly ListedIconPack[] = ${JSON.stringify(
-      built.map(({ pack, count }) => ({ id: pack.id, name: pack.name, description: pack.description, count, license: pack.license, credit: pack.credit, source: pack.source, from: moduleOf(pack) })),
+      built.map(({ pack, count }) => ({
+        id: pack.id,
+        name: pack.name,
+        description: pack.description,
+        count,
+        license: pack.license,
+        credit: pack.credit,
+        source: pack.source,
+        from: moduleOf(pack),
+      })),
       null,
       2,
     )};`,
@@ -276,7 +375,14 @@ async function build(): Promise<Map<string, string>> {
   if (only === undefined) {
     outputs.set(join(packages, "icon-packs/src/index.ts"), index);
     const sources = new Set(built.flatMap(({ pack }) => (pack.from === undefined ? [] : [pack.from])));
-    for (const source of sources) outputs.set(join(packages, source.folder, "CREDITS.md"), credits(source, built.filter(({ pack }) => pack.from === source)));
+    for (const source of sources)
+      outputs.set(
+        join(packages, source.folder, "CREDITS.md"),
+        credits(
+          source,
+          built.filter(({ pack }) => pack.from === source),
+        ),
+      );
   }
   return outputs;
 }

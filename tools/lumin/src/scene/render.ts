@@ -49,7 +49,8 @@ export interface RenderPaths {
 export function isBlank(picture: Picture): boolean {
   const { rgba } = picture;
   for (let at = 0; at < rgba.length; at += 4) {
-    if (rgba[at] !== BACKGROUND || rgba[at + 1] !== BACKGROUND || rgba[at + 2] !== BACKGROUND || rgba[at + 3] !== 255) return false;
+    if (rgba[at] !== BACKGROUND || rgba[at + 1] !== BACKGROUND || rgba[at + 2] !== BACKGROUND || rgba[at + 3] !== 255)
+      return false;
   }
   return true;
 }
@@ -58,7 +59,9 @@ export function isBlank(picture: Picture): boolean {
 export function checkSide(name: string, value: number | undefined): string | undefined {
   if (value === undefined) return undefined;
   if (!Number.isInteger(value) || value < 1) return `--${name} is a whole number of pixels, not ${String(value)}`;
-  return value > MAX_SIDE ? `--${name} is at most ${String(MAX_SIDE)} pixels, and ${String(value)} was asked` : undefined;
+  return value > MAX_SIDE
+    ? `--${name} is at most ${String(MAX_SIDE)} pixels, and ${String(value)} was asked`
+    : undefined;
 }
 
 const types: Readonly<Record<string, string>> = {
@@ -85,7 +88,9 @@ export async function serve(dist: string): Promise<{ readonly server: Server; re
       response.writeHead(404).end();
       return;
     }
-    response.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+    response
+      .writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" })
+      .end(readFileSync(file));
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const address = server.address();
@@ -101,7 +106,8 @@ const closeServer = (server: Server): Promise<void> =>
   });
 
 /** Chromium's flags for each path: ANGLE over SwiftShader (the software renderer CI draws with) or over Metal (the machine's GPU). */
-const launchArgs = (gpu: boolean): readonly string[] => (gpu ? ["--enable-unsafe-webgpu", "--use-angle=metal"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]);
+const launchArgs = (gpu: boolean): readonly string[] =>
+  gpu ? ["--enable-unsafe-webgpu", "--use-angle=metal"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 
 /** The renderer names that mean no GPU drew the frame. */
 const SOFTWARE = /swiftshader|llvmpipe|software|fallback/i;
@@ -114,20 +120,38 @@ export interface Stage {
 }
 
 /** Draws the document and returns the PNG's bytes with what the page says about the draw, or the envelope that refuses it. */
-async function draw(browser: Browser, origin: string, options: RenderOptions, size: { readonly width: number; readonly height: number }, command: string): Promise<{ readonly png: Buffer; readonly stage: Stage } | Envelope> {
+async function draw(
+  browser: Browser,
+  origin: string,
+  options: RenderOptions,
+  size: { readonly width: number; readonly height: number },
+  command: string,
+): Promise<{ readonly png: Buffer; readonly stage: Stage } | Envelope> {
   // The stage sits at the top left of the page at device pixel ratio 1; the viewport is never smaller than the rig's own, so the whole stage is on screen.
-  const page = await browser.newPage({ viewport: { width: Math.max(size.width, 640), height: Math.max(size.height, 640) }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({
+    viewport: { width: Math.max(size.width, 640), height: Math.max(size.height, 640) },
+    deviceScaleFactor: 1,
+  });
   try {
     await page.goto(`${origin}/still.html?doc`);
     const stage = page.getByTestId("still");
     await page.locator('[data-testid="still"][data-still="waiting"]').waitFor({ timeout: 60_000 });
     // The page draws on its own schedule: this starts it and does not wait for it, and the waits below are on what it writes about itself.
-    const loading = page.evaluate(async ({ json, width, height }) => {
-      const offered: unknown = Reflect.get(window, "stillScene");
-      if (typeof offered !== "object" || offered === null || !("load" in offered) || typeof offered.load !== "function") throw new Error("the still page offers no load");
-      const drawn: unknown = Reflect.apply(offered.load, offered, [json, { width, height }]);
-      await drawn;
-    }, { json: options.document, ...size });
+    const loading = page.evaluate(
+      async ({ json, width, height }) => {
+        const offered: unknown = Reflect.get(window, "stillScene");
+        if (
+          typeof offered !== "object" ||
+          offered === null ||
+          !("load" in offered) ||
+          typeof offered.load !== "function"
+        )
+          throw new Error("the still page offers no load");
+        const drawn: unknown = Reflect.apply(offered.load, offered, [json, { width, height }]);
+        await drawn;
+      },
+      { json: options.document, ...size },
+    );
     loading.catch(() => undefined);
     await page.waitForFunction(
       () => {
@@ -139,12 +163,18 @@ async function draw(browser: Browser, origin: string, options: RenderOptions, si
       { timeout: 240_000 },
     );
     const read = async (attribute: string): Promise<string> => (await stage.getAttribute(attribute)) ?? "";
-    const seen: Stage = { still: await read("data-still"), frames: Number(await read("data-frames")), renderer: await read("data-renderer"), error: await read("data-error") };
+    const seen: Stage = {
+      still: await read("data-still"),
+      frames: Number(await read("data-frames")),
+      renderer: await read("data-renderer"),
+      error: await read("data-error"),
+    };
     if (seen.still === "error") {
       const first = seen.error.split("\n")[0] ?? "the page could not draw the document";
       return fail(command, first.startsWith("not a scene document") ? "invalid" : "failed", first);
     }
-    if (options.gpu === true && SOFTWARE.test(seen.renderer)) return fail(command, "failed", `--gpu was asked and the page drew on a software renderer (${seen.renderer})`);
+    if (options.gpu === true && SOFTWARE.test(seen.renderer))
+      return fail(command, "failed", `--gpu was asked and the page drew on a software renderer (${seen.renderer})`);
     return { png: await stage.screenshot({ animations: "disabled" }), stage: seen };
   } finally {
     await page.close();
@@ -152,7 +182,12 @@ async function draw(browser: Browser, origin: string, options: RenderOptions, si
 }
 
 /** How a frame is drawn: the PNG's bytes with what the page says about the draw, or the envelope that refuses it. The browser is the default; a test hands its own, so the writing after it can be held to what it does without one. */
-export type DrawFrame = (options: RenderOptions, paths: RenderPaths, size: { readonly width: number; readonly height: number }, command: string) => Promise<{ readonly png: Buffer; readonly stage: Stage } | Envelope>;
+export type DrawFrame = (
+  options: RenderOptions,
+  paths: RenderPaths,
+  size: { readonly width: number; readonly height: number },
+  command: string,
+) => Promise<{ readonly png: Buffer; readonly stage: Stage } | Envelope>;
 
 /** The still page served read-only on a loopback port, a headless Chromium, and one draw. Both are closed whatever happens. */
 const drawInBrowser: DrawFrame = async (options, paths, size, command) => {
@@ -177,7 +212,12 @@ const drawInBrowser: DrawFrame = async (options, paths, size, command) => {
  * written through `files`, the same ones `patch` and `export` write through: for the MCP server those are held to its roots at the moment of writing, not
  * only when the tool was called, so a path that became a link out of a root while the browser drew is refused, and a link put at a new path is never followed.
  */
-export async function renderScene(options: RenderOptions, paths: RenderPaths, files: Files, drawFrame: DrawFrame = drawInBrowser): Promise<Envelope> {
+export async function renderScene(
+  options: RenderOptions,
+  paths: RenderPaths,
+  files: Files,
+  drawFrame: DrawFrame = drawInBrowser,
+): Promise<Envelope> {
   const command = paths.command ?? "render";
   const problem = checkSide("width", options.width) ?? checkSide("height", options.height);
   if (problem !== undefined) return fail(command, "usage", problem);
@@ -186,20 +226,38 @@ export async function renderScene(options: RenderOptions, paths: RenderPaths, fi
     if (!there.ok) return failureEnvelope(command, there.failure);
     if (there.value) return fail(command, "exists", EXISTS);
   }
-  if (!existsSync(join(paths.root, "apps/catalog/dist", "still.html"))) return fail(command, "not_built", "the catalog's still page is not built: run bun run build");
+  if (!existsSync(join(paths.root, "apps/catalog/dist", "still.html")))
+    return fail(command, "not_built", "the catalog's still page is not built: run bun run build");
   const size = { width: options.width ?? DEFAULT_SIDE, height: options.height ?? DEFAULT_SIDE };
   const drawn = await drawFrame(options, paths, size, command);
   if ("ok" in drawn) return drawn;
   const picture = decodePng(drawn.png);
-  if (picture.width !== size.width || picture.height !== size.height) return fail(command, "failed", `the page drew ${String(picture.width)}x${String(picture.height)}, not the ${String(size.width)}x${String(size.height)} asked`);
-  if (isBlank(picture)) return fail(command, "blank", "every pixel of the frame is the stage's background: the document shows nothing a viewer could see");
+  if (picture.width !== size.width || picture.height !== size.height)
+    return fail(
+      command,
+      "failed",
+      `the page drew ${String(picture.width)}x${String(picture.height)}, not the ${String(size.width)}x${String(size.height)} asked`,
+    );
+  if (isBlank(picture))
+    return fail(
+      command,
+      "blank",
+      "every pixel of the frame is the stage's background: the document shows nothing a viewer could see",
+    );
   const written = files.writeBytes(options.out, drawn.png, options.force === true);
   if (!written.ok) return failureEnvelope(command, written.failure);
-  return ok(command, { out: resolve(options.out), ...size, sha256: createHash("sha256").update(drawn.png).digest("hex"), renderer: drawn.stage.renderer, frames: drawn.stage.frames });
+  return ok(command, {
+    out: resolve(options.out),
+    ...size,
+    sha256: createHash("sha256").update(drawn.png).digest("hex"),
+    renderer: drawn.stage.renderer,
+    frames: drawn.stage.frames,
+  });
 }
 
 /** A side as the row is given it: a number, or the digits of one from a flag. A text that is not digits stays as it is, for `checkSide` to name. */
-const sideOf = (value: number | string | undefined): number | undefined => (typeof value === "string" ? Number(value) : value);
+const sideOf = (value: number | string | undefined): number | undefined =>
+  typeof value === "string" ? Number(value) : value;
 
 /**
  * `scene render`: the document is read, migrated and checked like every scene operation's (so a bad one is refused here, with its issues, before a
@@ -209,5 +267,16 @@ export async function renderOperation(input: RenderInput, ctx: Context): Promise
   const loaded = await loadDocument(input.document, ctx);
   if (!loaded.ok) return failureEnvelope("scene render", loaded.failure);
   const { width, height } = { width: sideOf(input.width), height: sideOf(input.height) };
-  return renderScene({ document: toCanonicalJson(loaded.value.scene), out: input.out, ...(width === undefined ? {} : { width }), ...(height === undefined ? {} : { height }), gpu: input.gpu === true, force: input.force === true }, { root, command: "scene render" }, ctx.files);
+  return renderScene(
+    {
+      document: toCanonicalJson(loaded.value.scene),
+      out: input.out,
+      ...(width === undefined ? {} : { width }),
+      ...(height === undefined ? {} : { height }),
+      gpu: input.gpu === true,
+      force: input.force === true,
+    },
+    { root, command: "scene render" },
+    ctx.files,
+  );
 }

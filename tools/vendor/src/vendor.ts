@@ -8,7 +8,16 @@ import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { verifyFolder } from "./fetch.js";
 import { hersheyModules } from "./hershey.js";
-import { firstUrl, humanize, parseCredit, parseDemoReadme, parseFrontMatter, sourcePins, vendorCreditLine, type Credit } from "./parse.js";
+import {
+  firstUrl,
+  humanize,
+  parseCredit,
+  parseDemoReadme,
+  parseFrontMatter,
+  sourcePins,
+  vendorCreditLine,
+  type Credit,
+} from "./parse.js";
 import { digestOf, filesUnder, hashed, matchesGlob, provenanceOf, readPin, type Pin } from "./pin.js";
 import { classify } from "./policy.js";
 import { cacheDirFor, resolveVendor } from "./resolve.js";
@@ -50,14 +59,28 @@ const folders: Readonly<Record<string, Folder>> = {
   "coreui-icons": { name: "CoreUI Icons", kind: "icons", packPrefix: "coreui" },
   "stash-icons": { name: "Stash icons", kind: "icons", packPrefix: "stash" },
   isocons: { name: "Isometric Icons", kind: "icons", packPrefix: "isocons" },
-  threeui: { name: "ThreeUI Community", kind: "components", preview: "assets/preview.jpg", link: "https://threeui.com" },
+  threeui: {
+    name: "ThreeUI Community",
+    kind: "components",
+    preview: "assets/preview.jpg",
+    link: "https://threeui.com",
+  },
   techartist: { name: "Techartist demos", kind: "demos" },
-  "codevember-2026": { name: "Codevember 2026", kind: "demos", days: "https://ttillberg.github.io/codevember-2026/{id}/", link: "https://ttillberg.github.io/codevember-2026/" },
+  "codevember-2026": {
+    name: "Codevember 2026",
+    kind: "demos",
+    days: "https://ttillberg.github.io/codevember-2026/{id}/",
+    link: "https://ttillberg.github.io/codevember-2026/",
+  },
   threert: {
     name: "ThreeRT",
     kind: "engines",
     link: "https://threert.dev",
-    docs: { path: "docs", description: "How the path tracer is built: architecture, runtime, material functions, parity with three.js, the voxel engine and the roadmap." },
+    docs: {
+      path: "docs",
+      description:
+        "How the path tracer is built: architecture, runtime, material functions, parity with three.js, the voxel engine and the roadmap.",
+    },
   },
   "ai-design-skills": { name: "AI design skills", kind: "skills" },
   "jakubkrehel-skills": { name: "Interface skills", kind: "skills" },
@@ -84,11 +107,14 @@ interface Item {
 
 async function walk(dir: string): Promise<readonly string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
-  const nested = await Promise.all(entries.map(async (entry) => (entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)])));
+  const nested = await Promise.all(
+    entries.map(async (entry) => (entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)])),
+  );
   return nested.flat();
 }
 
-const pageTitle = (markdown: string, path: string): string => /^#\s+(.+)$/m.exec(markdown)?.[1]?.trim() ?? humanize(basename(path).replace(/\.md$/i, ""));
+const pageTitle = (markdown: string, path: string): string =>
+  /^#\s+(.+)$/m.exec(markdown)?.[1]?.trim() ?? humanize(basename(path).replace(/\.md$/i, ""));
 
 /** A page: Markdown with its path inside the vendored folder, so the catalog can resolve relative links. */
 async function page(folderDir: string, file: string, markdown?: string): Promise<Page> {
@@ -106,20 +132,28 @@ async function skills(folderDir: string, root = "skills"): Promise<readonly Item
     found.map(async (skillFile) => {
       const dir = dirname(skillFile);
       const id = basename(dir);
-      if (seen.has(id)) throw new Error(`${relative(root, skillFile)}: a second skill called ${id}: ids name one card each`);
+      if (seen.has(id))
+        throw new Error(`${relative(root, skillFile)}: a second skill called ${id}: ids name one card each`);
       seen.add(id);
       const { fields, body } = parseFrontMatter(await readFile(skillFile, "utf8"));
       const description = fields.get("description");
-      if (description === undefined || description === "") throw new Error(`${relative(root, skillFile)}: no description in its front matter`);
+      if (description === undefined || description === "")
+        throw new Error(`${relative(root, skillFile)}: no description in its front matter`);
       const others = (await walk(dir)).filter((file) => file.endsWith(".md") && file !== skillFile).sort();
-      const pages = [await page(folderDir, skillFile, body), ...(await Promise.all(others.map(async (file) => page(folderDir, file))))];
+      const pages = [
+        await page(folderDir, skillFile, body),
+        ...(await Promise.all(others.map(async (file) => page(folderDir, file)))),
+      ];
       return { id, name: fields.get("name") ?? id, description, pages };
     }),
   );
 }
 
 async function demos(folderDir: string): Promise<readonly Item[]> {
-  const ids = (await readdir(folderDir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+  const ids = (await readdir(folderDir, { withFileTypes: true }))
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
   return Promise.all(
     ids.map(async (id) => {
       const readmeFile = join(folderDir, id, "README.md");
@@ -132,7 +166,10 @@ async function demos(folderDir: string): Promise<readonly Item[]> {
 
 /** Numbered day folders (01 to 30), each a demo with its README and notes as pages and a live link. */
 async function days(folderDir: string, live: string): Promise<readonly Item[]> {
-  const ids = (await readdir(folderDir, { withFileTypes: true })).filter((e) => e.isDirectory() && /^\d{2}$/.test(e.name)).map((e) => e.name).sort();
+  const ids = (await readdir(folderDir, { withFileTypes: true }))
+    .filter((e) => e.isDirectory() && /^\d{2}$/.test(e.name))
+    .map((e) => e.name)
+    .sort();
   return Promise.all(
     ids.map(async (id) => {
       const dir = join(folderDir, id);
@@ -145,15 +182,23 @@ async function days(folderDir: string, live: string): Promise<readonly Item[]> {
           .split(/\n\s*\n/)
           .map((block) => block.trim())
           .find((block) => block !== "" && !block.startsWith("#") && !/^\d{4}-\d{2}-\d{2}$/.test(block)) ?? "";
-      const others = (await walk(dir)).filter((file) => file.endsWith(".md") && file !== readmeFile && !file.includes("/node_modules/")).sort();
-      const pages = [await page(folderDir, readmeFile), ...(await Promise.all(others.map(async (file) => page(folderDir, file))))];
+      const others = (await walk(dir))
+        .filter((file) => file.endsWith(".md") && file !== readmeFile && !file.includes("/node_modules/"))
+        .sort();
+      const pages = [
+        await page(folderDir, readmeFile),
+        ...(await Promise.all(others.map(async (file) => page(folderDir, file)))),
+      ];
       return { id, name: title, description: description.replace(/\s+/g, " "), link: live.replace("{id}", id), pages };
     }),
   );
 }
 
 /** A folder of docs as one item, its Markdown files as pages. */
-async function docsItem(folderDir: string, docs: { readonly path: string; readonly description: string }): Promise<Item> {
+async function docsItem(
+  folderDir: string,
+  docs: { readonly path: string; readonly description: string },
+): Promise<Item> {
   const dir = join(folderDir, docs.path);
   const files = (await readdir(dir)).filter((name) => name.endsWith(".md")).sort();
   const pages = await Promise.all(files.map(async (name) => page(folderDir, join(dir, name))));
@@ -166,7 +211,6 @@ async function readmeOf(folderDir: string): Promise<Page | undefined> {
   return name === undefined ? undefined : page(folderDir, join(folderDir, name));
 }
 
-
 /** A folder's raw files, through the resolver, and how it found them. */
 function rawOf(id: string): { readonly dir: string; readonly via: "kept" | "cache" | "repo" } {
   const found = resolveVendor(id, { vendorDir, env: process.env });
@@ -178,12 +222,15 @@ function pinHashOf(id: string, pin: Pin, via: "kept" | "cache" | "repo"): string
   const where = `assets/vendor/${id}`;
   if (pin.kept) {
     const actual = digestOf(join(vendorDir, id), true).hash;
-    if (actual !== pin.contentHash) throw new Error(`${where}: the folder's sha256 is ${actual}, not the pinned ${pin.contentHash}`);
+    if (actual !== pin.contentHash)
+      throw new Error(`${where}: the folder's sha256 is ${actual}, not the pinned ${pin.contentHash}`);
     return actual;
   }
-  if (via === "cache") return verifyFolder(id, pin, vendorDir, cacheDirFor({ vendorDir, env: process.env })).contentHash;
+  if (via === "cache")
+    return verifyFolder(id, pin, vendorDir, cacheDirFor({ vendorDir, env: process.env })).contentHash;
   const actual = digestOf(join(vendorDir, id), false).hash;
-  if (actual !== pin.contentHash) throw new Error(`${where}: the folder's sha256 is ${actual}, not the pinned ${pin.contentHash}`);
+  if (actual !== pin.contentHash)
+    throw new Error(`${where}: the folder's sha256 is ${actual}, not the pinned ${pin.contentHash}`);
   return actual;
 }
 /** What disagrees between a pin and its folder's CREDIT.md, in words; empty when they agree. */
@@ -193,8 +240,10 @@ function creditProblems(id: string, pin: Pin, credit: Credit): readonly string[]
   const problems: string[] = [];
   if (pin.kept) {
     const archives = pins.flatMap((one) => (one.kind === "archive" ? [one.sha256] : []));
-    if (archives.length !== 1) problems.push(`${where} pins ${String(archives.length)} archives, the pin names one kept folder`);
-    else if (archives[0] !== pin.contentHash) problems.push(`${where} pins sha256 ${String(archives[0])}, the pin says ${pin.contentHash}`);
+    if (archives.length !== 1)
+      problems.push(`${where} pins ${String(archives.length)} archives, the pin names one kept folder`);
+    else if (archives[0] !== pin.contentHash)
+      problems.push(`${where} pins sha256 ${String(archives[0])}, the pin says ${pin.contentHash}`);
     return problems;
   }
   const commits = pins.flatMap((one) => (one.kind === "commit" ? [one.commit] : []));
@@ -202,16 +251,22 @@ function creditProblems(id: string, pin: Pin, credit: Credit): readonly string[]
     problems.push(`${where} pins ${String(commits.length)} commits, the pin names ${String(pin.sources.length)}`);
   }
   for (const commit of commits) {
-    if (!pin.sources.some((source) => source.commit.startsWith(commit))) problems.push(`${where}: ${commit} is no source's commit`);
+    if (!pin.sources.some((source) => source.commit.startsWith(commit)))
+      problems.push(`${where}: ${commit} is no source's commit`);
   }
   return problems;
 }
 async function entries() {
-  const present = (await readdir(vendorDir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+  const present = (await readdir(vendorDir, { withFileTypes: true }))
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
   const unlisted = present.filter((id) => folders[id] === undefined);
   const missing = Object.keys(folders).filter((id) => !present.includes(id));
   if (unlisted.length > 0 || missing.length > 0) {
-    throw new Error(`assets/vendor: folders not listed in tools/vendor: [${unlisted.join(", ")}]; listed but absent: [${missing.join(", ")}]`);
+    throw new Error(
+      `assets/vendor: folders not listed in tools/vendor: [${unlisted.join(", ")}]; listed but absent: [${missing.join(", ")}]`,
+    );
   }
   const all = await Promise.all(
     present.map(async (id) => {
@@ -270,13 +325,23 @@ async function entries() {
 /** Preview images: source in assets/vendor → destination in the catalog's public files. */
 const previews = (): readonly (readonly [string, string])[] =>
   Object.entries(folders).flatMap(([id, folder]) =>
-    folder.preview === undefined ? [] : [[join(rawOf(id).dir, folder.preview), join(publicDir, "vendor", `${id}-${basename(folder.preview)}`)] as const],
+    folder.preview === undefined
+      ? []
+      : [
+          [
+            join(rawOf(id).dir, folder.preview),
+            join(publicDir, "vendor", `${id}-${basename(folder.preview)}`),
+          ] as const,
+        ],
   );
 
 type Entry = Awaited<ReturnType<typeof entries>>[number];
 
 /** Every page of a folder (its README and its items' pages), by path. */
-const pagesOf = (entry: Entry): readonly Page[] => [...(entry.readme === undefined ? [] : [entry.readme]), ...entry.items.flatMap((item) => item.pages)];
+const pagesOf = (entry: Entry): readonly Page[] => [
+  ...(entry.readme === undefined ? [] : [entry.readme]),
+  ...entry.items.flatMap((item) => item.pages),
+];
 
 const titleOnly = ({ path, title }: Page): { readonly path: string; readonly title: string } => ({ path, title });
 
@@ -312,10 +377,13 @@ function renderPages(entry: Entry): string {
 const CLASS_ORDER: readonly PolicyClass[] = ["adopt", "adopt-with-attribution", "showcase-only", "forbidden"];
 /** A pin's distinct license ids, as one SPDX expression: several ids apply to different parts, so they are ANDed. */
 const licenseExpression = (pin: Pin): string =>
-  [...new Set((pin.licenses ?? []).map((entry) => (entry.spdx.includes(" ") ? `(${entry.spdx})` : entry.spdx)))].join(" AND ");
+  [...new Set((pin.licenses ?? []).map((entry) => (entry.spdx.includes(" ") ? `(${entry.spdx})` : entry.spdx)))].join(
+    " AND ",
+  );
 /** The classes a folder's licenses come to, one row per class and license, most permissive first. */
 /** The files a pin's hash covers in a folder's raw copy: what its licenses are counted over. */
-const countedFiles = (rawDir: string, pin: Pin): readonly string[] => filesUnder(rawDir).filter((path) => hashed(path, pin.kept));
+const countedFiles = (rawDir: string, pin: Pin): readonly string[] =>
+  filesUnder(rawDir).filter((path) => hashed(path, pin.kept));
 /** The classes and counts a folder's licenses come to, one row per class and license, most permissive first. */
 function policyRows(pin: Pin, files: readonly string[]): readonly VendorProvenance["policies"][number][] {
   const rows = (pin.licenses ?? []).map((entry) => {
@@ -348,7 +416,10 @@ function provenanceOfPin(pin: Pin, where: string, rawDir: string): VendorProvena
 }
 /** The provenance of every vendored folder, by folder id, in the order of the ids. */
 async function vendorProvenanceOf(): Promise<Readonly<Record<string, VendorProvenance>>> {
-  const ids = (await readdir(vendorDir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+  const ids = (await readdir(vendorDir, { withFileTypes: true }))
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
   return Object.fromEntries(
     ids.map((id): readonly [string, VendorProvenance] => {
       const pin = readPin(vendorDir, id);
@@ -370,11 +441,17 @@ function renderProvenance(provenance: Readonly<Record<string, VendorProvenance>>
 }
 /** The credit of every vendored folder, by folder id, in the order of the ids, with its pin's commit and license id. */
 async function vendorCreditsOf(): Promise<Readonly<Record<string, VendorCreditRecord>>> {
-  const ids = (await readdir(vendorDir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+  const ids = (await readdir(vendorDir, { withFileTypes: true }))
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
   const lines = await Promise.all(
     ids.map(async (id): Promise<readonly [string, VendorCreditRecord]> => {
       const where = `assets/vendor/${id}/CREDIT.md`;
-      const line = vendorCreditLine(parseCredit(await readFile(join(vendorDir, id, "CREDIT.md"), "utf8"), where), where);
+      const line = vendorCreditLine(
+        parseCredit(await readFile(join(vendorDir, id, "CREDIT.md"), "utf8"), where),
+        where,
+      );
       const pin = readPin(vendorDir, id);
       if (pin === undefined) throw new Error(`assets/vendor/${id}: no vendor.json pin`);
       return [
@@ -421,7 +498,9 @@ function renderAll(
     [outFile, renderIndex(all)],
     [provenanceFile, renderProvenance(provenance)],
     [creditsFile, renderCredits(credits)],
-    ...all.filter((entry) => pagesOf(entry).length > 0).map((entry): [string, string] => [join(pagesDir, `${entry.id}.ts`), renderPages(entry)]),
+    ...all
+      .filter((entry) => pagesOf(entry).length > 0)
+      .map((entry): [string, string] => [join(pagesDir, `${entry.id}.ts`), renderPages(entry)]),
     ...hersheyModules(rawOf("hershey-fonts").dir, root),
   ]);
 }
@@ -443,20 +522,36 @@ if (command === "generate" || command === "check") {
   const existing = (await readdir(pagesDir).catch(() => [])).map((name) => join(pagesDir, name));
   const leftover = existing.filter((path) => !files.has(path));
   if (command === "check") {
-    const differing = await Promise.all([...files].map(async ([path, content]) => ((await readFile(path, "utf8").catch(() => "")) === content ? undefined : relative(root, path))));
-    const stale = await Promise.all(previews().map(async ([from, to]) => ((await sameBytes(from, to)) ? undefined : relative(root, to))));
-    const problems = [...differing, ...stale, ...leftover.map((path) => `${relative(root, path)} (no longer generated)`)].filter((path) => path !== undefined);
+    const differing = await Promise.all(
+      [...files].map(async ([path, content]) =>
+        (await readFile(path, "utf8").catch(() => "")) === content ? undefined : relative(root, path),
+      ),
+    );
+    const stale = await Promise.all(
+      previews().map(async ([from, to]) => ((await sameBytes(from, to)) ? undefined : relative(root, to))),
+    );
+    const problems = [
+      ...differing,
+      ...stale,
+      ...leftover.map((path) => `${relative(root, path)} (no longer generated)`),
+    ].filter((path) => path !== undefined);
     if (problems.length > 0) {
       console.error(`stale: ${problems.join(", ")}: run \`bun run vendor\``);
       process.exit(1);
     }
     console.log("vendor: up to date");
   } else {
-    await Promise.all([mkdir(join(publicDir, "vendor"), { recursive: true }), mkdir(pagesDir, { recursive: true }), mkdir(dirname(creditsFile), { recursive: true })]);
+    await Promise.all([
+      mkdir(join(publicDir, "vendor"), { recursive: true }),
+      mkdir(pagesDir, { recursive: true }),
+      mkdir(dirname(creditsFile), { recursive: true }),
+    ]);
     await Promise.all(previews().map(async ([from, to]) => copyFile(from, to)));
     await Promise.all(leftover.map(async (path) => rm(path)));
     await Promise.all([...files].map(async ([path, content]) => writeFile(path, content)));
-    console.log(`vendor: wrote ${relative(root, outFile)}, ${relative(root, creditsFile)}, the Hershey glyph data and ${String([...files.keys()].filter((path) => path.startsWith(pagesDir)).length)} page modules`);
+    console.log(
+      `vendor: wrote ${relative(root, outFile)}, ${relative(root, creditsFile)}, the Hershey glyph data and ${String([...files.keys()].filter((path) => path.startsWith(pagesDir)).length)} page modules`,
+    );
   }
 } else {
   console.error("usage: bun src/vendor.ts generate | check");

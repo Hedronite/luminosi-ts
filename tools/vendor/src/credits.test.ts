@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import { parseCredit, requirePin } from "./parse.js";
 
 const vendorDir = resolve(import.meta.dirname, "../../../assets/vendor");
-const folders = readdirSync(vendorDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+const folders = readdirSync(vendorDir, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
 
 describe("assets/vendor credits", () => {
   it("has a folder to check", () => {

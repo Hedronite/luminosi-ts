@@ -1,8 +1,24 @@
 import type { Scene, SceneNode } from "../schema.js";
-import { assetScale, creditExport, creditHeader, forest, hasMotion, importLine, literal, lookSource, motionSource, names, num, vec, type Entry, type EmitOptions } from "./common.js";
+import {
+  assetScale,
+  creditExport,
+  creditHeader,
+  forest,
+  hasMotion,
+  importLine,
+  literal,
+  lookSource,
+  motionSource,
+  names,
+  num,
+  vec,
+  type Entry,
+  type EmitOptions,
+} from "./common.js";
 
 /** A JSX attribute value: a plain string as it is, anything else as an expression. */
-const text = (value: string): string => (/^[^"\\&<>{}\r\n]*$/.test(value) ? `"${value}"` : `{${JSON.stringify(value)}}`);
+const text = (value: string): string =>
+  /^[^"\\&<>{}\r\n]*$/.test(value) ? `"${value}"` : `{${JSON.stringify(value)}}`;
 
 /** The attributes that say what a node's asset is made of. */
 function assetAttributes(node: SceneNode): readonly string[] {
@@ -14,22 +30,39 @@ function assetAttributes(node: SceneNode): readonly string[] {
     const finishAttrs =
       surface.finish === undefined
         ? []
-        : [`finish=${text(surface.finish.id)}`, ...(surface.finish.params === undefined ? [] : [`finishParams={${literal(surface.finish.params)}}`])];
+        : [
+            `finish=${text(surface.finish.id)}`,
+            ...(surface.finish.params === undefined ? [] : [`finishParams={${literal(surface.finish.params)}}`]),
+          ];
     return [`${face}=${text(surface.material)}`, ...finishAttrs];
   };
   switch (asset.kind) {
     case "primitive":
       return [`primitive=${text(asset.id)}`, ...surfaceAttributes("material"), "palette={palette}"];
     case "framed":
-      return [`primitive=${text(asset.id)}`, ...surfaceAttributes("faces"), `edges=${text(asset.edges.material)}`, "palette={palette}"];
+      return [
+        `primitive=${text(asset.id)}`,
+        ...surfaceAttributes("faces"),
+        `edges=${text(asset.edges.material)}`,
+        "palette={palette}",
+      ];
     case "object":
-      return [`object=${text(asset.id)}`, ...(asset.params === undefined ? [] : [`params={${literal(asset.params)}}`]), "palette={palette}"];
+      return [
+        `object=${text(asset.id)}`,
+        ...(asset.params === undefined ? [] : [`params={${literal(asset.params)}}`]),
+        "palette={palette}",
+      ];
   }
 }
 
-const tagOf = (node: SceneNode): string => (node.asset.kind === "primitive" ? "PrimitiveMesh" : node.asset.kind === "framed" ? "FramedSolid" : "LibraryObject");
+const tagOf = (node: SceneNode): string =>
+  node.asset.kind === "primitive" ? "PrimitiveMesh" : node.asset.kind === "framed" ? "FramedSolid" : "LibraryObject";
 
-const placement = (node: SceneNode, scale: readonly number[]): readonly string[] => [`position={${vec(node.position)}}`, `rotation={${vec(node.rotation)}}`, `scale={${vec(scale)}}`];
+const placement = (node: SceneNode, scale: readonly number[]): readonly string[] => [
+  `position={${vec(node.position)}}`,
+  `rotation={${vec(node.rotation)}}`,
+  `scale={${vec(scale)}}`,
+];
 
 /** One node, and what stands under it. A node with children is a group that carries its transform, so they follow it; the rest carry it themselves. */
 function lines(entries: readonly Entry[], at: number, depth: number): readonly string[] {
@@ -84,24 +117,47 @@ export function toTsx(scene: Scene, options: EmitOptions = {}): string {
   const look = lookSource(scene.look);
   const effects = scene.effects.length > 0;
   const stage = scene.stage;
-  const stagePostfx = stage !== undefined && stage.quality !== "lite" && (stage.bloom?.enabled === true || stage.dof?.enabled === true);
+  const stagePostfx =
+    stage !== undefined && stage.quality !== "lite" && (stage.bloom?.enabled === true || stage.dof?.enabled === true);
   const hasPipeline = effects || stagePostfx;
   const components = [...new Set(["StudioLights", ...entries.map(({ node }) => tagOf(node))])].sort();
-  const webgpu = ["WebGPUCanvas", "WebGPUEnvironment", ...(hasPipeline ? ["ScreenEffectsPass"] : []), ...(stage === undefined ? [] : ["WebGPUStage"])].sort();
+  const webgpu = [
+    "WebGPUCanvas",
+    "WebGPUEnvironment",
+    ...(hasPipeline ? ["ScreenEffectsPass"] : []),
+    ...(stage === undefined ? [] : ["WebGPUStage"]),
+  ].sort();
   const ink = hasPipeline && scene.ink !== "look" ? ` monochrome={palette.${scene.ink}}` : "";
   const [x, y, z] = scene.camera.target;
-  const lookAt = x === 0 && y === 0 && z === 0 ? "" : ` onCreated={({ camera }) => {\n        camera.lookAt(${num(x)}, ${num(y)}, ${num(z)});\n      }}`;
+  const lookAt =
+    x === 0 && y === 0 && z === 0
+      ? ""
+      : ` onCreated={({ camera }) => {\n        camera.lookAt(${num(x)}, ${num(y)}, ${num(z)});\n      }}`;
   return [
     "// Generated from a scene document: change the document and generate this again.",
     ...creditHeader(credits),
     importLine(names(components), "@hedronite/lts-adapters"),
     importLine(names(webgpu), "@hedronite/lts-adapters/webgpu"),
-    ...(motion ? [importLine("{ useFrame, useThree }", "@react-three/fiber"), importLine("{ useLayoutEffect, useMemo, useRef }", "react"), importLine(names(["PerspectiveCamera"], ["Object3D"]), "three")] : []),
+    ...(motion
+      ? [
+          importLine("{ useFrame, useThree }", "@react-three/fiber"),
+          importLine("{ useLayoutEffect, useMemo, useRef }", "react"),
+          importLine(names(["PerspectiveCamera"], ["Object3D"]), "three"),
+        ]
+      : []),
     importLine(names(look.values, look.types), "@hedronite/lts-tokens"),
     "",
     ...look.lines,
     ...(credits.length === 0 ? [] : ["", ...creditExport(credits)]),
-    ...(effects ? ["", "// Defined once, outside the component: a new array would rebuild the passes.", `const effects = [${scene.effects.map((effect) => (effect.params === undefined ? `{ id: ${JSON.stringify(effect.id)} }` : `{ id: ${JSON.stringify(effect.id)}, params: ${literal(effect.params)} }`)).join(", ")}] as const;`] : stagePostfx ? ["", "const effects = [] as const;"] : []),
+    ...(effects
+      ? [
+          "",
+          "// Defined once, outside the component: a new array would rebuild the passes.",
+          `const effects = [${scene.effects.map((effect) => (effect.params === undefined ? `{ id: ${JSON.stringify(effect.id)} }` : `{ id: ${JSON.stringify(effect.id)}, params: ${literal(effect.params)} }`)).join(", ")}] as const;`,
+        ]
+      : stagePostfx
+        ? ["", "const effects = [] as const;"]
+        : []),
     ...(stage === undefined ? [] : ["", `const stage = ${literal(stage)} as const;`]),
     ...(motion ? ["", ...motionSource(scene)] : []),
     "",
@@ -131,7 +187,11 @@ export function toTsx(scene: Scene, options: EmitOptions = {}): string {
     motion
       ? `    <WebGPUCanvas frameloop={reducedMotion ? "demand" : "always"} camera={{ position: ${vec(scene.camera.position)}, fov: ${num(scene.camera.fov)}, near: 0.1, far: 100 }}${lookAt}>`
       : `    <WebGPUCanvas camera={{ position: ${vec(scene.camera.position)}, fov: ${num(scene.camera.fov)}, near: 0.1, far: 100 }}${lookAt}>`,
-    ...(scene.environment.hdri === undefined ? [] : [`      {/* HDRI (${scene.environment.hdri.license}): ${scene.environment.hdri.credit.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ").replace(/\*\//g, "* /")} */}`]),
+    ...(scene.environment.hdri === undefined
+      ? []
+      : [
+          `      {/* HDRI (${scene.environment.hdri.license}): ${scene.environment.hdri.credit.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ").replace(/\*\//g, "* /")} */}`,
+        ]),
     `      <WebGPUEnvironment ${[
       `kind=${JSON.stringify(scene.environment.kind)}`,
       ...(scene.environment.intensity === undefined ? [] : [`intensity={${num(scene.environment.intensity)}}`]),
@@ -139,9 +199,17 @@ export function toTsx(scene: Scene, options: EmitOptions = {}): string {
       ...(scene.environment.hdri === undefined ? [] : [`hdri={${literal(scene.environment.hdri)}}`]),
     ].join(" ")} />`,
     `      <StudioLights intensity={${num(scene.lights.intensity)}} />`,
-    ...(motion ? ["      <SceneContents reducedMotion={reducedMotion} scroll={scroll} pointer={pointer} {...(hovered === undefined ? {} : { hovered })} inView={inView} />"] : entries.flatMap((entry, at) => (entry.parent === -1 ? lines(entries, at, 3) : []))),
+    ...(motion
+      ? [
+          "      <SceneContents reducedMotion={reducedMotion} scroll={scroll} pointer={pointer} {...(hovered === undefined ? {} : { hovered })} inView={inView} />",
+        ]
+      : entries.flatMap((entry, at) => (entry.parent === -1 ? lines(entries, at, 3) : []))),
     ...(stage === undefined ? [] : ["      <WebGPUStage stage={stage} palette={palette} />"]),
-    ...(hasPipeline ? [`      <ScreenEffectsPass effects={effects}${stage === undefined ? "" : " stage={stage}"} palette={palette} reducedMotion={reducedMotion}${ink} />`] : []),
+    ...(hasPipeline
+      ? [
+          `      <ScreenEffectsPass effects={effects}${stage === undefined ? "" : " stage={stage}"} palette={palette} reducedMotion={reducedMotion}${ink} />`,
+        ]
+      : []),
     "    </WebGPUCanvas>",
     "  );",
     "}",

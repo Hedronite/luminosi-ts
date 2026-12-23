@@ -19,13 +19,21 @@ vi.mock("three/examples/jsm/libs/meshopt_decoder.module.js", () => {
 
 describe("object descriptors", () => {
   it("describe every object in the manifest exactly once", () => {
-    expect(compareDescriptors(manifest, descriptors)).toEqual({ missing: [], extra: [], duplicate: [], mismatched: [] });
+    expect(compareDescriptors(manifest, descriptors)).toEqual({
+      missing: [],
+      extra: [],
+      duplicate: [],
+      mismatched: [],
+    });
     expect(descriptors).toHaveLength(manifest.assets.length);
   });
 
   it("load no three.js until a descriptor builds", async () => {
     expect(loaded.three).toBe(0);
-    await descriptors.find((descriptor) => descriptor.meta.id === "dress-watch")?.build().catch(() => undefined);
+    await descriptors
+      .find((descriptor) => descriptor.meta.id === "dress-watch")
+      ?.build()
+      .catch(() => undefined);
     expect(loaded.three).toBeGreaterThan(0);
   });
 });

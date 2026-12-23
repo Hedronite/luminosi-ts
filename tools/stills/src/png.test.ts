@@ -29,7 +29,12 @@ const png = (width: number, height: number, color: 2 | 6, filtered: readonly num
   view.setUint32(4, height);
   header[8] = 8;
   header[9] = color;
-  const parts = [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header), chunk("IDAT", deflateSync(Uint8Array.from(filtered))), chunk("IEND", new Uint8Array())];
+  const parts = [
+    new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(Uint8Array.from(filtered))),
+    chunk("IEND", new Uint8Array()),
+  ];
   return Uint8Array.from(parts.flatMap((part) => [...part]));
 };
 

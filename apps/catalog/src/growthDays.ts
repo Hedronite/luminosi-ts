@@ -18,7 +18,9 @@ export function growth(assets: readonly AssetMeta[], order: readonly AssetKind[]
     .map(([date, list]) => ({
       date,
       assets: list,
-      byKind: order.map((kind): readonly [AssetKind, number] => [kind, list.filter((a) => a.kind === kind).length]).filter(([, n]) => n > 0),
+      byKind: order
+        .map((kind): readonly [AssetKind, number] => [kind, list.filter((a) => a.kind === kind).length])
+        .filter(([, n]) => n > 0),
     }));
 }
 

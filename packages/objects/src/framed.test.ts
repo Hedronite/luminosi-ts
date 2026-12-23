@@ -15,7 +15,8 @@ describe("createFramedSolid", () => {
     expect(faces).toBeInstanceOf(Mesh);
     expect(tubes).toBeInstanceOf(InstancedMesh);
     expect(beads).toBeInstanceOf(InstancedMesh);
-    if (!(tubes instanceof InstancedMesh) || !(beads instanceof InstancedMesh)) throw new Error("expected instanced edges and beads");
+    if (!(tubes instanceof InstancedMesh) || !(beads instanceof InstancedMesh))
+      throw new Error("expected instanced edges and beads");
     expect(tubes.count).toBe(edges(solid).length);
     expect(beads.count).toBe(solid.vertices.length);
     expect(tubes.material).toBe(metal);
@@ -47,6 +48,8 @@ describe("createFramedSolid", () => {
     const group = createFramedSolid(platonic("tetrahedron"), { faces: glass, edges: metal, vertices: bead });
     const beads = group.getObjectByName("vertices");
     expect(beads instanceof InstancedMesh ? beads.material : undefined).toBe(bead);
-    expect(() => createFramedSolid(platonic("cube"), { faces: glass, edges: metal, edgeRadius: -1 })).toThrow(RangeError);
+    expect(() => createFramedSolid(platonic("cube"), { faces: glass, edges: metal, edgeRadius: -1 })).toThrow(
+      RangeError,
+    );
   });
 });

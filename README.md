@@ -46,16 +46,16 @@ The core packages are pure TypeScript with no React or JSX dependency. React and
 
 How the languages, renderers, and build pipelines fit together: [STACK.md](STACK.md).
 
-| | |
-|---|---|
-| Scope | `@hedronite/lts-*` (12 workspace packages) |
-| Runtime / Build | Bun `1.4.4`, Turborepo, Nix flake (`flake.nix`) |
-| Language | TypeScript `6.0` (strict, erasable syntax, Zod boundaries) |
-| Renderer | Three.js `0.187` `WebGPURenderer` (WebGPU + WebGL 2 fallback) |
+|                   |                                                               |
+| ----------------- | ------------------------------------------------------------- |
+| Scope             | `@hedronite/lts-*` (12 workspace packages)                    |
+| Runtime / Build   | Bun `1.4.4`, Turborepo, Nix flake (`flake.nix`)               |
+| Language          | TypeScript `6.0` (strict, erasable syntax, Zod boundaries)    |
+| Renderer          | Three.js `0.187` `WebGPURenderer` (WebGPU + WebGL 2 fallback) |
 | Registered assets | 112 core assets across 7 kinds + 15 icon packs (11,013 icons) |
-| Looks | 31 contrast-tested presets (plus seed-based look generator) |
-| Version | **0.0.0** (pre-release) · [roadmap](ROADMAP.md) |
-| License | [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE) |
+| Looks             | 31 contrast-tested presets (plus seed-based look generator)   |
+| Version           | **0.0.0** (pre-release) · [roadmap](ROADMAP.md)               |
+| License           | [MIT](LICENSE-MIT) OR [Apache-2.0](LICENSE-APACHE)            |
 
 ## Quick start
 
@@ -102,23 +102,24 @@ A validated `lts-scene` document can be dropped into plain HTML or Astro with th
 
 ## What you get
 
-| Surface / Arsenal | What ships today |
-|---|---|
-| **Icons** | 37 core stroke icons (pure TS data + optional `/react` components) plus 15 icon packs totalling **11,013 icons** — Lucide, Famicons, CoreUI, Stash, Isocons (credited), and `hedronite-solids` (35 isometric icons generated directly from `packages/primitives`). |
-| **Primitives** | 35 properly scaled, centered, typed geometric primitives (Platonic, Archimedean, and utility solids) with explicit poly budgets. |
-| **Objects** | 7 composable 3D objects built from typed glTF/GLB wrappers (meshopt-compressed from JSON source data) and `ObjectSpec` v2 procedural specs supporting `repeat`, `extrude`, `sweep`, `tube`, Hershey stroke text, and per-part TSL shaders. |
-| **Materials & Finishes** | 13 PBR material presets (neutral, metallic, glass, clearcoat, fabric sheen, frosted glass, thin-film iridescent, anodized metal, rubber, and more) plus 5 procedural TSL surface finishes (`brushed`, `weave`, `grain`, `orange-peel`, `frost`) with zero texture files. |
-| **Shaders & PostFX** | 8 TSL shaders (refraction, dissolve, hologram, toon outline, soap film, and more) and 8 post-processing screen effects (dither, ASCII, grain, scan, CRT, lens, smoke, and more) with live uniform updates and no rebuilds on look changes. |
-| **Scene Kits & Environments** | 4 prebuilt scene kits, procedural room environments, optional credited CC0 HDRIs, shadows, TSL bloom, depth of field, per-look tone mapping, and a lite quality tier. |
-| **Looks & Interface Tokens** | 31 WCAG AA contrast-tested looks (Core, VirtualMachinist, Omarchy converted themes, and 4 seed-generated looks via `generateLook`), scene lighting tokens, and full interface scales (type, spacing, radius, elevation, duration, easing) emitted into Tailwind 4 `@theme`. |
-| **Scene Documents & Motion** | Versioned `lts-scene` JSON schema with migrations, reference validation, motion tracks with reduced-motion rest poses, `<lts-scene>` custom element, and code emission to standalone TSX, vanilla Three.js, canonical JSON, or share links with credits attached. |
-| **Catalog & Playground** | Interactive Vite + React browser for every asset, icon pack, look, shader, effect, growth timeline, open-source provenance view, and a document-backed 3D playground with undo/redo, transforms, lighting, finishes, and export. |
-| **Astro Site** | Static dogfood page (`apps/site`) running `<lts-scene>` and workspace tokens under strict hashed CSP. |
+| Surface / Arsenal             | What ships today                                                                                                                                                                                                                                                            |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Icons**                     | 37 core stroke icons (pure TS data + optional `/react` components) plus 15 icon packs totalling **11,013 icons** — Lucide, Famicons, CoreUI, Stash, Isocons (credited), and `hedronite-solids` (35 isometric icons generated directly from `packages/primitives`).          |
+| **Primitives**                | 35 properly scaled, centered, typed geometric primitives (Platonic, Archimedean, and utility solids) with explicit poly budgets.                                                                                                                                            |
+| **Objects**                   | 7 composable 3D objects built from typed glTF/GLB wrappers (meshopt-compressed from JSON source data) and `ObjectSpec` v2 procedural specs supporting `repeat`, `extrude`, `sweep`, `tube`, Hershey stroke text, and per-part TSL shaders.                                  |
+| **Materials & Finishes**      | 13 PBR material presets (neutral, metallic, glass, clearcoat, fabric sheen, frosted glass, thin-film iridescent, anodized metal, rubber, and more) plus 5 procedural TSL surface finishes (`brushed`, `weave`, `grain`, `orange-peel`, `frost`) with zero texture files.    |
+| **Shaders & PostFX**          | 8 TSL shaders (refraction, dissolve, hologram, toon outline, soap film, and more) and 8 post-processing screen effects (dither, ASCII, grain, scan, CRT, lens, smoke, and more) with live uniform updates and no rebuilds on look changes.                                  |
+| **Scene Kits & Environments** | 4 prebuilt scene kits, procedural room environments, optional credited CC0 HDRIs, shadows, TSL bloom, depth of field, per-look tone mapping, and a lite quality tier.                                                                                                       |
+| **Looks & Interface Tokens**  | 31 WCAG AA contrast-tested looks (Core, VirtualMachinist, Omarchy converted themes, and 4 seed-generated looks via `generateLook`), scene lighting tokens, and full interface scales (type, spacing, radius, elevation, duration, easing) emitted into Tailwind 4 `@theme`. |
+| **Scene Documents & Motion**  | Versioned `lts-scene` JSON schema with migrations, reference validation, motion tracks with reduced-motion rest poses, `<lts-scene>` custom element, and code emission to standalone TSX, vanilla Three.js, canonical JSON, or share links with credits attached.           |
+| **Catalog & Playground**      | Interactive Vite + React browser for every asset, icon pack, look, shader, effect, growth timeline, open-source provenance view, and a document-backed 3D playground with undo/redo, transforms, lighting, finishes, and export.                                            |
+| **Astro Site**                | Static dogfood page (`apps/site`) running `<lts-scene>` and workspace tokens under strict hashed CSP.                                                                                                                                                                       |
 
 ## Package Boundaries
 
 Monorepo managed with Bun workspaces and Turborepo, with a Nix flake for the reproducible shell. Package boundaries are enforced in CI by [`.dependency-cruiser.cjs`](.dependency-cruiser.cjs).
 
+<!-- prettier-ignore -->
 | Package | Scope | Responsibility | Notes |
 |---------|-------|----------------|-------|
 | `core` | `@hedronite/lts-core` | Asset registry, typed metadata (Zod), manifests, versioning, shared types | Zero runtime deps beyond Zod. Pure TS. |
@@ -141,13 +142,16 @@ Monorepo managed with Bun workspaces and Turborepo, with a Nix flake for the rep
 | `adapters` | `@hedronite/lts-adapters` | R3F components, `WebGPUCanvas` (`./webgpu`), motion/reduced-motion hooks, vanilla helpers | TSX. React + R3F optional peers. Every viewport uses `WebGPURenderer` and publishes its backend readout. |
 
 **Apps (not published):**
+
 - `catalog` — interactive visual browser and progressive showcase, with a scene playground, open-source provenance view, and growth timeline
 - `site` — an Astro page that dogfoods the library from a built island and `<lts-scene>`
 
 **Tools (not published):**
+
 - `tools/` — CLIs and pipelines for `lumin`, asset/model building and budget validation (`tool-assets`), icon and solid generation (`tool-icons`, `tool-solids`), object/look/vendor generators, `scene-emit` verification, deterministic stills, and the vendored Python `img-to-object` reconstruction forge.
 
 **Boundary rules:**
+
 - No circular dependencies.
 - `core` and `tokens` are the only shared foundation.
 - `objects` may build on `primitives`, `materials`, and on-demand `shaders`; `scenes` may compose `primitives`, `materials`, and `shaders`. Other libraries import only `core` and `tokens`.
@@ -163,15 +167,15 @@ Agents reach LuminosiTS through `lumin`, a CLI that prints one JSON envelope (`{
 
 Why skills come first: a skill keeps context cost to a few dozen tokens until invoked and runs fixed Nushell over a versioned JSON contract, rather than pushing every tool schema into context on every turn.
 
-| Skill | Purpose |
-|---|---|
-| `lumin` | Read-only library lookup: `search`, `show` (with snippets), `list`, `kinds`, `packages`, `icon-packs`, `budgets`, `boundaries`. |
-| `lumin-scene` | Primary path for `lts-scene` documents: `validate`, `diff`, `patch`, `export` (TSX, vanilla JS, canonical JSON, or share link). |
-| `lumin-check` | Runs the repo verification gate with one summary per step. |
-| `lumin-new` | Scaffolds source icons or reconstructs an `ObjectSpec` from a reference photo and scores it side by side. |
-| `lumin-ui` | Scripted UI quality review: JSX/Astro rules, WCAG contrast across all looks, and rendered reflow/focus/target-size/reduced-motion checks. |
-| `lumin-motion` | Motion-as-data reference: tracks, clips, drivers, triggers, rest poses, and reduced-motion rules. |
-| `lumin-adopt` | Studies vendored open-source work, enforces the license gate, and plans provenance-tracked ports or skill adoptions. |
+| Skill          | Purpose                                                                                                                                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `lumin`        | Read-only library lookup: `search`, `show` (with snippets), `list`, `kinds`, `packages`, `icon-packs`, `budgets`, `boundaries`.           |
+| `lumin-scene`  | Primary path for `lts-scene` documents: `validate`, `diff`, `patch`, `export` (TSX, vanilla JS, canonical JSON, or share link).           |
+| `lumin-check`  | Runs the repo verification gate with one summary per step.                                                                                |
+| `lumin-new`    | Scaffolds source icons or reconstructs an `ObjectSpec` from a reference photo and scores it side by side.                                 |
+| `lumin-ui`     | Scripted UI quality review: JSX/Astro rules, WCAG contrast across all looks, and rendered reflow/focus/target-size/reduced-motion checks. |
+| `lumin-motion` | Motion-as-data reference: tracks, clips, drivers, triggers, rest poses, and reduced-motion rules.                                         |
+| `lumin-adopt`  | Studies vendored open-source work, enforces the license gate, and plans provenance-tracked ports or skill adoptions.                      |
 
 **Scene documents (primary path):**
 
@@ -191,12 +195,7 @@ Without Nushell, `bun run lumin scene validate|diff|patch|export` prints the exa
   "mcpServers": {
     "lumin": {
       "command": "bun",
-      "args": [
-        "/path/to/luminosi-ts/tools/lumin/src/cli.ts",
-        "mcp",
-        "--root",
-        "/path/to/your/documents"
-      ]
+      "args": ["/path/to/luminosi-ts/tools/lumin/src/cli.ts", "mcp", "--root", "/path/to/your/documents"]
     }
   }
 }
@@ -217,26 +216,26 @@ The server reads files only under a configured `--root`, writes output files onl
 
 LuminosiTS treats bundle size, frame discipline, accessibility, contrast, and visual parity as CI-enforced contracts rather than guidelines:
 
-| Bar | Measured on `main` |
-|---|---|
-| **Budgets (`assets/budgets.json`)** | 34/34 lines enforced on every build — including `catalog-gallery` (126.8 KB gzip), `scene-element` (3.0 KB gzip), `catalog-css` (9.6 KB gzip), `site-css` (4.0 KB gzip), 3D chunks, draw calls & triangle counts per object, 75 posters, goldens, and the 35-icon `hedronite-solids` pack. |
-| **End-to-end & Accessibility** | 280 Playwright browser tests (smoke, keyboard orbit, reduced motion, pause-draws-nothing, memory/disposal cycles, CSP, and axe-core accessibility) run against both Vite preview and the Caddy container in balanced CI shards. |
-| **WebGPU lane** | 59 Playwright tests run on a real GPU backend asserting `data-renderer="webgpu"` across catalog stages, finishes, effects, playground, and `<lts-scene>`. |
-| **Visual goldens & Round-trip scenes** | 76 golden image checks and 4 scene-document emit-and-render round-trip checks (`e2e:golden`, `e2e:scenes`). |
-| **Contrast & UI gate** | Every text token pair in all 31 looks is WCAG AA verified; `generateLook` passed 10,000,000+ fuzzed seeds with zero contrast failures; `lumin-ui review` approves both catalog and site with 0 findings. |
-| **Static analysis** | Strict TypeScript 6.0, type-aware ESLint, `dependency-cruiser`, `knip`, generator freshness checks (`icons`, `solids`, `objects`, `looks`, `vendor`), and skill sync checks. |
+| Bar                                    | Measured on `main`                                                                                                                                                                                                                                                                         |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Budgets (`assets/budgets.json`)**    | 34/34 lines enforced on every build — including `catalog-gallery` (126.8 KB gzip), `scene-element` (3.0 KB gzip), `catalog-css` (9.6 KB gzip), `site-css` (4.0 KB gzip), 3D chunks, draw calls & triangle counts per object, 75 posters, goldens, and the 35-icon `hedronite-solids` pack. |
+| **End-to-end & Accessibility**         | 280 Playwright browser tests (smoke, keyboard orbit, reduced motion, pause-draws-nothing, memory/disposal cycles, CSP, and axe-core accessibility) run against both Vite preview and the Caddy container in balanced CI shards.                                                            |
+| **WebGPU lane**                        | 59 Playwright tests run on a real GPU backend asserting `data-renderer="webgpu"` across catalog stages, finishes, effects, playground, and `<lts-scene>`.                                                                                                                                  |
+| **Visual goldens & Round-trip scenes** | 76 golden image checks and 4 scene-document emit-and-render round-trip checks (`e2e:golden`, `e2e:scenes`).                                                                                                                                                                                |
+| **Contrast & UI gate**                 | Every text token pair in all 31 looks is WCAG AA verified; `generateLook` passed 10,000,000+ fuzzed seeds with zero contrast failures; `lumin-ui review` approves both catalog and site with 0 findings.                                                                                   |
+| **Static analysis**                    | Strict TypeScript 6.0, type-aware ESLint, `dependency-cruiser`, `knip`, generator freshness checks (`icons`, `solids`, `objects`, `looks`, `vendor`), and skill sync checks.                                                                                                               |
 
 ## Limits
 
-| | Today |
-|---|---|
-| **npm publishing** | Not published yet. All `@hedronite/lts-*` packages and `@hedronite/lumin` are `"private": true` at `0.0.0`. The release mechanics are ready and wait for a go-ahead ([RELEASING.md](RELEASING.md)). Consume from a local clone or workspace. |
-| **Public hosted catalog** | Not deployed publicly yet (`F2`). The Cloudflare Pages files and workflow are ready and wait for a go-ahead ([RELEASING.md](RELEASING.md)). Run locally with `bun run dev` or `docker compose up -d --build`. |
-| **Component copy CLI (`lumin add`)** | Not built yet (`F3`). Copy snippets from the catalog or `lumin show <id>` today. |
-| **Token interchange** | W3C Design Tokens and Figma variable import/export are not built yet (`F5`). Omarchy `colors.toml` conversion (`bun run looks:convert`) works today. |
-| **Stills & video export CLI** | Deterministic scene frame/video export for end users is not built yet (`F6`; internal poster/golden tooling lives in `tools/stills`). |
-| **WebGPU testing in CI** | GitHub Actions runners use software WebGL 2 (`data-renderer="webgl2"`). Real WebGPU verification (`bun run e2e:webgpu`) requires a host with a GPU. |
-| **Vendored raw trees** | Raw upstream sources are not committed. Run `bun run vendor:fetch` once per clone before vendor checks or browsing the catalog's Open source view. |
+|                                      | Today                                                                                                                                                                                                                                        |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **npm publishing**                   | Not published yet. All `@hedronite/lts-*` packages and `@hedronite/lumin` are `"private": true` at `0.0.0`. The release mechanics are ready and wait for a go-ahead ([RELEASING.md](RELEASING.md)). Consume from a local clone or workspace. |
+| **Public hosted catalog**            | Not deployed publicly yet (`F2`). The Cloudflare Pages files and workflow are ready and wait for a go-ahead ([RELEASING.md](RELEASING.md)). Run locally with `bun run dev` or `docker compose up -d --build`.                                |
+| **Component copy CLI (`lumin add`)** | Not built yet (`F3`). Copy snippets from the catalog or `lumin show <id>` today.                                                                                                                                                             |
+| **Token interchange**                | W3C Design Tokens and Figma variable import/export are not built yet (`F5`). Omarchy `colors.toml` conversion (`bun run looks:convert`) works today.                                                                                         |
+| **Stills & video export CLI**        | Deterministic scene frame/video export for end users is not built yet (`F6`; internal poster/golden tooling lives in `tools/stills`).                                                                                                        |
+| **WebGPU testing in CI**             | GitHub Actions runners use software WebGL 2 (`data-renderer="webgl2"`). Real WebGPU verification (`bun run e2e:webgpu`) requires a host with a GPU.                                                                                          |
+| **Vendored raw trees**               | Raw upstream sources are not committed. Run `bun run vendor:fetch` once per clone before vendor checks or browsing the catalog's Open source view.                                                                                           |
 
 ## Status
 

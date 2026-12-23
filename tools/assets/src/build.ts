@@ -25,7 +25,14 @@ const sceneSchema = z
   .object({
     generator: z.literal("crystal-cluster"),
     options: z.object({ count: z.number().int(), spread: z.number(), seed: z.number().int() }).strict(),
-    material: z.object({ name: z.string(), color: z.string().regex(/^#[0-9a-f]{6}$/i), roughness: z.number(), metalness: z.number() }).strict(),
+    material: z
+      .object({
+        name: z.string(),
+        color: z.string().regex(/^#[0-9a-f]{6}$/i),
+        roughness: z.number(),
+        metalness: z.number(),
+      })
+      .strict(),
   })
   .strict();
 
@@ -103,19 +110,34 @@ function measure(document: Document): Pick<Report, "triangles" | "drawCalls"> {
 }
 
 await MeshoptEncoder.ready;
-const io = new WebIO().registerExtensions([EXTMeshoptCompression, KHRMeshQuantization]).registerDependencies({ "meshopt.encoder": MeshoptEncoder });
+const io = new WebIO()
+  .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
+  .registerDependencies({ "meshopt.encoder": MeshoptEncoder });
 const { models: budgets } = await loadBudgets(root);
-const ids = (await readdir(sourceDir)).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -".json".length)).sort();
+const ids = (await readdir(sourceDir))
+  .filter((f) => f.endsWith(".json"))
+  .map((f) => f.slice(0, -".json".length))
+  .sort();
 
 await mkdir(join(outDir, "models"), { recursive: true });
 
 async function buildOne(id: string): Promise<readonly [string, Report, readonly string[]]> {
   const scene = sceneSchema.parse(JSON.parse(await readFile(join(sourceDir, `${id}.json`), "utf8")));
   const document = buildDocument(scene);
-  await document.transform(flatten(), joinPrimitives({ keepNamed: false }), weld(), quantize(), meshopt({ encoder: MeshoptEncoder, level: "medium" }));
+  await document.transform(
+    flatten(),
+    joinPrimitives({ keepNamed: false }),
+    weld(),
+    quantize(),
+    meshopt({ encoder: MeshoptEncoder, level: "medium" }),
+  );
   const glb = await io.writeBinary(document);
   await writeFile(join(outDir, "models", `${id}.glb`), glb);
-  const entry: Report = { ...measure(document), bytes: glb.byteLength, brotliBytes: brotliCompressSync(glb).byteLength };
+  const entry: Report = {
+    ...measure(document),
+    bytes: glb.byteLength,
+    brotliBytes: brotliCompressSync(glb).byteLength,
+  };
   const budget = budgets[id];
   if (budget === undefined) return [id, entry, [`${id}: no model budget in assets/budgets.json`]];
   const over = (["triangles", "drawCalls", "brotliBytes"] as const)

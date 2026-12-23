@@ -8,16 +8,68 @@ import { createFramedSolid, recolorObject } from "@hedronite/lts-objects/three";
 import { screenEffectSchemas, type ScreenEffectConfig } from "@hedronite/lts-postfx";
 import type * as Postfx from "@hedronite/lts-postfx/three";
 import { isPrimitiveId, primitive } from "@hedronite/lts-primitives";
-import { applyStudioLightsPalette, createStudioLights, disposeObject, findStudioLight } from "@hedronite/lts-primitives/three";
+import {
+  applyStudioLightsPalette,
+  createStudioLights,
+  disposeObject,
+  findStudioLight,
+} from "@hedronite/lts-primitives/three";
 import { loadDescriptors } from "@hedronite/lts-registry";
 import { isEffectId } from "@hedronite/lts-shaders";
 import type { EffectClock, EffectHandle } from "@hedronite/lts-shaders/three";
-import { BLACK, duskLightTints, hedronite, mixHex, neutral, presets, sceneLighting, WHITE, type Hex, type ScenePalette, type ToneMapping } from "@hedronite/lts-tokens";
-import { ACESFilmicToneMapping, AgXToneMapping, BackSide, BoxGeometry, BufferGeometry, DataTexture, DirectionalLight, EquirectangularReflectionMapping, Group, Light, Mesh, MeshLambertMaterial, MeshStandardMaterial, NeutralToneMapping, NoToneMapping, Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PointLight, Scene, ShadowMaterial, Vector2, type Material, type ShadowMapType, type Texture, type ToneMapping as ThreeToneMapping } from "three";
+import {
+  BLACK,
+  duskLightTints,
+  hedronite,
+  mixHex,
+  neutral,
+  presets,
+  sceneLighting,
+  WHITE,
+  type Hex,
+  type ScenePalette,
+  type ToneMapping,
+} from "@hedronite/lts-tokens";
+import {
+  ACESFilmicToneMapping,
+  AgXToneMapping,
+  BackSide,
+  BoxGeometry,
+  BufferGeometry,
+  DataTexture,
+  DirectionalLight,
+  EquirectangularReflectionMapping,
+  Group,
+  Light,
+  Mesh,
+  MeshLambertMaterial,
+  MeshStandardMaterial,
+  NeutralToneMapping,
+  NoToneMapping,
+  Object3D,
+  PCFShadowMap,
+  PerspectiveCamera,
+  PlaneGeometry,
+  PointLight,
+  Scene,
+  ShadowMaterial,
+  Vector2,
+  type Material,
+  type ShadowMapType,
+  type Texture,
+  type ToneMapping as ThreeToneMapping,
+} from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { WebGPURenderer } from "three/webgpu";
 import { z } from "zod";
-import type { EnvironmentKind, Scene as SceneDocument, SceneEnvironment, SceneNode, SceneStage, SceneSurface } from "./index.js";
+import type {
+  EnvironmentKind,
+  Scene as SceneDocument,
+  SceneEnvironment,
+  SceneNode,
+  SceneStage,
+  SceneSurface,
+} from "./index.js";
 import { createMotion, propertyOf, type MotionInput, type TrackValue } from "./motion/index.js";
 import { ROOM_BLUR, ROOM_SPECS, STUDIO_BLUR, type RoomColorExpr, type RoomColorToken } from "./rooms.js";
 
@@ -53,7 +105,8 @@ const TOKEN_HEX: Readonly<Record<RoomColorToken, Hex>> = {
   "dusk.ambient": duskLightTints.ambient,
 };
 
-const resolveRoomColor = (expr: RoomColorExpr): Hex => (typeof expr === "string" ? TOKEN_HEX[expr] : mixHex(TOKEN_HEX[expr[1]], TOKEN_HEX[expr[2]], expr[3]));
+const resolveRoomColor = (expr: RoomColorExpr): Hex =>
+  typeof expr === "string" ? TOKEN_HEX[expr] : mixHex(TOKEN_HEX[expr[1]], TOKEN_HEX[expr[2]], expr[3]);
 
 /** Creates the named procedural environment room (`studio`, `gallery`, `dusk`, or `noir`) and its PMREM blur sigma. */
 export function createRoom(kind: EnvironmentKind): RoomScene {
@@ -65,7 +118,11 @@ export function createRoom(kind: EnvironmentKind): RoomScene {
 
   const geometry = new BoxGeometry();
   geometry.deleteAttribute("uv");
-  const wallMat = new MeshStandardMaterial({ color: resolveRoomColor(spec.wall), roughness: spec.roughness, side: BackSide });
+  const wallMat = new MeshStandardMaterial({
+    color: resolveRoomColor(spec.wall),
+    roughness: spec.roughness,
+    side: BackSide,
+  });
   const contactMat = new MeshStandardMaterial({ color: resolveRoomColor(spec.contact), roughness: 1 });
   const materials: (MeshStandardMaterial | MeshLambertMaterial)[] = [wallMat, contactMat];
 
@@ -86,7 +143,11 @@ export function createRoom(kind: EnvironmentKind): RoomScene {
   scene.add(light);
 
   for (const [index, [colorExpr, intensity, x, y, z, sx, sy, sz]] of spec.cards.entries()) {
-    const material = new MeshLambertMaterial({ color: BLACK, emissive: resolveRoomColor(colorExpr), emissiveIntensity: intensity });
+    const material = new MeshLambertMaterial({
+      color: BLACK,
+      emissive: resolveRoomColor(colorExpr),
+      emissiveIntensity: intensity,
+    });
     materials.push(material);
     const mesh = new Mesh(geometry, material);
     mesh.name = `card-${String(index)}`;
@@ -145,12 +206,19 @@ export interface BakedEnvironment {
  * Resolves a scene environment descriptor into a PMREM target. When `environment.hdri` is given, loads and prefilters it,
  * falling back gracefully to the procedural room on fetch, decode, or generator failure with zero leaked textures.
  */
-export async function bakeEnvironmentTarget(generator: RoomGenerator, environment: Pick<SceneEnvironment, "kind" | "hdri">, options: BakeEnvironmentOptions = {}): Promise<BakedEnvironment> {
+export async function bakeEnvironmentTarget(
+  generator: RoomGenerator,
+  environment: Pick<SceneEnvironment, "kind" | "hdri">,
+  options: BakeEnvironmentOptions = {},
+): Promise<BakedEnvironment> {
   if (environment.hdri !== undefined && generator.fromEquirectangular !== undefined) {
     const loader = options.hdriLoader ?? defaultHdriLoader;
     let equirectangular: Texture | undefined;
     try {
-      equirectangular = await loader(environment.hdri.url, options.signal === undefined ? {} : { signal: options.signal });
+      equirectangular = await loader(
+        environment.hdri.url,
+        options.signal === undefined ? {} : { signal: options.signal },
+      );
       // The catch below frees the texture and the generator.
       if (options.signal?.aborted) throw new Error("environment load aborted");
       const target = generator.fromEquirectangular(equirectangular);
@@ -362,42 +430,60 @@ const stackEntries = z.array(
 
 const isObject = (value: unknown): value is Object3D => value instanceof Object3D;
 
-const hasShader = (surface: SceneSurface | undefined): surface is Extract<SceneSurface, { shader: string }> => surface !== undefined && "shader" in surface;
+const hasShader = (surface: SceneSurface | undefined): surface is Extract<SceneSurface, { shader: string }> =>
+  surface !== undefined && "shader" in surface;
 
 type MaterialSurface = Extract<SceneSurface, { material: string }>;
 
 /** A finish's parameters over its defaults, checked. */
-const finishParams = (finish: { readonly id: FinishId; readonly params?: Readonly<Record<string, unknown>> }): Readonly<Record<string, unknown>> =>
+const finishParams = (finish: {
+  readonly id: FinishId;
+  readonly params?: Readonly<Record<string, unknown>>;
+}): Readonly<Record<string, unknown>> =>
   finishSchemas[finish.id].parse({ ...finishDefaultParams[finish.id], ...finish.params });
 
-const hasFinish = (surface: SceneSurface | undefined): surface is MaterialSurface & { readonly finish: { readonly id: FinishId; readonly params?: Readonly<Record<string, unknown>> } } =>
-  surface !== undefined && "material" in surface && surface.finish !== undefined;
+const hasFinish = (
+  surface: SceneSurface | undefined,
+): surface is MaterialSurface & {
+  readonly finish: { readonly id: FinishId; readonly params?: Readonly<Record<string, unknown>> };
+} => surface !== undefined && "material" in surface && surface.finish !== undefined;
 
 /** What must rebuild a node versus what may move in place (shader params, finish params). */
 const surfaceKey = (surface: SceneSurface): unknown => {
   if (hasShader(surface)) return ["shader", surface.shader];
-  if (hasFinish(surface)) return ["material", surface.material, "finish", surface.finish.id, stable(surface.params ?? {})];
+  if (hasFinish(surface))
+    return ["material", surface.material, "finish", surface.finish.id, stable(surface.params ?? {})];
   return stable(surface);
 };
 
 /** The parts of a node that cannot be written in place: its asset (a framed solid's edges included) and its surface, apart from a shader's or finish's parameters. */
-const buildKey = ({ asset, surface }: SceneNode): string => JSON.stringify([stable(asset), surface === undefined ? null : surfaceKey(surface)]);
+const buildKey = ({ asset, surface }: SceneNode): string =>
+  JSON.stringify([stable(asset), surface === undefined ? null : surfaceKey(surface)]);
 
 /** `value` with every object's keys in order, so two equal values give one text. */
 function stable(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stable);
-  if (typeof value === "object" && value !== null) return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, each]) => [key, stable(each)]));
+  if (typeof value === "object" && value !== null)
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([key, each]) => [key, stable(each)]),
+    );
   return value;
 }
 
-const sameValues = (a: Readonly<Record<string, unknown>> | undefined, b: Readonly<Record<string, unknown>> | undefined): boolean => JSON.stringify(stable(a ?? {})) === JSON.stringify(stable(b ?? {}));
+const sameValues = (
+  a: Readonly<Record<string, unknown>> | undefined,
+  b: Readonly<Record<string, unknown>> | undefined,
+): boolean => JSON.stringify(stable(a ?? {})) === JSON.stringify(stable(b ?? {}));
 
 const isHex = (value: string): value is Hex => /^#[0-9a-f]{6}$/.test(value);
 
 function lookOf(look: SceneDocument["look"]): ScenePalette {
   if (typeof look !== "string") {
     const { base, accent, metal, glass, emissive } = look;
-    if (!isHex(base) || !isHex(accent) || !isHex(metal) || !isHex(glass) || !isHex(emissive)) throw new RangeError("the scene's look has a color that is not #rrggbb");
+    if (!isHex(base) || !isHex(accent) || !isHex(metal) || !isHex(glass) || !isHex(emissive))
+      throw new RangeError("the scene's look has a color that is not #rrggbb");
     return { base, accent, metal, glass, emissive };
   }
   const found = presets.find((preset) => preset.id === look);
@@ -406,7 +492,10 @@ function lookOf(look: SceneDocument["look"]): ScenePalette {
 }
 
 /** The scene colors with `material`'s own color slot replaced by the accent: edges and beads take the accent. */
-const accented = (palette: ScenePalette, material: MaterialId): ScenePalette => ({ ...palette, [materialPreset(material).color]: palette.accent });
+const accented = (palette: ScenePalette, material: MaterialId): ScenePalette => ({
+  ...palette,
+  [materialPreset(material).color]: palette.accent,
+});
 
 function descriptorOf(registry: DescriptorRegistry, id: string): AssetDescriptor {
   const found = registry.get(id);
@@ -423,12 +512,26 @@ interface Surface {
 }
 
 /** A material preset, or a surface shader (its module loads here, on demand). */
-async function makeSurface(surface: SceneSurface, palette: ScenePalette, clock: EffectClock | undefined): Promise<Surface> {
+async function makeSurface(
+  surface: SceneSurface,
+  palette: ScenePalette,
+  clock: EffectClock | undefined,
+): Promise<Surface> {
   if (hasShader(surface)) {
     if (!isEffectId(surface.shader)) throw new RangeError(`no surface shader "${surface.shader}"`);
     const { createEffect, applyPalette } = await import("@hedronite/lts-shaders/three");
     const effect = createEffect(surface.shader, surface.params ?? {}, palette, clock === undefined ? {} : { clock });
-    return { material: effect.material, shader: effect, finish: undefined, recolor: (look) => { applyPalette(effect, look); }, dispose: () => { effect.dispose(); } };
+    return {
+      material: effect.material,
+      shader: effect,
+      finish: undefined,
+      recolor: (look) => {
+        applyPalette(effect, look);
+      },
+      dispose: () => {
+        effect.dispose();
+      },
+    };
   }
   if (!isMaterialId(surface.material)) throw new RangeError(`no material "${surface.material}"`);
   if (hasFinish(surface)) {
@@ -438,14 +541,40 @@ async function makeSurface(surface: SceneSurface, palette: ScenePalette, clock: 
     const { createFinishedMaterial, applyFinishPalette } = await import("@hedronite/lts-materials/finished");
     const parsedParams = finishSchemas[finishId].parse(surface.finish.params ?? {});
     const handle = createFinishedMaterial(surface.material, finishId, parsedParams, palette);
-    return { material: handle.material, shader: undefined, finish: handle, recolor: (look) => { applyFinishPalette(handle, look); }, dispose: () => { handle.dispose(); } };
+    return {
+      material: handle.material,
+      shader: undefined,
+      finish: handle,
+      recolor: (look) => {
+        applyFinishPalette(handle, look);
+      },
+      dispose: () => {
+        handle.dispose();
+      },
+    };
   }
   const material = createMaterial(surface.material, palette);
-  return { material, shader: undefined, finish: undefined, recolor: (look) => { paintMaterials(material, look); }, dispose: () => { material.dispose(); } };
+  return {
+    material,
+    shader: undefined,
+    finish: undefined,
+    recolor: (look) => {
+      paintMaterials(material, look);
+    },
+    dispose: () => {
+      material.dispose();
+    },
+  };
 }
 
 /** Builds one node's object. Whatever it made is freed again if a later step fails or `signal` aborts. */
-async function buildNode(node: SceneNode, palette: ScenePalette, registry: DescriptorRegistry, clock: EffectClock | undefined, signal: AbortSignal): Promise<Built> {
+async function buildNode(
+  node: SceneNode,
+  palette: ScenePalette,
+  registry: DescriptorRegistry,
+  clock: EffectClock | undefined,
+  signal: AbortSignal,
+): Promise<Built> {
   const { asset, surface } = node;
   const freed: (() => void)[] = [];
   const recolors: ((palette: ScenePalette) => void)[] = [];
@@ -457,11 +586,15 @@ async function buildNode(node: SceneNode, palette: ScenePalette, registry: Descr
       const built = await descriptorOf(registry, asset.id).build(asset.params, palette, { signal });
       if (!isObject(built)) throw new TypeError(`${asset.id} does not build an object`);
       object = built;
-      recolors.push((look) => { recolorObject(built, look); });
+      recolors.push((look) => {
+        recolorObject(built, look);
+      });
     } else if (asset.kind === "primitive") {
       const geometry = await descriptorOf(registry, asset.id).build(asset.params, palette, { signal });
       if (!(geometry instanceof BufferGeometry)) throw new TypeError(`${asset.id} does not build a geometry`);
-      freed.push(() => { geometry.dispose(); });
+      freed.push(() => {
+        geometry.dispose();
+      });
       const made = await makeSurface(surface ?? { material: "satin" }, palette, clock);
       freed.push(made.dispose);
       shader = made.shader;
@@ -471,7 +604,9 @@ async function buildNode(node: SceneNode, palette: ScenePalette, registry: Descr
     } else {
       if (!isPrimitiveId(asset.id)) throw new RangeError(`no primitive "${asset.id}"`);
       // The solid's own parameter is its primitive's (`scale`): it scales the whole framed solid, edges and beads with it.
-      const { scale } = z.object({ scale: z.number().default(1) }).parse(descriptorOf(registry, asset.id).parameters.parse(asset.params ?? {}));
+      const { scale } = z
+        .object({ scale: z.number().default(1) })
+        .parse(descriptorOf(registry, asset.id).parameters.parse(asset.params ?? {}));
       const faces = await makeSurface(surface ?? { material: "glass" }, palette, clock);
       freed.push(faces.dispose);
       shader = faces.shader;
@@ -479,11 +614,15 @@ async function buildNode(node: SceneNode, palette: ScenePalette, registry: Descr
       const edgesId = asset.edges.material;
       if (!isMaterialId(edgesId)) throw new RangeError(`no material "${edgesId}"`);
       const edges = createMaterial(edgesId, palette, (look) => accented(look, edgesId));
-      freed.push(() => { edges.dispose(); });
+      freed.push(() => {
+        edges.dispose();
+      });
       const framed = createFramedSolid(primitive(asset.id), { faces: faces.material, edges });
       framed.scale.setScalar(scale);
       object = framed;
-      recolors.push((look) => { paintMaterials(framed, look); }, faces.recolor);
+      recolors.push((look) => {
+        paintMaterials(framed, look);
+      }, faces.recolor);
     }
     signal.throwIfAborted();
     const built = object;
@@ -491,7 +630,9 @@ async function buildNode(node: SceneNode, palette: ScenePalette, registry: Descr
       object: built,
       shader,
       finish,
-      recolor: (look) => { for (const recolor of recolors) recolor(look); },
+      recolor: (look) => {
+        for (const recolor of recolors) recolor(look);
+      },
       dispose: () => {
         // The object's own geometry, materials and textures first; what was made beside it (a shader's handle) after.
         disposeObject(built);
@@ -535,10 +676,14 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
       ? undefined
       : {
           scene: new Scene(),
-          baselineToneMapping: typeof Reflect.get(renderer, "toneMapping") === "number" ? renderer.toneMapping : NoToneMapping,
+          baselineToneMapping:
+            typeof Reflect.get(renderer, "toneMapping") === "number" ? renderer.toneMapping : NoToneMapping,
           baselineExposure: readNumberProp(renderer, "toneMappingExposure", 1),
           baselineShadowEnabled: hasShadowMap(renderer) ? readBoolProp(renderer.shadowMap, "enabled", false) : false,
-          baselineShadowType: hasShadowMap(renderer) && typeof Reflect.get(renderer.shadowMap, "type") === "number" ? renderer.shadowMap.type : PCFShadowMap,
+          baselineShadowType:
+            hasShadowMap(renderer) && typeof Reflect.get(renderer.shadowMap, "type") === "number"
+              ? renderer.shadowMap.type
+              : PCFShadowMap,
           environment: undefined,
           environmentKey: "",
           effects: undefined,
@@ -562,7 +707,8 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
   let envGeneration = 0;
   let envInFlightKey: string | undefined;
   let envController: AbortController | undefined;
-  const environmentSourceKey = (environment: SceneEnvironment): string => `${environment.kind}|${environment.hdri?.url ?? ""}`;
+  const environmentSourceKey = (environment: SceneEnvironment): string =>
+    `${environment.kind}|${environment.hdri?.url ?? ""}`;
 
   async function applyEnvironment(environment: SceneEnvironment): Promise<void> {
     if (renderer === undefined || stage === undefined) return;
@@ -752,7 +898,8 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
       const previous = slot.built;
       setMeshShadows(built.object, shadowsActive);
       slot.built = built;
-      if (built.finish !== undefined && hasFinish(slot.spec.surface)) built.finish.set(finishParams(slot.spec.surface.finish));
+      if (built.finish !== undefined && hasFinish(slot.spec.surface))
+        built.finish.set(finishParams(slot.spec.surface.finish));
       slot.group.add(built.object);
       if (previous !== undefined) {
         slot.group.remove(previous.object);
@@ -836,7 +983,11 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
         !sameValues(previous.surface.finish.params, node.surface.finish.params)
       ) {
         work.push(writeFinish(slot, node).then(() => undefined));
-      } else if (hasShader(node.surface) && !sameValues(hasShader(previous.surface) ? previous.surface.params : undefined, node.surface.params)) work.push(writeShader(slot, previous, node).then(() => undefined));
+      } else if (
+        hasShader(node.surface) &&
+        !sameValues(hasShader(previous.surface) ? previous.surface.params : undefined, node.surface.params)
+      )
+        work.push(writeShader(slot, previous, node).then(() => undefined));
     }
     link(next);
 
@@ -859,7 +1010,11 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
   const settle = async (work: readonly Promise<unknown>[]): Promise<void> => {
     const results = await Promise.allSettled(work);
     const failed = results.filter((result) => result.status === "rejected");
-    if (failed.length > 0) throw new AggregateError(failed.map((result): unknown => result.reason), `${String(failed.length)} part(s) of the scene could not be built`);
+    if (failed.length > 0)
+      throw new AggregateError(
+        failed.map((result): unknown => result.reason),
+        `${String(failed.length)} part(s) of the scene could not be built`,
+      );
   };
 
   const first = apply(initial);
@@ -886,7 +1041,10 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
   const NO_VALUES: ReadonlyMap<string, TrackValue> = new Map();
   function modeOf(document: SceneDocument): ReturnType<typeof createMotion> | undefined {
     if (document.tracks.length === 0) return undefined;
-    return createMotion(document, { reducedMotion: options.motion?.reducedMotion ?? reducedMotion, ...(options.motion?.replay === undefined ? {} : { replay: options.motion.replay }) });
+    return createMotion(document, {
+      reducedMotion: options.motion?.reducedMotion ?? reducedMotion,
+      ...(options.motion?.replay === undefined ? {} : { replay: options.motion.replay }),
+    });
   }
   /** A vec3 as the tracks hold one: three numbers, which is what the schema writes there. */
   const isVec3 = (value: TrackValue): value is readonly [number, number, number] =>
@@ -924,14 +1082,15 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
     buildStarts: () => buildStarts,
     buildsInFlight: () => buildsInFlight,
     effectsSettled: () =>
-      (stackOf(doc).length === 0 && !stagePostfxActive(doc.stage)) ||
-      (stage?.effects !== undefined && effectsDrawn),
+      (stackOf(doc).length === 0 && !stagePostfxActive(doc.stage)) || (stage?.effects !== undefined && effectsDrawn),
     async set(nodeId, params) {
       const slot = slots.get(nodeId);
       if (slot === undefined) throw new RangeError(`no node "${nodeId}"`);
       const surface = slot.spec.surface;
       const reg = await registry;
-      const shaderKeys = new Set(hasShader(surface) ? Object.keys(descriptorOf(reg, surface.shader).parameters.shape) : []);
+      const shaderKeys = new Set(
+        hasShader(surface) ? Object.keys(descriptorOf(reg, surface.shader).parameters.shape) : [],
+      );
       const assetKeys = new Set(Object.keys(descriptorOf(reg, slot.spec.asset.id).parameters.shape));
       const forShader: NodeParams = {};
       const forAsset: NodeParams = {};
@@ -943,8 +1102,12 @@ export function createScene(initial: SceneDocument, options: SceneOptions = {}):
       const previous = slot.spec;
       const next: SceneNode = {
         ...previous,
-        ...(Object.keys(forAsset).length === 0 ? {} : { asset: { ...previous.asset, params: { ...previous.asset.params, ...forAsset } } }),
-        ...(Object.keys(forShader).length === 0 || !hasShader(surface) ? {} : { surface: { ...surface, params: { ...surface.params, ...forShader } } }),
+        ...(Object.keys(forAsset).length === 0
+          ? {}
+          : { asset: { ...previous.asset, params: { ...previous.asset.params, ...forAsset } } }),
+        ...(Object.keys(forShader).length === 0 || !hasShader(surface)
+          ? {}
+          : { surface: { ...surface, params: { ...surface.params, ...forShader } } }),
       };
       if (Object.keys(forAsset).length > 0) {
         slot.spec = next;

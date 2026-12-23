@@ -11,8 +11,17 @@ const fromCatalog: Plugin = {
   name: "scene-modules-resolve-from-the-catalog",
   enforce: "pre",
   async resolveId(source, importer, options) {
-    if (importer === undefined || !/[\\/]e2e[\\/]scenes[\\/]/.test(importer) || source.startsWith(".") || source.startsWith("/")) return null;
-    return this.resolve(source, fileURLToPath(new URL("src/sceneStill.ts", import.meta.url)), { ...options, skipSelf: true });
+    if (
+      importer === undefined ||
+      !/[\\/]e2e[\\/]scenes[\\/]/.test(importer) ||
+      source.startsWith(".") ||
+      source.startsWith("/")
+    )
+      return null;
+    return this.resolve(source, fileURLToPath(new URL("src/sceneStill.ts", import.meta.url)), {
+      ...options,
+      skipSelf: true,
+    });
   },
 };
 

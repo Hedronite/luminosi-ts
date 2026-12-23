@@ -29,20 +29,23 @@ const expectedFaces: Readonly<Record<string, number>> = {
   "snub-dodecahedron": 92,
 };
 
-const isVec3 = (value: unknown): value is Vec3 => Array.isArray(value) && value.length === 3 && value.every((c) => typeof c === "number" && Number.isFinite(c));
+const isVec3 = (value: unknown): value is Vec3 =>
+  Array.isArray(value) && value.length === 3 && value.every((c) => typeof c === "number" && Number.isFinite(c));
 
 async function solids(): Promise<readonly (readonly [string, Vec3[]])[]> {
   const parsed: unknown = JSON.parse(await readFile(sourceFile, "utf8"));
   const table = typeof parsed === "object" && parsed !== null && "solids" in parsed ? parsed.solids : undefined;
   if (typeof table !== "object" || table === null) throw new Error(`${relative(root, sourceFile)}: no "solids" table`);
   const entries = Object.entries(table).map(([id, points]): [string, Vec3[]] => {
-    if (!Array.isArray(points) || !points.every(isVec3)) throw new Error(`${relative(root, sourceFile)}: "${id}" is not a list of [x, y, z]`);
+    if (!Array.isArray(points) || !points.every(isVec3))
+      throw new Error(`${relative(root, sourceFile)}: "${id}" is not a list of [x, y, z]`);
     return [id, points];
   });
   const ids = entries.map(([id]) => id);
   const missing = Object.keys(expectedFaces).filter((id) => !ids.includes(id));
   const unknown = ids.filter((id) => expectedFaces[id] === undefined);
-  if (missing.length > 0 || unknown.length > 0) throw new Error(`${relative(root, sourceFile)}: missing [${missing.join(", ")}], unknown [${unknown.join(", ")}]`);
+  if (missing.length > 0 || unknown.length > 0)
+    throw new Error(`${relative(root, sourceFile)}: missing [${missing.join(", ")}], unknown [${unknown.join(", ")}]`);
   return entries;
 }
 
@@ -69,8 +72,14 @@ function render(all: readonly (readonly [string, Vec3[]])[]): string {
   ];
   for (const [id, points] of all) {
     const hull = convexHull(points);
-    if (hull.faces.length !== expectedFaces[id]) throw new Error(`${id}: the hull has ${String(hull.faces.length)} faces, expected ${String(expectedFaces[id])}`);
-    lines.push(`  ${JSON.stringify(id)}: {`, `    vertices: ${JSON.stringify(points)},`, `    faces: ${JSON.stringify(hull.faces.map(fromLowest))},`, "  },");
+    if (hull.faces.length !== expectedFaces[id])
+      throw new Error(`${id}: the hull has ${String(hull.faces.length)} faces, expected ${String(expectedFaces[id])}`);
+    lines.push(
+      `  ${JSON.stringify(id)}: {`,
+      `    vertices: ${JSON.stringify(points)},`,
+      `    faces: ${JSON.stringify(hull.faces.map(fromLowest))},`,
+      "  },",
+    );
   }
   lines.push("};", "");
   return lines.join("\n");

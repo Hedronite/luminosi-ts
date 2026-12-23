@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { compareDescriptors, createDescriptorRegistry, defineDescriptor, parameterFields, renderTemplates, type BuildOptions } from "./descriptor.js";
+import {
+  compareDescriptors,
+  createDescriptorRegistry,
+  defineDescriptor,
+  parameterFields,
+  renderTemplates,
+  type BuildOptions,
+} from "./descriptor.js";
 import { DuplicateAssetError } from "./registry.js";
 
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -17,18 +24,37 @@ const parameters = z.object({
   free: z.number().default(0),
 });
 
-const meta = { id: "test-orb", kind: "object", name: "Test orb", tags: ["test"], version: "0.1.0", package: "@hedronite/lts-test", added: "2026-11-17" };
+const meta = {
+  id: "test-orb",
+  kind: "object",
+  name: "Test orb",
+  tags: ["test"],
+  version: "0.1.0",
+  package: "@hedronite/lts-test",
+  added: "2026-11-17",
+};
 
 type Params = z.output<typeof parameters>;
-const built = (params: Params, palette: string | undefined, options: BuildOptions): { params: Params; palette: string | undefined; options: BuildOptions } => ({ params, palette, options });
+const built = (
+  params: Params,
+  palette: string | undefined,
+  options: BuildOptions,
+): { params: Params; palette: string | undefined; options: BuildOptions } => ({ params, palette, options });
 
-const orb = (extra: Partial<Parameters<typeof defineDescriptor<(typeof parameters)["shape"], ReturnType<typeof built>, string>>[0]> = {}) =>
+const orb = (
+  extra: Partial<
+    Parameters<typeof defineDescriptor<(typeof parameters)["shape"], ReturnType<typeof built>, string>>[0]
+  > = {},
+) =>
   defineDescriptor<(typeof parameters)["shape"], ReturnType<typeof built>, string>({
     meta,
     parameters,
     hints: { size: { label: "Diameter", group: "Shape", step: 0.5 }, mode: { group: "Look" }, count: { max: 6 } },
     templates: [
-      { label: "TypeScript", code: 'import { {{pascal}} } from "pkg";\n\nconst {{camel}} = make("{{id}}", { size: {{param.size}}, count: {{param.count}}, ring: {{ring}} }); // {{name}} ({{kind}})' },
+      {
+        label: "TypeScript",
+        code: 'import { {{pascal}} } from "pkg";\n\nconst {{camel}} = make("{{id}}", { size: {{param.size}}, count: {{param.count}}, ring: {{ring}} }); // {{name}} ({{kind}})',
+      },
       { label: "React", code: "<Orb style={{ color: 'red' }} />" },
     ],
     vars: (params) => ({ ring: String(params.count * 2) }),
@@ -37,10 +63,24 @@ const orb = (extra: Partial<Parameters<typeof defineDescriptor<(typeof parameter
   });
 
 describe("parameterFields", () => {
-  const fields = Object.fromEntries(parameterFields(parameters, { size: { label: "Diameter", group: "Shape", step: 0.5 }, count: { max: 6 } }).map((field) => [field.key, field]));
+  const fields = Object.fromEntries(
+    parameterFields(parameters, { size: { label: "Diameter", group: "Shape", step: 0.5 }, count: { max: 6 } }).map(
+      (field) => [field.key, field],
+    ),
+  );
 
   it("lists the fields in the schema's order", () => {
-    expect(Object.keys(fields)).toEqual(["size", "count", "edgeWidth", "mode", "depth", "tint", "flag", "note", "free"]);
+    expect(Object.keys(fields)).toEqual([
+      "size",
+      "count",
+      "edgeWidth",
+      "mode",
+      "depth",
+      "tint",
+      "flag",
+      "note",
+      "free",
+    ]);
   });
 
   it("reads type, bounds and default from the schema", () => {
@@ -92,7 +132,16 @@ describe("defineDescriptor", () => {
     expect(descriptor.meta).toEqual({ ...meta });
     expect(descriptor.parameters).toBe(parameters);
     expect(descriptor.fields.map((field) => field.key)).toEqual(Object.keys(parameters.shape));
-    expect(descriptor.defaults).toEqual({ size: 2, count: 3, edgeWidth: 0.08, mode: "soft", depth: 2, flag: false, note: "hi", free: 0 });
+    expect(descriptor.defaults).toEqual({
+      size: 2,
+      count: 3,
+      edgeWidth: 0.08,
+      mode: "soft",
+      depth: 2,
+      flag: false,
+      note: "hi",
+      free: 0,
+    });
     expect(Object.isFrozen(descriptor)).toBe(true);
     expect(Object.isFrozen(descriptor.meta)).toBe(true);
     expect(Object.isFrozen(descriptor.defaults)).toBe(true);
@@ -119,11 +168,28 @@ describe("defineDescriptor", () => {
   });
 
   it("carries an optional preview and thumbnail, and rejects ones that do not fit the asset", () => {
-    const base = { meta: { id: "demo", kind: "icon", name: "Demo", tags: ["t"], version: "0.1.0", added: "2026-11-01", package: "@hedronite/lts-demo" }, parameters: z.object({ period: z.number().min(1).max(60).default(9) }), templates: [], build: () => Promise.resolve(1) };
+    const base = {
+      meta: {
+        id: "demo",
+        kind: "icon",
+        name: "Demo",
+        tags: ["t"],
+        version: "0.1.0",
+        added: "2026-11-01",
+        package: "@hedronite/lts-demo",
+      },
+      parameters: z.object({ period: z.number().min(1).max(60).default(9) }),
+      templates: [],
+      build: () => Promise.resolve(1),
+    };
     const plain = defineDescriptor(base);
     expect(plain.preview).toBeUndefined();
     expect(plain.thumbnail).toBeUndefined();
-    const shown = defineDescriptor({ ...base, preview: { stage: { period: 4 } }, thumbnail: { shape: "bipyramid", sides: 6, radius: 0.4 } });
+    const shown = defineDescriptor({
+      ...base,
+      preview: { stage: { period: 4 } },
+      thumbnail: { shape: "bipyramid", sides: 6, radius: 0.4 },
+    });
     expect(shown.preview).toEqual({ stage: { period: 4 } });
     expect(shown.thumbnail).toEqual({ shape: "bipyramid", sides: 6, radius: 0.4 });
     expect(() => defineDescriptor({ ...base, preview: { stage: { period: 400 } } })).toThrow(z.ZodError);
@@ -155,7 +221,9 @@ describe("defineDescriptor", () => {
 
   it("renders its templates for the defaults, and for the parameters given", () => {
     const descriptor = orb();
-    expect(descriptor.snippets()[0]?.code).toBe('import { TestOrb } from "pkg";\n\nconst testOrb = make("test-orb", { size: 2, count: 3, ring: 6 }); // Test orb (object)');
+    expect(descriptor.snippets()[0]?.code).toBe(
+      'import { TestOrb } from "pkg";\n\nconst testOrb = make("test-orb", { size: 2, count: 3, ring: 6 }); // Test orb (object)',
+    );
     expect(descriptor.snippets({ size: 3.5, count: 4 })[0]?.code).toContain("size: 3.5, count: 4, ring: 8");
     expect(descriptor.snippets().map((snippet) => snippet.label)).toEqual(["TypeScript", "React"]);
     expect(descriptor.snippets()[1]?.code).toBe("<Orb style={{ color: 'red' }} />");
@@ -168,7 +236,9 @@ describe("defineDescriptor", () => {
 
 describe("renderTemplates", () => {
   it("fills every occurrence and leaves other braces alone", () => {
-    expect(renderTemplates([{ label: "a", code: "{{x}} {{x}} {y} {{ z }}" }], { x: "1" })).toEqual([{ label: "a", code: "1 1 {y} {{ z }}" }]);
+    expect(renderTemplates([{ label: "a", code: "{{x}} {{x}} {y} {{ z }}" }], { x: "1" })).toEqual([
+      { label: "a", code: "1 1 {y} {{ z }}" },
+    ]);
   });
 });
 
@@ -200,9 +270,17 @@ describe("createDescriptorRegistry", () => {
 });
 
 describe("compareDescriptors", () => {
-  const manifest = { package: "@hedronite/lts-test", assets: [{ id: "test-orb", kind: "object", name: "Test orb", tags: ["test"], version: "0.1.0", added: "2026-11-17" }, { id: "second", kind: "object", name: "Second", version: "0.1.0" }] };
+  const manifest = {
+    package: "@hedronite/lts-test",
+    assets: [
+      { id: "test-orb", kind: "object", name: "Test orb", tags: ["test"], version: "0.1.0", added: "2026-11-17" },
+      { id: "second", kind: "object", name: "Second", version: "0.1.0" },
+    ],
+  };
   const orbDescriptor = orb();
-  const secondDescriptor = orb({ meta: { id: "second", kind: "object", name: "Second", version: "0.1.0", package: "@hedronite/lts-test" } });
+  const secondDescriptor = orb({
+    meta: { id: "second", kind: "object", name: "Second", version: "0.1.0", package: "@hedronite/lts-test" },
+  });
   const agree = { missing: [], extra: [], duplicate: [], mismatched: [] };
 
   it("finds nothing when every manifest asset has exactly one descriptor", () => {
@@ -211,16 +289,26 @@ describe("compareDescriptors", () => {
 
   it("finds a manifest asset with no descriptor, and a descriptor with no manifest asset", () => {
     expect(compareDescriptors(manifest, [orbDescriptor])).toEqual({ ...agree, missing: ["second"] });
-    expect(compareDescriptors(manifest, [orbDescriptor, secondDescriptor, orb({ meta: { ...meta, id: "stray" } })])).toEqual({ ...agree, extra: ["stray"] });
+    expect(
+      compareDescriptors(manifest, [orbDescriptor, secondDescriptor, orb({ meta: { ...meta, id: "stray" } })]),
+    ).toEqual({ ...agree, extra: ["stray"] });
   });
 
   it("finds an asset described twice", () => {
-    expect(compareDescriptors(manifest, [orbDescriptor, secondDescriptor, orbDescriptor])).toEqual({ ...agree, duplicate: ["test-orb"] });
+    expect(compareDescriptors(manifest, [orbDescriptor, secondDescriptor, orbDescriptor])).toEqual({
+      ...agree,
+      duplicate: ["test-orb"],
+    });
   });
 
   it("finds a descriptor whose metadata is not the manifest's entry", () => {
-    expect(compareDescriptors(manifest, [orb({ meta: { ...meta, name: "Another name" } }), secondDescriptor])).toEqual({ ...agree, mismatched: ["test-orb"] });
-    expect(compareDescriptors(manifest, [orb({ meta: { ...meta, package: "@hedronite/lts-other" } }), secondDescriptor])).toEqual({ ...agree, mismatched: ["test-orb"] });
+    expect(compareDescriptors(manifest, [orb({ meta: { ...meta, name: "Another name" } }), secondDescriptor])).toEqual({
+      ...agree,
+      mismatched: ["test-orb"],
+    });
+    expect(
+      compareDescriptors(manifest, [orb({ meta: { ...meta, package: "@hedronite/lts-other" } }), secondDescriptor]),
+    ).toEqual({ ...agree, mismatched: ["test-orb"] });
   });
 
   it("throws for something that is not a manifest", () => {

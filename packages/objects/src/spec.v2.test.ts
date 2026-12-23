@@ -31,23 +31,33 @@ const specOf = (version: number, parts: readonly Raw[]): Raw => ({
 const accepts = (input: unknown): boolean => safeParseObjectSpec(input).success;
 
 /** A finite double; never -0, which JSON cannot carry (it writes 0), so no spec delivered as JSON holds one. */
-const num = (min: number, max: number) => fc.double({ min, max, noNaN: true, noDefaultInfinity: true }).map((value) => (Object.is(value, -0) ? 0 : value));
+const num = (min: number, max: number) =>
+  fc.double({ min, max, noNaN: true, noDefaultInfinity: true }).map((value) => (Object.is(value, -0) ? 0 : value));
 
 /** Points on a circle at evenly spaced angles: none repeats, and together they enclose an area. */
 const ring = (count: number, radius: number, [cx, cy]: Point2 = [0, 0]): Point2[] =>
-  Array.from({ length: count }, (_, i): Point2 => [cx + radius * Math.cos((2 * Math.PI * i) / count), cy + radius * Math.sin((2 * Math.PI * i) / count)]);
+  Array.from({ length: count }, (_, i): Point2 => [
+    cx + radius * Math.cos((2 * Math.PI * i) / count),
+    cy + radius * Math.sin((2 * Math.PI * i) / count),
+  ]);
 
 /** A straight run of `count` points one unit apart along x. */
 const line = (count: number): Point3[] => Array.from({ length: count }, (_, i): Point3 => [i * 0.1, 0, 0]);
 
 /** A count from `min` to `max`, often exactly `max`: the arbitraries reach every ceiling, not only the middle of the range. */
-const upTo = (min: number, max: number) => fc.oneof({ arbitrary: fc.constant(max), weight: 1 }, { arbitrary: fc.integer({ min, max }), weight: 3 });
+const upTo = (min: number, max: number) =>
+  fc.oneof({ arbitrary: fc.constant(max), weight: 1 }, { arbitrary: fc.integer({ min, max }), weight: 3 });
 
 /** A convex outline: `count` points on a circle at evenly spaced angles from a phase, so none repeats and it encloses an area. */
 const outlineArb = (maxPoints: number, minRadius: number, maxRadius: number) =>
   fc
     .tuple(upTo(3, maxPoints), num(minRadius, maxRadius), num(0, 1))
-    .map(([count, radius, phase]) => Array.from({ length: count }, (_, i): Point2 => [radius * Math.cos(((i + phase) * 2 * Math.PI) / count), radius * Math.sin(((i + phase) * 2 * Math.PI) / count)]));
+    .map(([count, radius, phase]) =>
+      Array.from({ length: count }, (_, i): Point2 => [
+        radius * Math.cos(((i + phase) * 2 * Math.PI) / count),
+        radius * Math.sin(((i + phase) * 2 * Math.PI) / count),
+      ]),
+    );
 
 /**
  * Up to eight holes inside a convex profile of `count` points on a circle of `radius`, each in a slot of its own: centred half way out
@@ -55,9 +65,20 @@ const outlineArb = (maxPoints: number, minRadius: number, maxRadius: number) =>
  */
 const holesArb = (count: number, radius: number) => {
   const inner = radius * Math.cos(Math.PI / count);
-  return fc.array(upTo(3, 96), { maxLength: 8 }).map((sizes) =>
-    sizes.map((points, slot) => ring(points, 0.15 * inner, [0.5 * inner * Math.cos((slot * Math.PI) / 4), 0.5 * inner * Math.sin((slot * Math.PI) / 4)])).filter((_, slot, all) => count + all.slice(0, slot + 1).reduce((total, hole) => total + hole.length, 0) <= 1024),
-  );
+  return fc
+    .array(upTo(3, 96), { maxLength: 8 })
+    .map((sizes) =>
+      sizes
+        .map((points, slot) =>
+          ring(points, 0.15 * inner, [
+            0.5 * inner * Math.cos((slot * Math.PI) / 4),
+            0.5 * inner * Math.sin((slot * Math.PI) / 4),
+          ]),
+        )
+        .filter(
+          (_, slot, all) => count + all.slice(0, slot + 1).reduce((total, hole) => total + hole.length, 0) <= 1024,
+        ),
+    );
 };
 
 const step = fc.tuple(num(-1, 1), num(-1, 1), num(-1, 1)).filter(([x, y, z]) => Math.hypot(x, y, z) > 0.01);
@@ -73,14 +94,20 @@ const pathArb = (closedAllowed: boolean) =>
       segments: upTo(2, 1024),
     })
     .map(({ start, steps, closed, kind, tension, segments }) => {
-      const points = steps.reduce<Point3[]>((all, [x, y, z]) => {
-        const [lx, ly, lz] = all[all.length - 1] ?? start;
-        all.push([lx + x, ly + y, lz + z]);
-        return all;
-      }, [start]);
+      const points = steps.reduce<Point3[]>(
+        (all, [x, y, z]) => {
+          const [lx, ly, lz] = all[all.length - 1] ?? start;
+          all.push([lx + x, ly + y, lz + z]);
+          return all;
+        },
+        [start],
+      );
       return kind === "polyline" ? { kind, points, closed } : { kind, points, closed, tension, segments };
     })
-    .filter(({ points, closed }) => !closed || (points.length >= 3 && JSON.stringify(points[0]) !== JSON.stringify(points[points.length - 1])));
+    .filter(
+      ({ points, closed }) =>
+        !closed || (points.length >= 3 && JSON.stringify(points[0]) !== JSON.stringify(points[points.length - 1])),
+    );
 
 const extrudeArb = fc
   .record({ count: upTo(3, 256), radius: num(1, 3), phase: num(0, 1) })
@@ -88,7 +115,12 @@ const extrudeArb = fc
     fc.record(
       {
         type: fc.constant("extrude"),
-        profile: fc.constant(Array.from({ length: count }, (_, i): Point2 => [radius * Math.cos(((i + phase) * 2 * Math.PI) / count), radius * Math.sin(((i + phase) * 2 * Math.PI) / count)])),
+        profile: fc.constant(
+          Array.from({ length: count }, (_, i): Point2 => [
+            radius * Math.cos(((i + phase) * 2 * Math.PI) / count),
+            radius * Math.sin(((i + phase) * 2 * Math.PI) / count),
+          ]),
+        ),
         holes: holesArb(count, radius),
         depth: num(0.01, 5),
         bevel: fc.record({ thickness: num(0.001, 0.2), size: num(0.001, 0.2), segments: upTo(1, 8) }),
@@ -97,7 +129,12 @@ const extrudeArb = fc
     ),
   );
 const sweepArb = fc.record({ type: fc.constant("sweep"), profile: outlineArb(128, 0.05, 0.5), path: pathArb(false) });
-const tubeArb = fc.record({ type: fc.constant("tube"), path: pathArb(true), radius: num(0.01, 1), radialSegments: upTo(3, 64) });
+const tubeArb = fc.record({
+  type: fc.constant("tube"),
+  path: pathArb(true),
+  radius: num(0.01, 1),
+  radialSegments: upTo(3, 64),
+});
 const printable = fc.integer({ min: 32, max: 126 }).map((code) => String.fromCharCode(code));
 const textArb = fc
   .record(
@@ -119,9 +156,20 @@ const textArb = fc
 const boxArb = fc.record({ type: fc.constant("box"), size: fc.tuple(num(0.01, 3), num(0.01, 3), num(0.01, 3)) });
 const repeatArb = fc.oneof(
   fc.record({ kind: fc.constant("linear"), count: upTo(2, 64), offset: fc.tuple(num(-2, 2), num(-2, 2), num(-2, 2)) }),
-  fc.record({ kind: fc.constant("radial"), count: upTo(2, 64), axis: fc.constantFrom("x", "y", "z"), arc: num(0.01, 2 * Math.PI) }, { requiredKeys: ["kind", "count", "axis"] }),
+  fc.record(
+    {
+      kind: fc.constant("radial"),
+      count: upTo(2, 64),
+      axis: fc.constantFrom("x", "y", "z"),
+      arc: num(0.01, 2 * Math.PI),
+    },
+    { requiredKeys: ["kind", "count", "axis"] },
+  ),
 );
-const shaderArb = fc.record({ id: fc.constantFrom("hologram", "toon", "fresnel-glow", "pulse"), params: fc.dictionary(fc.constantFrom("speed", "intensity", "bands", "power"), num(0, 4), { maxKeys: 3 }) });
+const shaderArb = fc.record({
+  id: fc.constantFrom("hologram", "toon", "fresnel-glow", "pulse"),
+  params: fc.dictionary(fc.constantFrom("speed", "intensity", "bands", "power"), num(0, 4), { maxKeys: 3 }),
+});
 
 /** Parses, writes as JSON and parses again: the same spec comes back. A draw over the triangle ceilings is not a spec, so it is skipped. */
 const roundTrips = (raw: Raw): void => {
@@ -162,9 +210,19 @@ describe("ObjectSpec version 2 round trips", () => {
   it("a part drawn with a shader instead of a material", () => {
     expect(() => {
       fc.assert(
-        fc.property(fc.oneof(boxArb, textArb), shaderArb, fc.option(repeatArb, { nil: undefined }), (shape, shader, repeat) => {
-          roundTrips({ ...specOf(2, [{ shape, shader, material: undefined, ...(repeat === undefined ? {} : { repeat }) }, { shape: { type: "box", size: [1, 1, 1] } }]) });
-        }),
+        fc.property(
+          fc.oneof(boxArb, textArb),
+          shaderArb,
+          fc.option(repeatArb, { nil: undefined }),
+          (shape, shader, repeat) => {
+            roundTrips({
+              ...specOf(2, [
+                { shape, shader, material: undefined, ...(repeat === undefined ? {} : { repeat }) },
+                { shape: { type: "box", size: [1, 1, 1] } },
+              ]),
+            });
+          },
+        ),
         { numRuns: 100 },
       );
     }).not.toThrow();
@@ -195,7 +253,13 @@ const versionOneArb = fc
       shape: fc.oneof(
         boxArb,
         fc.record({ type: fc.constant("sphere"), radius: num(0.01, 2) }),
-        fc.record({ type: fc.constant("cylinder"), radiusTop: num(0.01, 1), radiusBottom: num(0, 1), height: num(0.01, 2), segments: fc.integer({ min: 3, max: 64 }) }),
+        fc.record({
+          type: fc.constant("cylinder"),
+          radiusTop: num(0.01, 1),
+          radiusBottom: num(0, 1),
+          height: num(0.01, 2),
+          segments: fc.integer({ min: 3, max: 64 }),
+        }),
         fc.record({ type: fc.constant("torus"), radius: num(0.1, 2), tube: num(0.01, 0.5) }),
         fc.record({ type: fc.constant("primitive"), id: fc.constantFrom("platonic-cube", "platonic-icosahedron") }),
       ),
@@ -250,7 +314,10 @@ describe("migration from version 1", () => {
       expect(accepts(specOf(1, [{ shape }]))).toBe(false);
       expect(accepts(specOf(2, [{ shape }]))).toBe(true);
     }
-    const repeated = { shape: { type: "box", size: [1, 1, 1] }, repeat: { kind: "linear", count: 2, offset: [1, 0, 0] } };
+    const repeated = {
+      shape: { type: "box", size: [1, 1, 1] },
+      repeat: { kind: "linear", count: 2, offset: [1, 0, 0] },
+    };
     const result = objectSpecV1Schema.safeParse(specOf(1, [repeated]));
     expect(result.success).toBe(false);
     expect(result.error?.issues.map((issue) => issue.message)).toContain("repeat needs version 2");
@@ -275,16 +342,22 @@ describe("migration from version 1", () => {
 });
 
 describe("version 2 bounds", () => {
-  const extrude = (fields: Raw): Raw => specOf(2, [{ shape: { type: "extrude", profile: ring(4, 1), depth: 1, ...fields } }]);
-  const sweep = (fields: Raw): Raw => specOf(2, [{ shape: { type: "sweep", profile: ring(4, 0.1), path: { kind: "polyline", points: line(3) }, ...fields } }]);
-  const tube = (path: Raw, fields: Raw = {}): Raw => specOf(2, [{ shape: { type: "tube", path, radius: 0.1, ...fields } }]);
+  const extrude = (fields: Raw): Raw =>
+    specOf(2, [{ shape: { type: "extrude", profile: ring(4, 1), depth: 1, ...fields } }]);
+  const sweep = (fields: Raw): Raw =>
+    specOf(2, [
+      { shape: { type: "sweep", profile: ring(4, 0.1), path: { kind: "polyline", points: line(3) }, ...fields } },
+    ]);
+  const tube = (path: Raw, fields: Raw = {}): Raw =>
+    specOf(2, [{ shape: { type: "tube", path, radius: 0.1, ...fields } }]);
   const repeats = {
     linear: (count: number): Raw => ({ kind: "linear", count, offset: [1, 0, 0] }),
     radial: (count: number): Raw => ({ kind: "radial", count, axis: "y" }),
   };
 
   it.each(["linear", "radial"] as const)("bounds %s repeat at 2 to 64 copies a part", (kind) => {
-    const repeated = (count: number): Raw => specOf(2, [{ shape: { type: "box", size: [1, 1, 1] }, repeat: repeats[kind](count) }]);
+    const repeated = (count: number): Raw =>
+      specOf(2, [{ shape: { type: "box", size: [1, 1, 1] }, repeat: repeats[kind](count) }]);
     expect(accepts(repeated(64))).toBe(true);
     expect(accepts(repeated(65))).toBe(false);
     expect(accepts(repeated(2))).toBe(true);
@@ -292,9 +365,19 @@ describe("version 2 bounds", () => {
   });
 
   it(`bounds repeat at ${String(MAX_COPIES)} copies a spec`, () => {
-    const full = Array.from({ length: MAX_COPIES / 64 }, () => ({ shape: { type: "box", size: [1, 1, 1] }, repeat: { kind: "linear", count: 64, offset: [1, 0, 0] } }));
+    const full = Array.from({ length: MAX_COPIES / 64 }, () => ({
+      shape: { type: "box", size: [1, 1, 1] },
+      repeat: { kind: "linear", count: 64, offset: [1, 0, 0] },
+    }));
     expect(accepts(specOf(2, full))).toBe(true);
-    expect(accepts(specOf(2, [...full, { shape: { type: "box", size: [1, 1, 1] }, repeat: { kind: "linear", count: 2, offset: [1, 0, 0] } }]))).toBe(false);
+    expect(
+      accepts(
+        specOf(2, [
+          ...full,
+          { shape: { type: "box", size: [1, 1, 1] }, repeat: { kind: "linear", count: 2, offset: [1, 0, 0] } },
+        ]),
+      ),
+    ).toBe(false);
   });
 
   it("bounds an extrude's outlines, holes and bevel", () => {
@@ -306,7 +389,8 @@ describe("version 2 bounds", () => {
     expect(accepts(extrude({ holes: [hole(128, 0)] }))).toBe(true);
     expect(accepts(extrude({ holes: [hole(129, 0)] }))).toBe(false);
     // 256 + 8 × 96 = 1024 outline points in all, then one more.
-    const many = (last: number): Raw => extrude({ profile: ring(256, 1), holes: Array.from({ length: 8 }, (_, i) => hole(i === 7 ? last : 96, i)) });
+    const many = (last: number): Raw =>
+      extrude({ profile: ring(256, 1), holes: Array.from({ length: 8 }, (_, i) => hole(i === 7 ? last : 96, i)) });
     expect(accepts(many(96))).toBe(true);
     expect(accepts(many(97))).toBe(false);
     expect(accepts(extrude({ bevel: { thickness: 0.1, size: 0.1, segments: 8 } }))).toBe(true);
@@ -328,28 +412,114 @@ describe("version 2 bounds", () => {
     // A tube of 1024 segments and 64 sides draws exactly the most a part may.
     expect(accepts(tube({ kind: "catmull-rom", points: line(4), segments: 1024 }, { radialSegments: 64 }))).toBe(true);
     // A custom mesh of 43,691 triangles, three times over, draws one more than that.
-    const mesh = (triangles: number): Raw => ({ type: "mesh", positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: Array.from({ length: 3 * triangles }, (_, i) => i % 3) });
-    const copies = (triangles: number, count: number): Raw => specOf(2, [{ shape: mesh(triangles), repeat: { kind: "linear", count, offset: [1, 0, 0] } }]);
+    const mesh = (triangles: number): Raw => ({
+      type: "mesh",
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      indices: Array.from({ length: 3 * triangles }, (_, i) => i % 3),
+    });
+    const copies = (triangles: number, count: number): Raw =>
+      specOf(2, [{ shape: mesh(triangles), repeat: { kind: "linear", count, offset: [1, 0, 0] } }]);
     expect(3 * 43_691).toBe(MAX_PART_TRIANGLES + 1);
     expect(accepts(copies(43_690, 3))).toBe(true);
     expect(accepts(copies(43_691, 3))).toBe(false);
   });
 
   it(`bounds what the parts with operations or repeats draw together at ${String(MAX_OPERATION_TRIANGLES)} triangles`, () => {
-    const full = { shape: { type: "tube", path: { kind: "catmull-rom", points: line(4), segments: 1024 }, radius: 0.1, radialSegments: 64 } };
+    const full = {
+      shape: {
+        type: "tube",
+        path: { kind: "catmull-rom", points: line(4), segments: 1024 },
+        radius: 0.1,
+        radialSegments: 64,
+      },
+    };
     expect(accepts(specOf(2, [full, full]))).toBe(true);
-    expect(accepts(specOf(2, [full, full, { shape: { type: "tube", path: { kind: "polyline", points: line(2) }, radius: 0.1, radialSegments: 3 } }]))).toBe(false);
+    expect(
+      accepts(
+        specOf(2, [
+          full,
+          full,
+          { shape: { type: "tube", path: { kind: "polyline", points: line(2) }, radius: 0.1, radialSegments: 3 } },
+        ]),
+      ),
+    ).toBe(false);
     // Version 1 parts are bounded by their shapes alone, as they always were.
     expect(accepts(specOf(2, [full, full, { shape: { type: "box", size: [1, 1, 1] } }]))).toBe(true);
   });
 
   it("rejects degenerate outlines and paths, which would build NaN", () => {
-    expect(accepts(extrude({ profile: [[0, 0], [1, 0], [2, 0]] }))).toBe(false);
-    expect(accepts(extrude({ profile: [[0, 0], [1, 0], [1, 0], [0, 1]] }))).toBe(false);
-    expect(accepts(extrude({ profile: [[0, 0], [1, 0], [0, 1], [0, 0]] }))).toBe(false);
-    expect(accepts(tube({ kind: "polyline", points: [[0, 0, 0], [0, 0, 0], [1, 0, 0]] }))).toBe(false);
-    expect(accepts(tube({ kind: "polyline", points: [[0, 0, 0], [1, 0, 0], [0, 0, 0]], closed: true }))).toBe(false);
-    expect(accepts(tube({ kind: "polyline", points: [[0, 0, 0], [1, 0, 0]], closed: true }))).toBe(false);
+    expect(
+      accepts(
+        extrude({
+          profile: [
+            [0, 0],
+            [1, 0],
+            [2, 0],
+          ],
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      accepts(
+        extrude({
+          profile: [
+            [0, 0],
+            [1, 0],
+            [1, 0],
+            [0, 1],
+          ],
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      accepts(
+        extrude({
+          profile: [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+            [0, 0],
+          ],
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      accepts(
+        tube({
+          kind: "polyline",
+          points: [
+            [0, 0, 0],
+            [0, 0, 0],
+            [1, 0, 0],
+          ],
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      accepts(
+        tube({
+          kind: "polyline",
+          points: [
+            [0, 0, 0],
+            [1, 0, 0],
+            [0, 0, 0],
+          ],
+          closed: true,
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      accepts(
+        tube({
+          kind: "polyline",
+          points: [
+            [0, 0, 0],
+            [1, 0, 0],
+          ],
+          closed: true,
+        }),
+      ),
+    ).toBe(false);
     expect(accepts(sweep({ path: { kind: "polyline", points: line(3), closed: true } }))).toBe(false);
   });
 });
@@ -363,13 +533,23 @@ describe("text, shader parts and holes", () => {
     expect(accepts(text({ text: "x".repeat(MAX_TEXT_LENGTH + 1) }))).toBe(false);
     expect(accepts(text({ text: "" }))).toBe(false);
     expect(accepts(text({ text: " ~" }))).toBe(true);
-    expect(accepts(text({ text: Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join("").slice(0, 64) }))).toBe(true);
+    expect(
+      accepts(
+        text({
+          text: Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i))
+            .join("")
+            .slice(0, 64),
+        }),
+      ),
+    ).toBe(true);
   });
 
   it("rejects every character outside 32 to 126, naming it and where it is, and text of only spaces", () => {
     for (const code of [0, 9, 10, 31, 127, 160, 233, 0x1f600]) {
       const char = String.fromCodePoint(code);
-      expect(issues(text({ text: `ab${char}` }))).toContain(`character ${JSON.stringify(char)} at 2 is not printable ASCII (32 to 126)`);
+      expect(issues(text({ text: `ab${char}` }))).toContain(
+        `character ${JSON.stringify(char)} at 2 is not printable ASCII (32 to 126)`,
+      );
     }
     expect(issues(text({ text: "   " }))).toContain("text of only spaces draws nothing");
   });
@@ -396,24 +576,51 @@ describe("text, shader parts and holes", () => {
   });
 
   it("gives a part a material or a shader, exactly one", () => {
-    const part = (fields: Raw): Raw => specOf(2, [{ shape: { type: "box", size: [1, 1, 1] }, ...fields }, { shape: { type: "box", size: [1, 1, 1] } }]);
+    const part = (fields: Raw): Raw =>
+      specOf(2, [{ shape: { type: "box", size: [1, 1, 1] }, ...fields }, { shape: { type: "box", size: [1, 1, 1] } }]);
     expect(accepts(part({ material: undefined, shader: { id: "toon" } }))).toBe(true);
     expect(accepts(part({ shader: { id: "toon" } }))).toBe(false);
     expect(accepts(part({ material: undefined }))).toBe(false);
     expect(accepts(part({ material: undefined, shader: { id: "Not A Slug" } }))).toBe(false);
-    expect(parseObjectSpec(part({ material: undefined, shader: { id: "toon" } })).parts[0]?.shader).toEqual({ id: "toon", params: {} });
-    expect(accepts({ ...specOf(1, [{ shape: { type: "box", size: [1, 1, 1] }, shader: { id: "toon" } }]) })).toBe(false);
+    expect(parseObjectSpec(part({ material: undefined, shader: { id: "toon" } })).parts[0]?.shader).toEqual({
+      id: "toon",
+      params: {},
+    });
+    expect(accepts({ ...specOf(1, [{ shape: { type: "box", size: [1, 1, 1] }, shader: { id: "toon" } }]) })).toBe(
+      false,
+    );
   });
 
   it("keeps holes inside the profile, apart from it and from each other", () => {
-    const square: Point2[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const square: Point2[] = [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ];
     const hole = (cx: number, cy: number, r: number): Point2[] => ring(6, r, [cx, cy]);
-    const extrude = (holes: Point2[][]): Raw => specOf(2, [{ shape: { type: "extrude", profile: square, holes, depth: 1 } }]);
+    const extrude = (holes: Point2[][]): Raw =>
+      specOf(2, [{ shape: { type: "extrude", profile: square, holes, depth: 1 } }]);
     expect(accepts(extrude([hole(-0.5, 0, 0.3), hole(0.5, 0, 0.3)]))).toBe(true);
     expect(accepts(extrude([hole(2, 0, 0.3)]))).toBe(false);
     expect(accepts(extrude([hole(0.9, 0, 0.3)]))).toBe(false);
     expect(accepts(extrude([hole(-0.1, 0, 0.3), hole(0.1, 0, 0.3)]))).toBe(false);
     expect(accepts(extrude([hole(0, 0, 0.6), hole(0, 0, 0.2)]))).toBe(false);
-    expect(accepts(extrude([[[-0.5, -0.5], [0.5, -0.5], [0, 0.5]], [[0.5, -0.5], [0.9, -0.5], [0.7, 0]]]))).toBe(false);
+    expect(
+      accepts(
+        extrude([
+          [
+            [-0.5, -0.5],
+            [0.5, -0.5],
+            [0, 0.5],
+          ],
+          [
+            [0.5, -0.5],
+            [0.9, -0.5],
+            [0.7, 0],
+          ],
+        ]),
+      ),
+    ).toBe(false);
   });
 });

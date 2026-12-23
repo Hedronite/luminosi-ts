@@ -33,7 +33,8 @@ module.exports = {
     },
     {
       name: "icon-sources-use-the-icon-types",
-      comment: "A package of one source's icons holds data: it imports the icons package (for its types) and nothing else.",
+      comment:
+        "A package of one source's icons holds data: it imports the icons package (for its types) and nothing else.",
       severity: "error",
       from: { path: "^packages/(icons-[a-z]+)/" },
       to: { path: anyPackage, pathNot: [iconPackage("icons"), "^(packages/$1/|@hedronite/lts-$1(/|$))"] },
@@ -43,7 +44,10 @@ module.exports = {
       comment: "The index of icon packs imports the icons package and the pack packages, nothing else.",
       severity: "error",
       from: { path: "^packages/icon-packs/" },
-      to: { path: anyPackage, pathNot: [iconPackage("icons|icons-[a-z]+"), "^(packages/icon-packs/|@hedronite/lts-icon-packs$)"] },
+      to: {
+        path: anyPackage,
+        pathNot: [iconPackage("icons|icons-[a-z]+"), "^(packages/icon-packs/|@hedronite/lts-icon-packs$)"],
+      },
     },
     {
       name: "objects-compose-only",
@@ -54,14 +58,16 @@ module.exports = {
     },
     {
       name: "objects-reach-shaders-in-one-module",
-      comment: "objects reaches shaders from src/shaded.ts alone (the ./shaders entry), so the shader code stays behind one lazy import.",
+      comment:
+        "objects reaches shaders from src/shaded.ts alone (the ./shaders entry), so the shader code stays behind one lazy import.",
       severity: "error",
       from: { path: "^packages/objects/", pathNot: "^packages/objects/src/shaded\\.ts$" },
       to: { path: pkg("shaders") },
     },
     {
       name: "objects-load-shaders-lazily",
-      comment: "Inside objects, src/shaded.ts is only ever imported on demand (a dynamic import), never statically; its tests excepted.",
+      comment:
+        "Inside objects, src/shaded.ts is only ever imported on demand (a dynamic import), never statically; its tests excepted.",
       severity: "error",
       from: { path: "^packages/objects/", pathNot: "\\.test\\.ts$" },
       to: { path: "^packages/objects/src/shaded\\.ts$", dependencyTypesNot: ["dynamic-import"] },
@@ -77,7 +83,12 @@ module.exports = {
       name: "pure-typescript-core",
       comment: "No React or React Three Fiber outside icons/react, adapters and the apps.",
       severity: "error",
-      from: { path: ["^packages/(core|tokens|primitives|objects|scenes|materials|shaders|postfx|registry|icon-packs|icons-[a-z]+)/", "^packages/icons/src/(?!react/)"] },
+      from: {
+        path: [
+          "^packages/(core|tokens|primitives|objects|scenes|materials|shaders|postfx|registry|icon-packs|icons-[a-z]+)/",
+          "^packages/icons/src/(?!react/)",
+        ],
+      },
       to: { path: react },
     },
     {
@@ -86,22 +97,36 @@ module.exports = {
         "The scene package's root and ./emit read, check, migrate and write documents: zod and core only, so no three.js, no three/webgpu and no React. " +
         "Only src/three.ts (the ./three entry) builds, and it may use core, the registry, tokens and the ./three entries of materials, primitives, objects, shaders, postfx and scenes, never adapters or React.",
       severity: "error",
-      from: { path: "^packages/(scene)/src/", pathNot: ["^packages/scene/src/three(\\.test)?\\.ts$", "^packages/scene/src/element/"] },
-      to: { path: [anyPackage, "^three(/|$)", "(^|/)node_modules/three(/|$)", react], pathNot: [pkg("core"), "^(packages/$1/|@hedronite/lts-$1$)"] },
+      from: {
+        path: "^packages/(scene)/src/",
+        pathNot: ["^packages/scene/src/three(\\.test)?\\.ts$", "^packages/scene/src/element/"],
+      },
+      to: {
+        path: [anyPackage, "^three(/|$)", "(^|/)node_modules/three(/|$)", react],
+        pathNot: [pkg("core"), "^(packages/$1/|@hedronite/lts-$1$)"],
+      },
     },
     {
       name: "scene-element-no-react",
-      comment: "The scene element (src/element, the ./element entry) draws with three and the scene builder and needs no React: no react, react-dom, React Three Fiber or adapters, in its bootstrap or in the half it loads on demand.",
+      comment:
+        "The scene element (src/element, the ./element entry) draws with three and the scene builder and needs no React: no react, react-dom, React Three Fiber or adapters, in its bootstrap or in the half it loads on demand.",
       severity: "error",
       from: { path: "^packages/scene/src/element/" },
       to: { path: [react, "^(packages/adapters/|@hedronite/lts-adapters)"] },
     },
     {
       name: "scene-three-builds-from-libraries",
-      comment: "The scene package's ./three entry composes the libraries' ./three entries; it never imports adapters, React or an app.",
+      comment:
+        "The scene package's ./three entry composes the libraries' ./three entries; it never imports adapters, React or an app.",
       severity: "error",
       from: { path: "^packages/scene/src/three(\\.test)?\\.ts$" },
-      to: { path: [anyPackage, react], pathNot: [pkg("core|registry|tokens|materials|primitives|objects|shaders|postfx|scenes"), "^(packages/scene/|@hedronite/lts-scene$)"] },
+      to: {
+        path: [anyPackage, react],
+        pathNot: [
+          pkg("core|registry|tokens|materials|primitives|objects|shaders|postfx|scenes"),
+          "^(packages/scene/|@hedronite/lts-scene$)",
+        ],
+      },
     },
     {
       name: "no-deep-imports",
@@ -117,11 +142,15 @@ module.exports = {
         "The one exception is a .glb model the asset pipeline builds, which the catalog serves as a file and does not run.",
       severity: "error",
       from: { path: "^(packages|apps)/" },
-      to: { path: ["^tools/", "^(@hedronite/lumin|tool-[a-z]+|img-to-object)(/|$)"], pathNot: ["^tools/assets/dist/models/[^/]+\\.glb$", "^tool-assets/models/[^/]+\\.glb$"] },
+      to: {
+        path: ["^tools/", "^(@hedronite/lumin|tool-[a-z]+|img-to-object)(/|$)"],
+        pathNot: ["^tools/assets/dist/models/[^/]+\\.glb$", "^tool-assets/models/[^/]+\\.glb$"],
+      },
     },
     {
       name: "registry-is-data-only",
-      comment: "The registry lists assets for apps that must not load three.js to do it; it imports manifests and data, never a ./three entry.",
+      comment:
+        "The registry lists assets for apps that must not load three.js to do it; it imports manifests and data, never a ./three entry.",
       severity: "error",
       from: { path: "^packages/registry/" },
       to: { path: ["^three(/|$)", "(^|/)node_modules/three(/|$)"] },

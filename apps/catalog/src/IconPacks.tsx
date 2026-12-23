@@ -57,9 +57,13 @@ const snippetOf = (packId: string, icon: PackIconData): string => {
 
 /** Our own icons and other people's open-source sets: pick a pack, search it, copy an icon. Packs load on demand. */
 export function IconPacks({ startPack }: { readonly startPack?: string | undefined }) {
-  const [packId, setPackId] = useState(() => (startPack !== undefined && allPacks.some((pack) => pack.id === startPack) ? startPack : initialPack()));
+  const [packId, setPackId] = useState(() =>
+    startPack !== undefined && allPacks.some((pack) => pack.id === startPack) ? startPack : initialPack(),
+  );
   // Keyed by pack id, so switching packs shows "Loading…" without resetting state in the effect.
-  const [result, setResult] = useState<{ readonly id: string; readonly loaded?: Loaded; readonly failed?: string } | undefined>(undefined);
+  const [result, setResult] = useState<
+    { readonly id: string; readonly loaded?: Loaded; readonly failed?: string } | undefined
+  >(undefined);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<PackIconData | undefined>(undefined);
   const info = allPacks.find((pack) => pack.id === packId);
@@ -89,7 +93,9 @@ export function IconPacks({ startPack }: { readonly startPack?: string | undefin
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (loaded === undefined) return [];
-    return q === "" ? loaded.icons : loaded.icons.filter((icon) => icon.id.includes(q) || icon.name.toLowerCase().includes(q));
+    return q === ""
+      ? loaded.icons
+      : loaded.icons.filter((icon) => icon.id.includes(q) || icon.name.toLowerCase().includes(q));
   }, [loaded, query]);
 
   return (
@@ -98,7 +104,8 @@ export function IconPacks({ startPack }: { readonly startPack?: string | undefin
         Icons
       </h2>
       <p className="mt-1 max-w-prose text-sm text-fg-muted">
-        LuminosiTS's own icons, and open-source sets by others converted to LuminosiTS data. Each open-source pack keeps its own license; credit its authors when you use it.
+        LuminosiTS's own icons, and open-source sets by others converted to LuminosiTS data. Each open-source pack keeps
+        its own license; credit its authors when you use it.
       </p>
 
       <div className="mt-4 flex flex-wrap items-end gap-3">
@@ -145,8 +152,12 @@ export function IconPacks({ startPack }: { readonly startPack?: string | undefin
 
       {info === undefined ? null : (
         <p className="mt-3 max-w-prose text-sm" data-testid="pack-credit">
-          <span className="font-medium">{info.name}</span> · {info.description} · License <span className="font-medium">{info.license}</span> · Credit: {info.credit} ·{" "}
-          <a href={info.source} className="text-accent-text underline decoration-accent decoration-2 underline-offset-2">
+          <span className="font-medium">{info.name}</span> · {info.description} · License{" "}
+          <span className="font-medium">{info.license}</span> · Credit: {info.credit} ·{" "}
+          <a
+            href={info.source}
+            className="text-accent-text underline decoration-accent decoration-2 underline-offset-2"
+          >
             source
           </a>
         </p>
@@ -158,9 +169,14 @@ export function IconPacks({ startPack }: { readonly startPack?: string | undefin
       {loaded === undefined ? null : (
         <>
           <p className="mt-4 text-sm text-fg-muted" aria-live="polite">
-            {shown.length === loaded.icons.length ? `${String(loaded.icons.length)} icons` : `${String(shown.length)} of ${String(loaded.icons.length)} icons`}
+            {shown.length === loaded.icons.length
+              ? `${String(loaded.icons.length)} icons`
+              : `${String(shown.length)} of ${String(loaded.icons.length)} icons`}
           </p>
-          <ul aria-label={`${loaded.pack.name} icons`} className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
+          <ul
+            aria-label={`${loaded.pack.name} icons`}
+            className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2"
+          >
             {shown.map((icon) => (
               <li key={icon.id} className="[content-visibility:auto] [contain-intrinsic-size:auto_5.5rem]">
                 <button
@@ -172,7 +188,9 @@ export function IconPacks({ startPack }: { readonly startPack?: string | undefin
                   className="flex h-full w-full flex-col items-center gap-2 rounded-lg border border-line px-2 py-3 text-xs hover:bg-surface-raised aria-pressed:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <PackIcon icon={icon} size={28} />
-                  <span className="w-full truncate text-center" title={icon.name}>{icon.name}</span>
+                  <span className="w-full truncate text-center" title={icon.name}>
+                    {icon.name}
+                  </span>
                 </button>
               </li>
             ))}
@@ -181,7 +199,10 @@ export function IconPacks({ startPack }: { readonly startPack?: string | undefin
       )}
 
       {selected === undefined || loaded === undefined ? null : (
-        <aside aria-label={`${selected.name}, from ${loaded.pack.name}`} className="sticky bottom-4 mt-6 rounded-xl border border-line bg-surface-raised p-4 shadow-overlay">
+        <aside
+          aria-label={`${selected.name}, from ${loaded.pack.name}`}
+          className="sticky bottom-4 mt-6 rounded-xl border border-line bg-surface-raised p-4 shadow-overlay"
+        >
           <div className="flex flex-wrap items-center gap-4">
             <PackIcon icon={selected} size={56} title={selected.name} />
             <div className="min-w-0 flex-1">

@@ -38,7 +38,9 @@ const carriers: readonly Carrier[] = [
   ...Object.entries(screenEffectInfo).map(([id, info]) => ({ id: `effect ${id}`, origin: info.origin })),
   ...Object.entries(effectInfo).map(([id, info]) => ({ id: `shader ${id}`, origin: info.origin })),
 ];
-const adopted = carriers.filter((carrier): carrier is Carrier & { origin: NonNullable<Carrier["origin"]> } => carrier.origin !== undefined);
+const adopted = carriers.filter(
+  (carrier): carrier is Carrier & { origin: NonNullable<Carrier["origin"]> } => carrier.origin !== undefined,
+);
 
 describe("the provenance of every pin", () => {
   it("has at least the eleven folders", () => {
@@ -78,18 +80,29 @@ describe("an adopted asset's origin", () => {
   it("is carried by the first two ports", () => {
     expect(adopted.length).toBeGreaterThanOrEqual(2);
   });
-  it.each(adopted.map((carrier) => [carrier.id, carrier.origin] as const))("%s names its folder's pinned commit", (_id, origin) => {
-    const pin = pinOf(origin.vendor);
-    const agrees = pin.kept ? origin.commit === undefined : pin.sources.some((source) => source.commit === origin.commit);
-    expect(agrees, `${origin.vendor} names ${String(origin.commit)}`).toBe(true);
-  });
-  it.each(adopted.map((carrier) => [carrier.id, carrier.origin] as const))("%s carries its license and what it changed", (_id, origin) => {
-    expect(origin.license).toBeDefined();
-    expect((origin.transformations ?? []).length).toBeGreaterThan(0);
-  });
-  it.each(adopted.map((carrier) => [carrier.id, carrier.origin] as const))("%s is under the license its path gets", (_id, origin) => {
-    const rule = ruleOf(pinOf(origin.vendor), origin.path);
-    if (rule === undefined) throw new Error(`${origin.vendor}/${origin.path} has no license rule`);
-    expect(origin.license).toBe(rule.spdx);
-  });
+  it.each(adopted.map((carrier) => [carrier.id, carrier.origin] as const))(
+    "%s names its folder's pinned commit",
+    (_id, origin) => {
+      const pin = pinOf(origin.vendor);
+      const agrees = pin.kept
+        ? origin.commit === undefined
+        : pin.sources.some((source) => source.commit === origin.commit);
+      expect(agrees, `${origin.vendor} names ${String(origin.commit)}`).toBe(true);
+    },
+  );
+  it.each(adopted.map((carrier) => [carrier.id, carrier.origin] as const))(
+    "%s carries its license and what it changed",
+    (_id, origin) => {
+      expect(origin.license).toBeDefined();
+      expect((origin.transformations ?? []).length).toBeGreaterThan(0);
+    },
+  );
+  it.each(adopted.map((carrier) => [carrier.id, carrier.origin] as const))(
+    "%s is under the license its path gets",
+    (_id, origin) => {
+      const rule = ruleOf(pinOf(origin.vendor), origin.path);
+      if (rule === undefined) throw new Error(`${origin.vendor}/${origin.path} has no license rule`);
+      expect(origin.license).toBe(rule.spdx);
+    },
+  );
 });

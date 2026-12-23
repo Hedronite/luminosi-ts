@@ -14,13 +14,20 @@ export interface VendorContext extends ResolveContext {
 
 /** The folders under assets/vendor that have a pin, sorted. */
 const pinned = (vendorDir: string): readonly string[] =>
-  existsSync(vendorDir) ? readdirSync(vendorDir, { withFileTypes: true }).filter((entry) => entry.isDirectory() && existsSync(join(vendorDir, entry.name, "vendor.json"))).map((entry) => entry.name).sort() : [];
+  existsSync(vendorDir)
+    ? readdirSync(vendorDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && existsSync(join(vendorDir, entry.name, "vendor.json")))
+        .map((entry) => entry.name)
+        .sort()
+    : [];
 
 /** The cache as the envelope names it: a path the user set is theirs to see; the default is `.vendor`. */
-const cacheName = (context: ResolveContext): string => (context.env?.[CACHE_ENV] ?? "") === "" ? ".vendor" : (context.env?.[CACHE_ENV] ?? ".vendor");
+const cacheName = (context: ResolveContext): string =>
+  (context.env?.[CACHE_ENV] ?? "") === "" ? ".vendor" : (context.env?.[CACHE_ENV] ?? ".vendor");
 
 const failure = (command: string, error: unknown, done: readonly unknown[]): Envelope => {
-  if (error instanceof FetchError) return fail(command, error.kind, error.message, { data: { ...error.data, folders: done } });
+  if (error instanceof FetchError)
+    return fail(command, error.kind, error.message, { data: { ...error.data, folders: done } });
   return fail(command, "failed", error instanceof Error ? error.message : String(error), { data: { folders: done } });
 };
 
@@ -28,7 +35,10 @@ const failure = (command: string, error: unknown, done: readonly unknown[]): Env
 function targets(command: string, asked: readonly string[], vendorDir: string): readonly string[] | Envelope {
   const known = pinned(vendorDir);
   const unknown = asked.filter((folder) => !known.includes(folder));
-  if (unknown.length > 0) return fail(command, "unknown_vendor", `no pinned folder ${unknown.join(", ")} under assets/vendor`, { matches: known.filter((folder) => unknown.some((name) => folder.includes(name.slice(0, 4)))).slice(0, 5) });
+  if (unknown.length > 0)
+    return fail(command, "unknown_vendor", `no pinned folder ${unknown.join(", ")} under assets/vendor`, {
+      matches: known.filter((folder) => unknown.some((name) => folder.includes(name.slice(0, 4)))).slice(0, 5),
+    });
   return asked.length > 0 ? [...new Set(asked)] : known;
 }
 
@@ -49,7 +59,11 @@ async function fetchAll(folders: readonly string[], force: boolean, context: Ven
     }
     try {
       // eslint-disable-next-line no-await-in-loop -- one folder at a time: each is a large download
-      const fetched = await fetchFolder(folder, pin, { vendorDir: context.vendorDir, cacheDir, download: context.download ?? downloadArchive });
+      const fetched = await fetchFolder(folder, pin, {
+        vendorDir: context.vendorDir,
+        cacheDir,
+        download: context.download ?? downloadArchive,
+      });
       done.push({ ...fetched, status: "fetched" });
     } catch (error: unknown) {
       return failure(command, error, done);
@@ -68,7 +82,13 @@ function verifyAll(asked: readonly string[], folders: readonly string[], context
     if (pin === undefined) return fail(command, "unknown_vendor", `assets/vendor/${folder} has no vendor.json`);
     if (pin.kept) {
       const actual = digestOf(join(context.vendorDir, folder), true).hash;
-      if (actual !== pin.contentHash) return fail(command, "hash_mismatch", `assets/vendor/${folder}: the folder hashes to ${actual}, the pin says ${pin.contentHash}`, { data: { folder, expected: pin.contentHash, actual } });
+      if (actual !== pin.contentHash)
+        return fail(
+          command,
+          "hash_mismatch",
+          `assets/vendor/${folder}: the folder hashes to ${actual}, the pin says ${pin.contentHash}`,
+          { data: { folder, expected: pin.contentHash, actual } },
+        );
       done.push({ folder, status: "kept", contentHash: actual });
       continue;
     }
@@ -79,7 +99,12 @@ function verifyAll(asked: readonly string[], folders: readonly string[], context
     try {
       const checked = verifyFolder(folder, pin, context.vendorDir, cacheDir);
       if (checked.licenseDifferences.length > 0) {
-        return fail(command, "license_changed", `assets/vendor/${folder}: the license-bearing files ${checked.licenseDifferences.join(", ")} differ from upstream's (the cache's copies)`, { data: { folder, differences: checked.licenseDifferences } });
+        return fail(
+          command,
+          "license_changed",
+          `assets/vendor/${folder}: the license-bearing files ${checked.licenseDifferences.join(", ")} differ from upstream's (the cache's copies)`,
+          { data: { folder, differences: checked.licenseDifferences } },
+        );
       }
       done.push({ folder, status: "verified", contentHash: checked.contentHash, files: checked.files });
     } catch (error: unknown) {
@@ -87,14 +112,27 @@ function verifyAll(asked: readonly string[], folders: readonly string[], context
     }
   }
   // A folder asked for by name must be there; and nothing verified at all is not a pass.
-  if (asked.length > 0 && missing.length > 0) return fail(command, "not_fetched", `${missing.join(", ")} is not fetched: run \`bun run vendor:fetch ${missing.join(" ")}\``, { data: { folders: done } });
-  if (done.length === 0) return fail(command, "not_fetched", "nothing is fetched to verify: run `bun run vendor:fetch`");
+  if (asked.length > 0 && missing.length > 0)
+    return fail(
+      command,
+      "not_fetched",
+      `${missing.join(", ")} is not fetched: run \`bun run vendor:fetch ${missing.join(" ")}\``,
+      { data: { folders: done } },
+    );
+  if (done.length === 0)
+    return fail(command, "not_fetched", "nothing is fetched to verify: run `bun run vendor:fetch`");
   return ok(command, { cache: cacheName(context), folders: done, notFetched: missing });
 }
 
 /** `lumin vendor ACTION [FOLDER...]`. */
-export async function vendorCommand(action: string, asked: readonly string[], options: { readonly force: boolean }, context: VendorContext): Promise<Envelope> {
-  if (action !== "fetch" && action !== "verify") return fail("vendor", "usage", "vendor fetch [FOLDER...] [--force] | vendor verify [FOLDER...]");
+export async function vendorCommand(
+  action: string,
+  asked: readonly string[],
+  options: { readonly force: boolean },
+  context: VendorContext,
+): Promise<Envelope> {
+  if (action !== "fetch" && action !== "verify")
+    return fail("vendor", "usage", "vendor fetch [FOLDER...] [--force] | vendor verify [FOLDER...]");
   const command = `vendor ${action}`;
   const folders = targets(command, asked, context.vendorDir);
   if ("ok" in folders) return folders;

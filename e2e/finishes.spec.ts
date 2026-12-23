@@ -13,11 +13,15 @@ interface R8ProbeReport {
 
 const readR8 = (raw: unknown): R8ProbeReport => {
   if (typeof raw !== "object" || raw === null) throw new Error("r8 report shape");
-  const harnessUnshaded = "harnessUnshaded" in raw && typeof raw.harnessUnshaded === "boolean" ? raw.harnessUnshaded : undefined;
+  const harnessUnshaded =
+    "harnessUnshaded" in raw && typeof raw.harnessUnshaded === "boolean" ? raw.harnessUnshaded : undefined;
   const allFinishesIdentical =
-    "allFinishesIdentical" in raw && typeof raw.allFinishesIdentical === "boolean" ? raw.allFinishesIdentical : undefined;
+    "allFinishesIdentical" in raw && typeof raw.allFinishesIdentical === "boolean"
+      ? raw.allFinishesIdentical
+      : undefined;
   const r8raw = "r8" in raw ? raw.r8 : undefined;
-  if (typeof r8raw !== "object" || r8raw === null || !("pass" in r8raw) || typeof r8raw.pass !== "boolean") throw new Error("r8.pass");
+  if (typeof r8raw !== "object" || r8raw === null || !("pass" in r8raw) || typeof r8raw.pass !== "boolean")
+    throw new Error("r8.pass");
   return { harnessUnshaded, allFinishesIdentical, r8: { pass: r8raw.pass } };
 };
 
@@ -39,7 +43,10 @@ test("a finish strength change on the playground stays flat on data-builds", asy
   await expectRenderer(host.locator("canvas"));
   await page.getByLabel("Open scene").setInputFiles(FIXTURE);
   await expect(page.getByText(/Opened finish-glass/)).toBeVisible({ timeout: STAGE_WAIT });
-  await page.getByRole("button", { name: /Edit transform of/i }).first().click();
+  await page
+    .getByRole("button", { name: /Edit transform of/i })
+    .first()
+    .click();
   await expect(host).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: STAGE_WAIT });
   const before = await settledBuilds(host);
   // The builds asked for, against the builds attached: an aborted rebuild attaches nothing, so only this sees it.
@@ -48,12 +55,22 @@ test("a finish strength change on the playground stays flat on data-builds", asy
   // The slider itself is named Strength (its label points at it by `for`), so these steps move it, not the <output> beside it.
   const strength = page.getByRole("slider", { name: /^Strength/ });
   const steps = (times: number): Promise<void> =>
-    Array.from({ length: times }).reduce<Promise<void>>((prev) => prev.then(() => strength.press("ArrowRight")), Promise.resolve());
+    Array.from({ length: times }).reduce<Promise<void>>(
+      (prev) => prev.then(() => strength.press("ArrowRight")),
+      Promise.resolve(),
+    );
   // Straight after the pick, while the finish may still be building (packages/scene/src/three.test.ts holds that these start no build).
   await steps(5);
   await expect(strength).toHaveValue("0.75");
-  await expect.poll(() => builds(host), { message: "choosing a finish builds the node", timeout: STAGE_WAIT }).toBeGreaterThan(before);
-  await expect.poll(() => counted(host, "data-build-starts"), { message: "choosing a finish starts one build", timeout: STAGE_WAIT }).toBe(startsBefore + 1);
+  await expect
+    .poll(() => builds(host), { message: "choosing a finish builds the node", timeout: STAGE_WAIT })
+    .toBeGreaterThan(before);
+  await expect
+    .poll(() => counted(host, "data-build-starts"), {
+      message: "choosing a finish starts one build",
+      timeout: STAGE_WAIT,
+    })
+    .toBe(startsBefore + 1);
   const afterPick = await settledBuilds(host);
   // Once it has built, every step is a uniform written in place.
   await steps(5);

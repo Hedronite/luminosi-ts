@@ -67,7 +67,9 @@ export default class HeadroomReporter {
   onTestRunEnd(): void {
     const failed = violations(this.#seen);
     if (failed.length === 0) return;
-    console.error(`headroom: ${String(failed.length)} test(s) at or past ${String(FAIL_AT * 100)}% of their own limit; raise the timeout or make the test faster.`);
+    console.error(
+      `headroom: ${String(failed.length)} test(s) at or past ${String(FAIL_AT * 100)}% of their own limit; raise the timeout or make the test faster.`,
+    );
     process.exitCode = 1;
   }
 }

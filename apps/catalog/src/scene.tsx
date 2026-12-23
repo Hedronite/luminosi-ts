@@ -6,7 +6,6 @@ import { MathUtils, Spherical, Vector3, type Object3D } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { buildsOf, effectBuildsOf, memoryOf, noteBuilds } from "./builds";
 
-
 /** What a stage tells a viewer who cannot drag: the keys, then the pointer. Read as the stage's description. */
 const keyHelp = "Arrow keys orbit, + and - zoom, 0 resets the view. Drag to rotate, scroll to zoom.";
 
@@ -100,7 +99,15 @@ const MAX_STEP = 0.1;
  * called with it. (R3F's `clock` cannot do this: it restarts at zero
  * when the frame loop changes, and jumps by the whole pause on the next frame.)
  */
-export function StageClock({ clockRef, running, writeShaderTime }: { readonly clockRef: RefObject<number>; readonly running: boolean; readonly writeShaderTime?: (seconds: number) => void }) {
+export function StageClock({
+  clockRef,
+  running,
+  writeShaderTime,
+}: {
+  readonly clockRef: RefObject<number>;
+  readonly running: boolean;
+  readonly writeShaderTime?: (seconds: number) => void;
+}) {
   const store = useStore();
   const was = useRef(running);
   useEffect(() => {
@@ -127,7 +134,9 @@ const programsOf = (gl: object): number => {
   // The WebGL renderer lists its programs; the WebGPU renderer counts them in its memory report.
   if ("programs" in info && Array.isArray(info.programs)) return info.programs.length;
   const memory: unknown = "memory" in info ? info.memory : undefined;
-  return typeof memory === "object" && memory !== null && "programs" in memory && typeof memory.programs === "number" ? memory.programs : 0;
+  return typeof memory === "object" && memory !== null && "programs" in memory && typeof memory.programs === "number"
+    ? memory.programs
+    : 0;
 };
 
 /**
@@ -136,7 +145,12 @@ const programsOf = (gl: object): number => {
  */
 const backendOf = (gl: object): "webgpu" | "webgl" => {
   const backend: unknown = "backend" in gl ? gl.backend : undefined;
-  return typeof backend === "object" && backend !== null && "isWebGPUBackend" in backend && backend.isWebGPUBackend === true ? "webgpu" : "webgl";
+  return typeof backend === "object" &&
+    backend !== null &&
+    "isWebGPUBackend" in backend &&
+    backend.isWebGPUBackend === true
+    ? "webgpu"
+    : "webgl";
 };
 
 /**
@@ -264,7 +278,22 @@ export function GpuCounts({
     return () => {
       clearInterval(timer);
     };
-  }, [gl, camera, scene, target, clockRef, shaderClock, watch, screenEffects, shown, buildStarts, buildsInFlight, effectsSettled, effectsPass, store]);
+  }, [
+    gl,
+    camera,
+    scene,
+    target,
+    clockRef,
+    shaderClock,
+    watch,
+    screenEffects,
+    shown,
+    buildStarts,
+    buildsInFlight,
+    effectsSettled,
+    effectsPass,
+    store,
+  ]);
   return null;
 }
 
@@ -319,7 +348,21 @@ export function StageHold({ holdRef }: { readonly holdRef: RefObject<(() => void
  * The frame around a 3D stage: a focusable, labelled group (not a picture) whose description names
  * the keys, with a pause button on a stage that animates. `group` is the group; `className` styles it.
  */
-export function StageFrame({ group, motion, label, className, testId, children }: { readonly group: RefObject<HTMLDivElement | null>; readonly motion: Motion; readonly label: string; readonly className: string; readonly testId?: string | undefined; readonly children: ReactNode }) {
+export function StageFrame({
+  group,
+  motion,
+  label,
+  className,
+  testId,
+  children,
+}: {
+  readonly group: RefObject<HTMLDivElement | null>;
+  readonly motion: Motion;
+  readonly label: string;
+  readonly className: string;
+  readonly testId?: string | undefined;
+  readonly children: ReactNode;
+}) {
   const help = useId();
   return (
     <div className="relative">

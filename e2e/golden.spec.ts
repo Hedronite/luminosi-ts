@@ -56,9 +56,14 @@ for (const asset of assets) {
     expect(problems).toEqual([]);
 
     // The strict check fails a plant at any pixel. The loose one asks more: a plant must reach MARGIN times its bar, and a clean frame must stay a MARGIN under it.
-    const fails = (distance: ReturnType<typeof strictDistance> | ReturnType<typeof looseDistance>): boolean => ("changedPixels" in distance ? strictFails(distance) : looseRatio(distance, asset.id) >= MARGIN);
-    const matches = (distance: ReturnType<typeof strictDistance> | ReturnType<typeof looseDistance>): boolean => ("changedPixels" in distance ? !strictFails(distance) : looseRatio(distance, asset.id) <= 1 / MARGIN);
-    const measure = (frame: ReturnType<typeof decodePng>): ReturnType<typeof strictDistance> | ReturnType<typeof looseDistance> => (strict ? strictDistance(frame, golden) : looseDistance(frame, golden));
+    const fails = (distance: ReturnType<typeof strictDistance> | ReturnType<typeof looseDistance>): boolean =>
+      "changedPixels" in distance ? strictFails(distance) : looseRatio(distance, asset.id) >= MARGIN;
+    const matches = (distance: ReturnType<typeof strictDistance> | ReturnType<typeof looseDistance>): boolean =>
+      "changedPixels" in distance ? !strictFails(distance) : looseRatio(distance, asset.id) <= 1 / MARGIN;
+    const measure = (
+      frame: ReturnType<typeof decodePng>,
+    ): ReturnType<typeof strictDistance> | ReturnType<typeof looseDistance> =>
+      strict ? strictDistance(frame, golden) : looseDistance(frame, golden);
     const shoot = async (name: string): Promise<ReturnType<typeof decodePng>> => {
       const png = await stage.screenshot({ animations: "disabled" });
       if (frames !== undefined) {
@@ -69,7 +74,12 @@ for (const asset of assets) {
     };
 
     const clean = measure(await shoot("clean"));
-    const results: Record<string, unknown> = { asset: asset.id, kind: asset.kind, mode: strict ? "strict" : "loose", clean };
+    const results: Record<string, unknown> = {
+      asset: asset.id,
+      kind: asset.kind,
+      mode: strict ? "strict" : "loose",
+      clean,
+    };
     const missed: string[] = [];
     for (const what of plants) {
       // eslint-disable-next-line no-await-in-loop -- one page, one plant at a time
@@ -86,7 +96,10 @@ for (const asset of assets) {
     writeFileSync(join(out, `${asset.id}.json`), `${JSON.stringify(results)}\n`);
 
     if (measuring) return;
-    expect(matches(clean), `${asset.id} no longer matches its golden: ${JSON.stringify(clean)}. If the change is intended, regenerate with bun run goldens and list this id in the PR`).toBe(true);
+    expect(
+      matches(clean),
+      `${asset.id} no longer matches its golden: ${JSON.stringify(clean)}. If the change is intended, regenerate with bun run goldens and list this id in the PR`,
+    ).toBe(true);
     expect(missed, `${asset.id}: the check passed these plants, which it must fail`).toEqual([]);
   });
 }

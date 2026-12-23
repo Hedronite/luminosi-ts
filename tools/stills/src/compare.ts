@@ -12,7 +12,8 @@ if (first === undefined || second === undefined) {
   process.exit(2);
 }
 
-const names = (directory: string): readonly string[] => (existsSync(directory) ? readdirSync(directory).filter((name) => name.endsWith(".png")) : []);
+const names = (directory: string): readonly string[] =>
+  existsSync(directory) ? readdirSync(directory).filter((name) => name.endsWith(".png")) : [];
 const all = [...new Set([...names(first), ...names(second)])].sort();
 
 let differing = 0;
@@ -32,7 +33,11 @@ for (const name of all) {
   }
   differing += 1;
   const found = difference(decodePng(bytesA), decodePng(bytesB));
-  console.log(`DIFFERS  ${name}: ${String(found.changedPixels)} of ${String(found.pixels)} pixels, largest channel step ${String(found.maxChannel)}, mean ${found.meanChannel.toFixed(4)}`);
+  console.log(
+    `DIFFERS  ${name}: ${String(found.changedPixels)} of ${String(found.pixels)} pixels, largest channel step ${String(found.maxChannel)}, mean ${found.meanChannel.toFixed(4)}`,
+  );
 }
-console.log(`${String(all.length)} stills compared, ${String(all.length - differing)} identical, ${String(differing)} not`);
+console.log(
+  `${String(all.length)} stills compared, ${String(all.length - differing)} identical, ${String(differing)} not`,
+);
 process.exit(differing === 0 ? 0 : 1);

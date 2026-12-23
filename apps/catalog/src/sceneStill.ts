@@ -49,8 +49,14 @@ interface Drawn {
 /** The counts of what the renderer holds, from `renderer.info.memory`. */
 export type Memory = Readonly<Record<string, number>>;
 
-const documents = import.meta.glob<string>("../../../packages/scene/fixtures/*.json", { query: "?raw", import: "default", eager: true });
-const modules = import.meta.glob<{ readonly build: (renderer: WebGPURenderer, options: Options) => Emitted }>("../../../e2e/scenes/{generated,plants}/*.ts");
+const documents = import.meta.glob<string>("../../../packages/scene/fixtures/*.json", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+const modules = import.meta.glob<{ readonly build: (renderer: WebGPURenderer, options: Options) => Emitted }>(
+  "../../../e2e/scenes/{generated,plants}/*.ts",
+);
 
 const fixtureText = (name: string): string | undefined => documents[`../../../packages/scene/fixtures/${name}.json`];
 
@@ -71,7 +77,9 @@ const nextAnimationFrame = (): Promise<void> =>
 
 /** `renderer.info.memory` as plain numbers. */
 function readMemory(renderer: WebGPURenderer): Memory {
-  return Object.fromEntries(Object.entries(renderer.info.memory).filter((entry): entry is [string, number] => typeof entry[1] === "number"));
+  return Object.fromEntries(
+    Object.entries(renderer.info.memory).filter((entry): entry is [string, number] => typeof entry[1] === "number"),
+  );
 }
 
 /** What the page offers in fixture mode. */
@@ -119,9 +127,15 @@ async function run(stage: HTMLElement, name: string, via: string, plant: string 
       await handle.ready;
       const { render } = handle;
       if (render === undefined) throw new Error("createScene with a renderer gave no render");
-      return { render, dispose: () => { handle.dispose(); } };
+      return {
+        render,
+        dispose: () => {
+          handle.dispose();
+        },
+      };
     }
-    const path = plant === null ? `../../../e2e/scenes/generated/${name}.ts` : `../../../e2e/scenes/plants/${name}.${plant}.ts`;
+    const path =
+      plant === null ? `../../../e2e/scenes/generated/${name}.ts` : `../../../e2e/scenes/plants/${name}.${plant}.ts`;
     const load = modules[path];
     if (load === undefined) throw new RangeError(`there is no module at ${path}`);
     const built = (await load()).build(renderer, options);
@@ -170,7 +184,15 @@ export function mountSceneStill(root: HTMLElement, name: string, via: string, pl
   stage.dataset["via"] = via;
   stage.dataset["still"] = "loading";
   stage.dataset["frames"] = "0";
-  Object.assign(stage.style, { position: "fixed", left: "0", top: "0", width: `${String(SIZE)}px`, height: `${String(SIZE)}px`, overflow: "hidden", background: neutral.light.surfaceRaised });
+  Object.assign(stage.style, {
+    position: "fixed",
+    left: "0",
+    top: "0",
+    width: `${String(SIZE)}px`,
+    height: `${String(SIZE)}px`,
+    overflow: "hidden",
+    background: neutral.light.surfaceRaised,
+  });
   root.append(stage);
   if (via !== "doc" && via !== "code") {
     stage.dataset["still"] = "error";
@@ -218,12 +240,14 @@ export interface Rendered extends StillSize {
 /** A side of the stage: a whole number of pixels from 1 to `MAX_SIDE`. */
 function side(name: string, value: number | undefined): number {
   const wanted = value ?? SIZE;
-  if (!Number.isInteger(wanted) || wanted < 1 || wanted > MAX_SIDE) throw new RangeError(`${name} is a whole number of pixels from 1 to ${String(MAX_SIDE)}, not ${String(wanted)}`);
+  if (!Number.isInteger(wanted) || wanted < 1 || wanted > MAX_SIDE)
+    throw new RangeError(`${name} is a whole number of pixels from 1 to ${String(MAX_SIDE)}, not ${String(wanted)}`);
   return wanted;
 }
 
 /** A property of an object of unknown shape, getters on its prototype included (a WebGPU adapter's `info` is one), or undefined. */
-const read = (value: unknown, key: string): unknown => (typeof value === "object" && value !== null && key in value ? Reflect.get(value, key) : undefined);
+const read = (value: unknown, key: string): unknown =>
+  typeof value === "object" && value !== null && key in value ? Reflect.get(value, key) : undefined;
 
 /** An adapter's own description of itself (`vendor architecture device description`, whichever it gives), or undefined. */
 function describeAdapter(info: unknown): string | undefined {
@@ -250,7 +274,10 @@ async function rendererName(renderer: WebGPURenderer): Promise<string> {
   const requested: unknown = read(navigator, "gpu");
   const request: unknown = read(requested, "requestAdapter");
   const asked: unknown = typeof request === "function" ? await Reflect.apply(request, requested, []) : undefined;
-  const found = describeAdapter(read(read(backend, "adapter"), "info")) ?? describeAdapter(read(read(backend, "device"), "adapterInfo")) ?? describeAdapter(read(asked, "info"));
+  const found =
+    describeAdapter(read(read(backend, "adapter"), "info")) ??
+    describeAdapter(read(read(backend, "device"), "adapterInfo")) ??
+    describeAdapter(read(asked, "info"));
   return `webgpu: ${found ?? "unknown"}`;
 }
 
@@ -275,7 +302,15 @@ export function mountDocumentStill(root: HTMLElement, link: string | null, size:
   stage.dataset["doc"] = link === null ? "load" : "link";
   stage.dataset["still"] = link === null ? "waiting" : "loading";
   stage.dataset["frames"] = "0";
-  Object.assign(stage.style, { position: "fixed", left: "0", top: "0", width: `${String(SIZE)}px`, height: `${String(SIZE)}px`, overflow: "hidden", background: neutral.light.surfaceRaised });
+  Object.assign(stage.style, {
+    position: "fixed",
+    left: "0",
+    top: "0",
+    width: `${String(SIZE)}px`,
+    height: `${String(SIZE)}px`,
+    overflow: "hidden",
+    background: neutral.light.surfaceRaised,
+  });
   root.append(stage);
   const random = createRandom(SEED);
   Math.random = () => random.next();
@@ -302,7 +337,9 @@ export function mountDocumentStill(root: HTMLElement, link: string | null, size:
     await renderer.init();
     rendererReadout(renderer);
     const handle = createScene(scene, { renderer, clock: createEffectClock(0), reducedMotion: REDUCED_MOTION });
-    free = () => { handle.dispose(); };
+    free = () => {
+      handle.dispose();
+    };
     await handle.ready;
     if (handle.render === undefined) throw new Error("createScene with a renderer gave no render");
     for (let frame = 1; frame <= FRAMES; frame += 1) {
@@ -320,20 +357,18 @@ export function mountDocumentStill(root: HTMLElement, link: string | null, size:
   }
 
   function drawing(read: () => Promise<SceneResult>): Promise<Rendered> {
-    const next = turn.then(
-      async () => {
-        try {
-          const wanted = { width: side("width", asked.width), height: side("height", asked.height) };
-          const result = await read();
-          if (!result.ok) throw new RangeError(`not a scene document: ${JSON.stringify(result.issues)}`);
-          return await draw({ scene: result.scene, size: wanted });
-        } catch (error: unknown) {
-          stage.dataset["error"] = error instanceof Error ? `${error.message}\n${error.stack ?? ""}` : String(error);
-          stage.dataset["still"] = "error";
-          throw error;
-        }
-      },
-    );
+    const next = turn.then(async () => {
+      try {
+        const wanted = { width: side("width", asked.width), height: side("height", asked.height) };
+        const result = await read();
+        if (!result.ok) throw new RangeError(`not a scene document: ${JSON.stringify(result.issues)}`);
+        return await draw({ scene: result.scene, size: wanted });
+      } catch (error: unknown) {
+        stage.dataset["error"] = error instanceof Error ? `${error.message}\n${error.stack ?? ""}` : String(error);
+        stage.dataset["still"] = "error";
+        throw error;
+      }
+    });
     turn = next.catch(() => undefined);
     return next;
   }

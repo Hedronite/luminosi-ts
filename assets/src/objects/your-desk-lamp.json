@@ -36,21 +36,9 @@
         "height": 1.0,
         "segments": 32
       },
-      "position": [
-        0.0,
-        0.03,
-        0.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.6,
-        0.06,
-        0.6
-      ],
+      "position": [0.0, 0.03, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.6, 0.06, 0.6],
       "material": "base-metal"
     },
     {
@@ -63,31 +51,11 @@
         "height": 0.54,
         "segments": 24
       },
-      "position": [
-        0.0,
-        0.03,
-        0.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "shapePosition": [
-        0.0,
-        0.27,
-        0.0
-      ],
-      "shapeRotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ],
+      "position": [0.0, 0.03, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "shapePosition": [0.0, 0.27, 0.0],
+      "shapeRotation": [0.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0],
       "material": "base-metal"
     },
     {
@@ -100,31 +68,11 @@
         "height": 0.360555,
         "segments": 24
       },
-      "position": [
-        0.0,
-        0.54,
-        0.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "shapePosition": [
-        0.15,
-        0.1,
-        0.0
-      ],
-      "shapeRotation": [
-        0.0,
-        0.0,
-        -0.982794
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ],
+      "position": [0.0, 0.54, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "shapePosition": [0.15, 0.1, 0.0],
+      "shapeRotation": [0.0, 0.0, -0.982794],
+      "scale": [1.0, 1.0, 1.0],
       "material": "base-metal"
     },
     {
@@ -137,21 +85,9 @@
         "height": 1.0,
         "segments": 32
       },
-      "position": [
-        0.3,
-        0.12,
-        0.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.32,
-        0.18,
-        0.32
-      ],
+      "position": [0.3, 0.12, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.32, 0.18, 0.32],
       "material": "shade-fabric"
     },
     {
@@ -163,21 +99,9 @@
         "widthSegments": 32,
         "heightSegments": 16
       },
-      "position": [
-        0.0,
-        -0.08,
-        0.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.1,
-        0.1,
-        0.1
-      ],
+      "position": [0.0, -0.08, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.1, 0.1, 0.1],
       "material": "bulb-glow"
     },
     {
@@ -190,21 +114,9 @@
         "heightSegments": 16
       },
       "material": "base-metal",
-      "position": [
-        0.25,
-        0.0,
-        0.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        0.04,
-        0.02,
-        0.04
-      ]
+      "position": [0.25, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0],
+      "scale": [0.04, 0.02, 0.04]
     },
     {
       "id": "foot-ring-2",
@@ -216,21 +128,9 @@
         "heightSegments": 16
       },
       "material": "base-metal",
-      "position": [
-        -0.125,
-        0.0,
-        -0.216506
-      ],
-      "rotation": [
-        -3.141593,
-        1.047198,
-        3.141593
-      ],
-      "scale": [
-        0.04,
-        0.02,
-        0.04
-      ]
+      "position": [-0.125, 0.0, -0.216506],
+      "rotation": [-3.141593, 1.047198, 3.141593],
+      "scale": [0.04, 0.02, 0.04]
     },
     {
       "id": "foot-ring-3",
@@ -242,37 +142,17 @@
         "heightSegments": 16
       },
       "material": "base-metal",
-      "position": [
-        -0.125,
-        0.0,
-        0.216506
-      ],
-      "rotation": [
-        3.141593,
-        -1.047198,
-        3.141593
-      ],
-      "scale": [
-        0.04,
-        0.02,
-        0.04
-      ]
+      "position": [-0.125, 0.0, 0.216506],
+      "rotation": [3.141593, -1.047198, 3.141593],
+      "scale": [0.04, 0.02, 0.04]
     }
   ],
   "sockets": [
     {
       "id": "base-cable-exit",
       "parent": "base",
-      "position": [
-        -0.28,
-        0.0,
-        0.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ]
+      "position": [-0.28, 0.0, 0.0],
+      "rotation": [0.0, 0.0, 0.0]
     }
   ]
 }

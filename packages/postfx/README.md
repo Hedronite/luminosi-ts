@@ -9,7 +9,9 @@ import { hedronite } from "@hedronite/lts-tokens";
 
 const renderer = new WebGPURenderer({ antialias: true, alpha: true });
 await renderer.init();
-const effects = new ScreenEffects(renderer, scene, camera, [{ id: "smoke" }, { id: "scan" }, { id: "lens" }], { palette: hedronite.scene });
+const effects = new ScreenEffects(renderer, scene, camera, [{ id: "smoke" }, { id: "scan" }, { id: "lens" }], {
+  palette: hedronite.scene,
+});
 // Each frame, instead of renderer.render(scene, camera):
 effects.render(delta);
 // On a pixel-ratio change: effects.setSize(). For the lens: effects.setPointer({ x, y }) (0 to 1) or null.
@@ -28,4 +30,4 @@ effects.setParams({ lens: { radius: 80 }, dither: { cell: 5 } }); // any paramet
 effects.setInks(inksFor(hedronite.scene, { monochrome: "#22c55e" }));
 ```
 
-What is *structural* is the list of effects, each ASCII `ramp` and reduced motion: `stackStructure(stack, reducedMotion)` returns a string that is equal for two stacks that only `setParams` and `setInks` can tell apart. `stackValues(stack)` is every parameter with its defaults, for bringing a built stack to a new `effects` array. `<ScreenEffectsPass>` rebuilds only when the structure changes.
+What is _structural_ is the list of effects, each ASCII `ramp` and reduced motion: `stackStructure(stack, reducedMotion)` returns a string that is equal for two stacks that only `setParams` and `setInks` can tell apart. `stackValues(stack)` is every parameter with its defaults, for bringing a built stack to a new `effects` array. `<ScreenEffectsPass>` rebuilds only when the structure changes.

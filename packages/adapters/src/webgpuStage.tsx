@@ -3,7 +3,15 @@ import type { SceneStage } from "@hedronite/lts-scene";
 import { neutral, sceneLighting, type ScenePalette } from "@hedronite/lts-tokens";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { DirectionalLight, Mesh, PCFShadowMap, PlaneGeometry, ShadowMaterial, type ShadowMapType, type ToneMapping as ThreeToneMapping } from "three";
+import {
+  DirectionalLight,
+  Mesh,
+  PCFShadowMap,
+  PlaneGeometry,
+  ShadowMaterial,
+  type ShadowMapType,
+  type ToneMapping as ThreeToneMapping,
+} from "three";
 import { findStudioLight } from "@hedronite/lts-primitives/three";
 import { WebGPURenderer } from "three/webgpu";
 
@@ -27,9 +35,12 @@ export function WebGPUStage({ stage, palette = neutral.scene }: WebGPUStageProps
   const gl: unknown = useThree((state) => state.gl);
   const get = useThree((state) => state.get);
   const invalidate = useThree((state) => state.invalidate);
-  if (!(gl instanceof WebGPURenderer)) throw new Error("WebGPUStage runs on the WebGPU renderer: put it inside <WebGPUCanvas>");
+  if (!(gl instanceof WebGPURenderer))
+    throw new Error("WebGPUStage runs on the WebGPU renderer: put it inside <WebGPUCanvas>");
 
-  const baseline = useRef<{ toneMapping: ThreeToneMapping; exposure: number; shadowEnabled: boolean; shadowType: ShadowMapType } | undefined>(undefined);
+  const baseline = useRef<
+    { toneMapping: ThreeToneMapping; exposure: number; shadowEnabled: boolean; shadowType: ShadowMapType } | undefined
+  >(undefined);
 
   const full = stage !== undefined && stage.quality !== "lite";
   const shadowsOn = full && stage.shadows?.enabled === true;
@@ -129,5 +140,14 @@ export function WebGPUStage({ stage, palette = neutral.scene }: WebGPUStageProps
     [get],
   );
 
-  return catcher === undefined ? null : <mesh name="shadow-catcher" geometry={catcher.geometry} material={catcher.material} position={[0, -1.2, 0]} receiveShadow dispose={null} />;
+  return catcher === undefined ? null : (
+    <mesh
+      name="shadow-catcher"
+      geometry={catcher.geometry}
+      material={catcher.material}
+      position={[0, -1.2, 0]}
+      receiveShadow
+      dispose={null}
+    />
+  );
 }

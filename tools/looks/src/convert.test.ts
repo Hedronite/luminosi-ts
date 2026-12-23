@@ -36,11 +36,17 @@ blue = "#2e5ab8"
 hyprland_active_border = "rgba(a96a38ee)"
 `;
 
-const hexArb = fc.tuple(fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 })).map(([r, g, b]): Hex => `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`);
+const hexArb = fc
+  .tuple(fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 }), fc.integer({ min: 0, max: 255 }))
+  .map(([r, g, b]): Hex => `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`);
 
 describe("parseFlatToml", () => {
-  it("reads key = \"value\" pairs and skips comments and blank lines", () => {
-    expect(parseFlatToml('# theme\n\nmode = "dark"\naccent = "#7aa2f7"  # blue\nborder = "rgba(1, 2, 3)"\n')).toEqual({ mode: "dark", accent: "#7aa2f7", border: "rgba(1, 2, 3)" });
+  it('reads key = "value" pairs and skips comments and blank lines', () => {
+    expect(parseFlatToml('# theme\n\nmode = "dark"\naccent = "#7aa2f7"  # blue\nborder = "rgba(1, 2, 3)"\n')).toEqual({
+      mode: "dark",
+      accent: "#7aa2f7",
+      border: "rgba(1, 2, 3)",
+    });
   });
 
   it("refuses what it doesn't understand, naming the line", () => {
@@ -52,7 +58,11 @@ describe("parseFlatToml", () => {
 
 describe("convertOmarchy", () => {
   it("maps Hedron's roles onto the same surfaces and text the hand-made hedron look used", () => {
-    const { preset } = convertOmarchy(parseFlatToml(hedronToml), { ...meta, id: "hedron-converted", category: "virtualmachinist" });
+    const { preset } = convertOmarchy(parseFlatToml(hedronToml), {
+      ...meta,
+      id: "hedron-converted",
+      category: "virtualmachinist",
+    });
     expect(preset.scheme).toBe("dark");
     const { surface, surfaceRaised, fg, fgMuted, line } = preset.dark;
     expect({ surface, surfaceRaised, fg, fgMuted, line }).toEqual({
@@ -62,7 +72,12 @@ describe("convertOmarchy", () => {
       fgMuted: hedron.dark.fgMuted,
       line: hedron.dark.line,
     });
-    expect(preset.scene).toMatchObject({ base: hedron.scene.base, accent: "#a96a38", glass: hedron.scene.glass, emissive: hedron.scene.emissive });
+    expect(preset.scene).toMatchObject({
+      base: hedron.scene.base,
+      accent: "#a96a38",
+      glass: hedron.scene.glass,
+      emissive: hedron.scene.emissive,
+    });
   });
 
   it("keeps Hedron's copper accent, with black text on it (4.8:1)", () => {
@@ -73,38 +88,69 @@ describe("convertOmarchy", () => {
 
   it("says when it had to move a color, and by how much", () => {
     // Tokyo Night's dim text (#565f89) is 2.9:1 on its background, and its muted color is fainter still.
-    const toml = readFileSync(join(import.meta.dirname, "../../../assets/src/looks/omarchy/tokyo-night/colors.toml"), "utf8");
+    const toml = readFileSync(
+      join(import.meta.dirname, "../../../assets/src/looks/omarchy/tokyo-night/colors.toml"),
+      "utf8",
+    );
     const { preset, adjustments } = convertOmarchy(parseFlatToml(toml), { ...meta, id: "tokyo-night" });
     expect(adjustments).toHaveLength(1);
-    expect(adjustments[0]).toMatch(/^fgMuted: dark_foreground #565f89 \(2\.\d\d:1 at worst\) moved \d+% toward fg → #[0-9a-f]{6}$/);
+    expect(adjustments[0]).toMatch(
+      /^fgMuted: dark_foreground #565f89 \(2\.\d\d:1 at worst\) moved \d+% toward fg → #[0-9a-f]{6}$/,
+    );
     expect(contrastRatio(preset.dark.fgMuted, preset.dark.surface)).toBeGreaterThanOrEqual(4.5);
   });
 
   it("passes WCAG for any theme it is given, dark or light", () => {
     fc.assert(
-      fc.property(fc.array(hexArb, { minLength: 13, maxLength: 13 }), fc.boolean(), fc.boolean(), (c, isDark, saysMode) => {
-        const [bg = "#000000", ...rest] = c;
-        // Real themes are clearly dark or clearly light: the background sits near one end. The mode
-        // is sometimes left out, so the converter has to infer it.
-        const background = mix(bg, isDark ? "#000000" : "#ffffff", 0.7);
-        const mode = saysMode ? (isDark ? "dark" : "light") : undefined;
-        const roles = ["accent", "selection", "muted", "dark_background", "darker_background", "lighter_background", "foreground", "dark_foreground", "light_foreground", "bright_foreground", "cyan", "blue"] as const;
-        const input: Record<string, string> = { background, ...(mode === undefined ? {} : { mode }) };
-        roles.forEach((role, i) => {
-          input[role] = rest[i] ?? "#808080";
-        });
-        // Surfaces must be tiers of the background, as in every Omarchy theme.
-        input["lighter_background"] = mix(background, "#ffffff", 0.06);
-        input["dark_background"] = mix(background, "#000000", 0.06);
-        const { preset } = convertOmarchy(input, meta);
-        const p = preset.dark;
-        for (const [text, bg2] of [["fg", "surface"], ["fg", "surfaceRaised"], ["fgMuted", "surface"], ["fgMuted", "surfaceRaised"], ["accentText", "surface"], ["accentText", "surfaceRaised"], ["onAccent", "accent"]] as const) {
-          expect(contrastRatio(p[text], p[bg2])).toBeGreaterThanOrEqual(4.5);
-        }
-        expect(contrastRatio(p.accent, p.surface)).toBeGreaterThanOrEqual(3);
-        expect(contrastRatio(p.accent, p.surfaceRaised)).toBeGreaterThanOrEqual(3);
-        expect(preset.light).toEqual(preset.dark);
-      }),
+      fc.property(
+        fc.array(hexArb, { minLength: 13, maxLength: 13 }),
+        fc.boolean(),
+        fc.boolean(),
+        (c, isDark, saysMode) => {
+          const [bg = "#000000", ...rest] = c;
+          // Real themes are clearly dark or clearly light: the background sits near one end. The mode
+          // is sometimes left out, so the converter has to infer it.
+          const background = mix(bg, isDark ? "#000000" : "#ffffff", 0.7);
+          const mode = saysMode ? (isDark ? "dark" : "light") : undefined;
+          const roles = [
+            "accent",
+            "selection",
+            "muted",
+            "dark_background",
+            "darker_background",
+            "lighter_background",
+            "foreground",
+            "dark_foreground",
+            "light_foreground",
+            "bright_foreground",
+            "cyan",
+            "blue",
+          ] as const;
+          const input: Record<string, string> = { background, ...(mode === undefined ? {} : { mode }) };
+          roles.forEach((role, i) => {
+            input[role] = rest[i] ?? "#808080";
+          });
+          // Surfaces must be tiers of the background, as in every Omarchy theme.
+          input["lighter_background"] = mix(background, "#ffffff", 0.06);
+          input["dark_background"] = mix(background, "#000000", 0.06);
+          const { preset } = convertOmarchy(input, meta);
+          const p = preset.dark;
+          for (const [text, bg2] of [
+            ["fg", "surface"],
+            ["fg", "surfaceRaised"],
+            ["fgMuted", "surface"],
+            ["fgMuted", "surfaceRaised"],
+            ["accentText", "surface"],
+            ["accentText", "surfaceRaised"],
+            ["onAccent", "accent"],
+          ] as const) {
+            expect(contrastRatio(p[text], p[bg2])).toBeGreaterThanOrEqual(4.5);
+          }
+          expect(contrastRatio(p.accent, p.surface)).toBeGreaterThanOrEqual(3);
+          expect(contrastRatio(p.accent, p.surfaceRaised)).toBeGreaterThanOrEqual(3);
+          expect(preset.light).toEqual(preset.dark);
+        },
+      ),
       { numRuns: 300 },
     );
   });
@@ -135,7 +181,11 @@ blue = "#22418c"
 `);
     const { preset } = convertOmarchy(light, meta);
     expect(preset.scheme).toBe("light");
-    expect([preset.light.surface, preset.light.surfaceRaised, preset.light.line]).toEqual([hedron.light.surface, hedron.light.surfaceRaised, hedron.light.line]);
+    expect([preset.light.surface, preset.light.surfaceRaised, preset.light.line]).toEqual([
+      hedron.light.surface,
+      hedron.light.surfaceRaised,
+      hedron.light.line,
+    ]);
     expect(convertOmarchy(parseFlatToml(hedronToml.replace('mode = "dark"', "")), meta).preset.scheme).toBe("dark");
   });
 
@@ -147,7 +197,12 @@ blue = "#22418c"
 
 describe("pairLooks", () => {
   const omarchy = (id: string) =>
-    convertOmarchy(parseFlatToml(readFileSync(join(import.meta.dirname, `../../../assets/src/looks/omarchy/${id}/colors.toml`), "utf8")), { ...meta, id });
+    convertOmarchy(
+      parseFlatToml(
+        readFileSync(join(import.meta.dirname, `../../../assets/src/looks/omarchy/${id}/colors.toml`), "utf8"),
+      ),
+      { ...meta, id },
+    );
 
   it("makes one look that follows the viewer: light from the light theme, dark from the dark one", () => {
     const dark = omarchy("catppuccin");
@@ -158,7 +213,9 @@ describe("pairLooks", () => {
     expect(preset.light).toEqual(light.preset.light);
     expect(preset.scene).toEqual(dark.preset.scene);
     expect(adjustments).toHaveLength(dark.adjustments.length + light.adjustments.length);
-    expect(adjustments.every((note) => note.startsWith("dark (catppuccin)") || note.startsWith("light (catppuccin-latte)"))).toBe(true);
+    expect(
+      adjustments.every((note) => note.startsWith("dark (catppuccin)") || note.startsWith("light (catppuccin-latte)")),
+    ).toBe(true);
   });
 
   it("refuses members in the wrong scheme", () => {

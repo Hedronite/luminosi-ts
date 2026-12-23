@@ -1,11 +1,7 @@
 {
   "changelog": "@changesets/cli/changelog",
   "commit": false,
-  "fixed": [
-    [
-      "@hedronite/*"
-    ]
-  ],
+  "fixed": [["@hedronite/*"]],
   "linked": [],
   "access": "public",
   "baseBranch": "main",
@@ -14,18 +10,6 @@
     "version": true,
     "tag": false
   },
-  "ignore": [
-    "catalog",
-    "site",
-    "img-to-object",
-    "tool-*"
-  ],
-  "changedFilePatterns": [
-    "src/**",
-    "!src/**/*.test.*",
-    "package.json",
-    "LICENSE*",
-    "CREDITS.md",
-    "licenses/**"
-  ]
+  "ignore": ["catalog", "site", "img-to-object", "tool-*"],
+  "changedFilePatterns": ["src/**", "!src/**/*.test.*", "package.json", "LICENSE*", "CREDITS.md", "licenses/**"]
 }

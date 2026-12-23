@@ -67,7 +67,10 @@ function parseAttributes(tag: string): Map<string, string> {
       const colon = declaration.indexOf(":");
       if (colon < 0) continue;
       const name = declaration.slice(0, colon).trim().toLowerCase();
-      const value = declaration.slice(colon + 1).trim().replace(/^(-?[\d.]+)px$/, "$1");
+      const value = declaration
+        .slice(colon + 1)
+        .trim()
+        .replace(/^(-?[\d.]+)px$/, "$1");
       if (name !== "" && value !== "") out.set(name, value);
     }
   }
@@ -81,7 +84,8 @@ function toPaint(attributes: Map<string, string>, where: string): Paint {
     const key = attributeToKey[name];
     const value = key === "fill" || key === "stroke" ? normalizeColor(raw) : raw.trim();
     const options = allowed[key];
-    if (options !== undefined && !options.includes(value)) throw new Error(`${where}: ${name}="${raw}" is not one of ${options.join(", ")}`);
+    if (options !== undefined && !options.includes(value))
+      throw new Error(`${where}: ${name}="${raw}" is not one of ${options.join(", ")}`);
     paint[key] = value;
   }
   return paint;
@@ -127,7 +131,9 @@ export function svgFromTsx(tsx: string, where: string): string {
     .replace(/=\{color\}/g, '="currentColor"')
     .replace(/=\{\s*([\d.]+)\s*\}/g, '="$1"')
     .replace(/=\{\s*["']([^"']*)["']\s*\}/g, '="$1"')
-    .replace(/\b([a-z]+[A-Z][a-zA-Z]*)=/g, (whole, name: string) => (JSX_ATTRIBUTES[name] === undefined ? whole : `${JSX_ATTRIBUTES[name]}=`));
+    .replace(/\b([a-z]+[A-Z][a-zA-Z]*)=/g, (whole, name: string) =>
+      JSX_ATTRIBUTES[name] === undefined ? whole : `${JSX_ATTRIBUTES[name]}=`,
+    );
 }
 
 /** Converts one SVG into pack icon data. Throws, naming `where`, on anything it can't keep faithfully. */
@@ -135,23 +141,31 @@ export function convertSvg(svg: string, where: string): ConvertedIcon {
   const root = /<svg\b([^>]*)>/.exec(svg);
   if (root === null) throw new Error(`${where}: not an SVG`);
   const rootAttributes = parseAttributes(root[1] ?? "");
-  const viewBox = rootAttributes.get("viewBox") ?? (rootAttributes.has("width") && rootAttributes.has("height") ? `0 0 ${rootAttributes.get("width") ?? ""} ${rootAttributes.get("height") ?? ""}` : undefined);
-  if (viewBox === undefined || !/^-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+$/.test(viewBox.trim())) throw new Error(`${where}: no usable viewBox`);
+  const viewBox =
+    rootAttributes.get("viewBox") ??
+    (rootAttributes.has("width") && rootAttributes.has("height")
+      ? `0 0 ${rootAttributes.get("width") ?? ""} ${rootAttributes.get("height") ?? ""}`
+      : undefined);
+  if (viewBox === undefined || !/^-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+$/.test(viewBox.trim()))
+    throw new Error(`${where}: no usable viewBox`);
   const paint = toPaint(rootAttributes, where);
 
   let data: string;
   try {
     ({ data } = optimize(roundedRectsToPaths(svg), {
-    multipass: true,
-    plugins: [
-      {
-        name: "preset-default",
-        params: { floatPrecision: 2, overrides: { convertShapeToPath: { convertArcs: true } } },
-      },
-    ],
-  }));
+      multipass: true,
+      plugins: [
+        {
+          name: "preset-default",
+          params: { floatPrecision: 2, overrides: { convertShapeToPath: { convertArcs: true } } },
+        },
+      ],
+    }));
   } catch (error: unknown) {
-    throw new Error(`${where}: SVGO could not read it: ${error instanceof Error ? error.message.split("\n")[0] ?? "" : String(error)}`, { cause: error });
+    throw new Error(
+      `${where}: SVGO could not read it: ${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)}`,
+      { cause: error },
+    );
   }
   const body = data.replace(/^<svg\b[^>]*>/, "").replace(/<\/svg>$/, "");
   // Walk paths and groups. A group's paint goes down onto its paths (a path's own paint wins;
@@ -160,7 +174,8 @@ export function convertSvg(svg: string, where: string): ConvertedIcon {
   const stack: Paint[] = [{}];
   const tokens = body.match(/<path\b[^>]*\/>|<g\b[^>]*>|<\/g>|<[^>]+>/g) ?? [];
   const rest = body.replace(/<path\b[^>]*\/>|<g\b[^>]*>|<\/g>/g, "").trim();
-  if (rest !== "") throw new Error(`${where}: elements other than paths and groups remain after optimizing: ${rest.slice(0, 80)}`);
+  if (rest !== "")
+    throw new Error(`${where}: elements other than paths and groups remain after optimizing: ${rest.slice(0, 80)}`);
   for (const token of tokens) {
     const inherited = stack[stack.length - 1] ?? {};
     if (token.startsWith("</g")) {
@@ -168,7 +183,10 @@ export function convertSvg(svg: string, where: string): ConvertedIcon {
       continue;
     }
     const own = toPaint(parseAttributes(token.replace(/^<\w+/, "")), where);
-    const opacity = inherited.opacity !== undefined && own.opacity !== undefined ? String(Number(inherited.opacity) * Number(own.opacity)) : (own.opacity ?? inherited.opacity);
+    const opacity =
+      inherited.opacity !== undefined && own.opacity !== undefined
+        ? String(Number(inherited.opacity) * Number(own.opacity))
+        : (own.opacity ?? inherited.opacity);
     const merged: Paint = { ...inherited, ...own, ...(opacity === undefined ? {} : { opacity }) };
     if (token.startsWith("<g")) {
       stack.push(merged);
@@ -186,7 +204,9 @@ export function convertSvg(svg: string, where: string): ConvertedIcon {
 export const humanize = (id: string): string => id.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
 
 const RESERVED = new Set(
-  "break case catch class const continue debugger default delete do else enum export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield await".split(" "),
+  "break case catch class const continue debugger default delete do else enum export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield await".split(
+    " ",
+  ),
 );
 
 /** The export name for an icon id: camelCase, made a valid identifier. */
@@ -194,5 +214,7 @@ export function importName(id: string): string {
   const camel = id.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
   if (/^\d/.test(camel)) return `icon${camel.replace(/^./, (c) => c.toUpperCase())}`;
   // Also clear of each pack module's own names: `pack`, `icons`, and its shared constants v0…, p0….
-  return RESERVED.has(camel) || camel === "pack" || camel === "icons" || /^[vp]\d+$/.test(camel) ? `${camel}Icon` : camel;
+  return RESERVED.has(camel) || camel === "pack" || camel === "icons" || /^[vp]\d+$/.test(camel)
+    ? `${camel}Icon`
+    : camel;
 }

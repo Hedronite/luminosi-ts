@@ -17,11 +17,11 @@ Seconds since the clip started, from the clock the stage is given — never from
 
 Progress across the scene, 0 to 1, with three parts:
 
-| Part | What it is |
-|---|---|
-| `progress` | the exact position, measured from the scene's anchors |
-| `direction` | `1` down, `-1` up, `0` still |
-| `smooth` | a damped copy of `progress`, what the scene should draw |
+| Part        | What it is                                              |
+| ----------- | ------------------------------------------------------- |
+| `progress`  | the exact position, measured from the scene's anchors   |
+| `direction` | `1` down, `-1` up, `0` still                            |
+| `smooth`    | a damped copy of `progress`, what the scene should draw |
 
 The conductor behind it (G5):
 
@@ -47,12 +47,12 @@ The pointer's position in the stage, -1 to 1 on each axis, with the distance fro
 
 ## Triggers
 
-| Trigger | When it starts | When it stops |
-|---|---|---|
-| `load` | after the stage's first frame is drawn | at the clip's end, and it does not replay |
-| `hover` | pointer enter or keyboard focus | pointer leave or blur; the clip returns to rest |
-| `in-view` | the node or the stage crosses the viewport threshold | at the clip's end; `replay: true` allows a second run |
-| `scroll-scrub` | whenever progress moves through the clip's span | when progress leaves the span; the scene holds the edge value |
+| Trigger        | When it starts                                       | When it stops                                                 |
+| -------------- | ---------------------------------------------------- | ------------------------------------------------------------- |
+| `load`         | after the stage's first frame is drawn               | at the clip's end, and it does not replay                     |
+| `hover`        | pointer enter or keyboard focus                      | pointer leave or blur; the clip returns to rest               |
+| `in-view`      | the node or the stage crosses the viewport threshold | at the clip's end; `replay: true` allows a second run         |
+| `scroll-scrub` | whenever progress moves through the clip's span      | when progress leaves the span; the scene holds the edge value |
 
 Rules that hold for all four:
 

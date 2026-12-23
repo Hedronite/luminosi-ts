@@ -25,7 +25,14 @@ const write = (dir: string, files: Readonly<Record<string, string>>): void => {
 const commit = "0123456789abcdef0123456789abcdef01234567";
 
 /** A repository with `assets/vendor/demo` (its CREDIT.md, a license and a pin) and a cache beside it. */
-function world(options: { readonly kept?: boolean; readonly raw?: boolean; readonly cached?: boolean; readonly overlay?: boolean } = {}) {
+function world(
+  options: {
+    readonly kept?: boolean;
+    readonly raw?: boolean;
+    readonly cached?: boolean;
+    readonly overlay?: boolean;
+  } = {},
+) {
   const base = temp();
   const vendorDir = join(base, "assets/vendor");
   const home = join(vendorDir, "demo");
@@ -34,16 +41,33 @@ function world(options: { readonly kept?: boolean; readonly raw?: boolean; reado
   if (options.raw === true) write(home, { "src/a.ts": "export const a = 1;\n" });
   if (options.overlay === true) write(home, { "README.md": "edited\n" });
   const content = temp();
-  write(content, { "src/a.ts": "export const a = 1;\n", ...(options.overlay === true ? { "README.md": "edited\n" } : {}) });
+  write(content, {
+    "src/a.ts": "export const a = 1;\n",
+    ...(options.overlay === true ? { "README.md": "edited\n" } : {}),
+  });
   const contentHash = options.kept === true ? digestOf(home, true).hash : digestOf(content, false).hash;
   const pin =
     options.kept === true
-      ? { schema: 1, kept: true, keptReason: "there is no repository to fetch from", source: "https://example.com/", contentHash }
-      : { schema: 1, kept: false, sources: [{ source: "https://github.com/someone/demo", commit }], ...(options.overlay === true ? { overlay: ["README.md"] } : {}), contentHash };
+      ? {
+          schema: 1,
+          kept: true,
+          keptReason: "there is no repository to fetch from",
+          source: "https://example.com/",
+          contentHash,
+        }
+      : {
+          schema: 1,
+          kept: false,
+          sources: [{ source: "https://github.com/someone/demo", commit }],
+          ...(options.overlay === true ? { overlay: ["README.md"] } : {}),
+          contentHash,
+        };
   write(home, { "vendor.json": `${JSON.stringify(pin)}\n` });
   if (options.cached === true) {
     write(join(cacheDir, "demo"), { "src/a.ts": "export const a = 1;\n", LICENSE: "MIT\n" });
-    write(cacheDir, { "demo.fetched.json": JSON.stringify({ schema: 1, folder: "demo", commits: [commit], contentHash }) });
+    write(cacheDir, {
+      "demo.fetched.json": JSON.stringify({ schema: 1, folder: "demo", commits: [commit], contentHash }),
+    });
   }
   return { base, vendorDir, home, cacheDir, contentHash, env: { LTS_VENDOR_CACHE: cacheDir } };
 }
@@ -73,19 +97,53 @@ describe("resolveVendor", () => {
   it("does not count the folder's own files, its license files or its overlay as raw files", () => {
     const { vendorDir, home, env } = world({ overlay: true });
     expect(resolveVendor("demo", { vendorDir, env })).toMatchObject({ ok: false, kind: "not_fetched" });
-    expect(holdsRaw(home, { schema: 1, kept: false, sources: [{ source: "https://github.com/someone/demo", commit }], overlay: ["README.md"], contentHash: "0".repeat(64) })).toBe(false);
-    expect(holdsRaw(home, { schema: 1, kept: false, sources: [{ source: "https://github.com/someone/demo", commit }], contentHash: "0".repeat(64) })).toBe(true);
+    expect(
+      holdsRaw(home, {
+        schema: 1,
+        kept: false,
+        sources: [{ source: "https://github.com/someone/demo", commit }],
+        overlay: ["README.md"],
+        contentHash: "0".repeat(64),
+      }),
+    ).toBe(false);
+    expect(
+      holdsRaw(home, {
+        schema: 1,
+        kept: false,
+        sources: [{ source: "https://github.com/someone/demo", commit }],
+        contentHash: "0".repeat(64),
+      }),
+    ).toBe(true);
   });
 
   it("does not trust a copy with no marker, a marker for other commits, or a marker for another hash", () => {
     const withMarker = world({ cached: true });
-    expect(resolveVendor("demo", { vendorDir: withMarker.vendorDir, env: withMarker.env })).toMatchObject({ ok: true, via: "cache" });
+    expect(resolveVendor("demo", { vendorDir: withMarker.vendorDir, env: withMarker.env })).toMatchObject({
+      ok: true,
+      via: "cache",
+    });
     rmSync(markerFile(withMarker.cacheDir, "demo"));
-    expect(resolveVendor("demo", { vendorDir: withMarker.vendorDir, env: withMarker.env })).toMatchObject({ ok: false });
+    expect(resolveVendor("demo", { vendorDir: withMarker.vendorDir, env: withMarker.env })).toMatchObject({
+      ok: false,
+    });
     const other = world({ cached: true });
-    write(other.cacheDir, { "demo.fetched.json": JSON.stringify({ schema: 1, folder: "demo", commits: ["f".repeat(40)], contentHash: other.contentHash }) });
+    write(other.cacheDir, {
+      "demo.fetched.json": JSON.stringify({
+        schema: 1,
+        folder: "demo",
+        commits: ["f".repeat(40)],
+        contentHash: other.contentHash,
+      }),
+    });
     expect(resolveVendor("demo", { vendorDir: other.vendorDir, env: other.env })).toMatchObject({ ok: false });
-    write(other.cacheDir, { "demo.fetched.json": JSON.stringify({ schema: 1, folder: "demo", commits: [commit], contentHash: "e".repeat(64) }) });
+    write(other.cacheDir, {
+      "demo.fetched.json": JSON.stringify({
+        schema: 1,
+        folder: "demo",
+        commits: [commit],
+        contentHash: "e".repeat(64),
+      }),
+    });
     expect(resolveVendor("demo", { vendorDir: other.vendorDir, env: other.env })).toMatchObject({ ok: false });
     write(other.cacheDir, { "demo.fetched.json": "not json" });
     expect(resolveVendor("demo", { vendorDir: other.vendorDir, env: other.env })).toMatchObject({ ok: false });
@@ -95,7 +153,11 @@ describe("resolveVendor", () => {
     const base = temp();
     const vendorDir = join(base, "assets/vendor");
     write(join(vendorDir, "plain"), { "CREDIT.md": "x" });
-    expect(resolveVendor("plain", { vendorDir, env: {} })).toEqual({ ok: true, dir: join(vendorDir, "plain"), via: "repo" });
+    expect(resolveVendor("plain", { vendorDir, env: {} })).toEqual({
+      ok: true,
+      dir: join(vendorDir, "plain"),
+      via: "repo",
+    });
   });
 });
 
@@ -110,7 +172,12 @@ describe("the cache's place", () => {
 
   it("holds a folder only for the pin it was fetched for", () => {
     const { cacheDir, contentHash } = world({ cached: true });
-    const pin = { schema: 1 as const, kept: false as const, sources: [{ source: "https://github.com/someone/demo", commit }], contentHash };
+    const pin = {
+      schema: 1 as const,
+      kept: false as const,
+      sources: [{ source: "https://github.com/someone/demo", commit }],
+      contentHash,
+    };
     expect(cacheHolds(cacheDir, "demo", pin)).toBe(true);
     expect(cacheHolds(cacheDir, "demo", { ...pin, contentHash: "1".repeat(64) })).toBe(false);
     expect(cacheHolds(cacheDir, "other", pin)).toBe(false);

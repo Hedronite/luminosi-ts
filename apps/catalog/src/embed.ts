@@ -6,7 +6,22 @@ import { specShaders } from "@hedronite/lts-objects/shaders";
 import { createObjectFromSpec, usesOps, usesShaders } from "@hedronite/lts-objects/three";
 import { disposeObject } from "@hedronite/lts-primitives/three";
 import { presets } from "@hedronite/lts-tokens";
-import { ACESFilmicToneMapping, Color, CustomBlending, DirectionalLight, Mesh, MeshBasicMaterial, OrthographicCamera, PlaneGeometry, PMREMGenerator, Scene, Vector3, WebGPURenderer, ZeroFactor, type Object3D } from "three/webgpu";
+import {
+  ACESFilmicToneMapping,
+  Color,
+  CustomBlending,
+  DirectionalLight,
+  Mesh,
+  MeshBasicMaterial,
+  OrthographicCamera,
+  PlaneGeometry,
+  PMREMGenerator,
+  Scene,
+  Vector3,
+  WebGPURenderer,
+  ZeroFactor,
+  type Object3D,
+} from "three/webgpu";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { defaultBox, fitFrustum, parseEmbedParams, type CameraExtent } from "./embedFit.js";
 
@@ -59,7 +74,8 @@ function cameraExtent(root: Object3D, camera: OrthographicCamera): CameraExtent 
 async function draw(): Promise<EmbedState> {
   const params = parseEmbedParams(location.search);
   const look = presets.find((preset) => preset.id === params.look);
-  if (look === undefined) throw new RangeError(`unknown look "${params.look}"; try ${presets.map((p) => p.id).join(", ")}`);
+  if (look === undefined)
+    throw new RangeError(`unknown look "${params.look}"; try ${presets.map((p) => p.id).join(", ")}`);
   const response = await fetch(params.spec);
   if (!response.ok) throw new Error(`could not load ${params.spec}: HTTP ${String(response.status)}`);
   const spec = parseObjectSpec(await response.json());
@@ -88,7 +104,11 @@ async function draw(): Promise<EmbedState> {
 
   // A spec with geometry operations or shader parts builds with them. They are imported with the page, not on demand: a dynamic
   // import here would make the bundler share its preload helper between this page and the gallery, and grow the gallery's shell.
-  const object = createObjectFromSpec(spec, { palette: look.scene, ...(usesOps(spec) ? { ops: specOps } : {}), ...(usesShaders(spec) ? { shaders: specShaders() } : {}) });
+  const object = createObjectFromSpec(spec, {
+    palette: look.scene,
+    ...(usesOps(spec) ? { ops: specOps } : {}),
+    ...(usesShaders(spec) ? { shaders: specShaders() } : {}),
+  });
   scene.add(object);
 
   // Orbit the camera, not the object, so the object's own frame stays the spec's.
@@ -98,7 +118,12 @@ async function draw(): Promise<EmbedState> {
   camera.position.set(10 * Math.sin(yaw) * Math.cos(pitch), 10 * Math.sin(pitch), 10 * Math.cos(yaw) * Math.cos(pitch));
   camera.lookAt(0, 0, 0);
   const extent = cameraExtent(object, camera);
-  const frustum = fitFrustum(extent, params.fit ?? defaultBox(extent, params.width, params.height), params.width, params.height);
+  const frustum = fitFrustum(
+    extent,
+    params.fit ?? defaultBox(extent, params.width, params.height),
+    params.width,
+    params.height,
+  );
   Object.assign(camera, frustum);
   camera.updateProjectionMatrix();
 

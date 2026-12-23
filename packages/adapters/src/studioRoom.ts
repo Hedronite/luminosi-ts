@@ -1,6 +1,24 @@
-import { ROOM_SPECS, STUDIO_BLUR, type EnvironmentKind, type RoomColorExpr, type RoomColorToken, type SceneEnvironment } from "@hedronite/lts-scene";
+import {
+  ROOM_SPECS,
+  STUDIO_BLUR,
+  type EnvironmentKind,
+  type RoomColorExpr,
+  type RoomColorToken,
+  type SceneEnvironment,
+} from "@hedronite/lts-scene";
 import { BLACK, duskLightTints, hedronite, mixHex, neutral, WHITE, type Hex } from "@hedronite/lts-tokens";
-import { BackSide, BoxGeometry, DataTexture, EquirectangularReflectionMapping, Mesh, MeshLambertMaterial, MeshStandardMaterial, PointLight, Scene, type Texture } from "three";
+import {
+  BackSide,
+  BoxGeometry,
+  DataTexture,
+  EquirectangularReflectionMapping,
+  Mesh,
+  MeshLambertMaterial,
+  MeshStandardMaterial,
+  PointLight,
+  Scene,
+  type Texture,
+} from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 export { STUDIO_BLUR } from "@hedronite/lts-scene";
@@ -30,7 +48,8 @@ const TOKEN_HEX: Readonly<Record<RoomColorToken, Hex>> = {
   "dusk.ambient": duskLightTints.ambient,
 };
 
-const resolveColor = (expr: RoomColorExpr): Hex => (typeof expr === "string" ? TOKEN_HEX[expr] : mixHex(TOKEN_HEX[expr[1]], TOKEN_HEX[expr[2]], expr[3]));
+const resolveColor = (expr: RoomColorExpr): Hex =>
+  typeof expr === "string" ? TOKEN_HEX[expr] : mixHex(TOKEN_HEX[expr[1]], TOKEN_HEX[expr[2]], expr[3]);
 
 /** Creates one of the four procedural rooms (`studio`, `gallery`, `dusk`, `noir`). */
 function createRoom(kind: EnvironmentKind): { readonly scene: Scene & { dispose(): void }; readonly blur: number } {
@@ -42,7 +61,11 @@ function createRoom(kind: EnvironmentKind): { readonly scene: Scene & { dispose(
 
   const geometry = new BoxGeometry();
   geometry.deleteAttribute("uv");
-  const wallMat = new MeshStandardMaterial({ color: resolveColor(spec.wall), roughness: spec.roughness, side: BackSide });
+  const wallMat = new MeshStandardMaterial({
+    color: resolveColor(spec.wall),
+    roughness: spec.roughness,
+    side: BackSide,
+  });
   const contactMat = new MeshStandardMaterial({ color: resolveColor(spec.contact), roughness: 1 });
   const materials: (MeshStandardMaterial | MeshLambertMaterial)[] = [wallMat, contactMat];
 
@@ -61,7 +84,11 @@ function createRoom(kind: EnvironmentKind): { readonly scene: Scene & { dispose(
   scene.add(light);
 
   for (const [colorExpr, intensity, x, y, z, sx, sy, sz] of spec.cards) {
-    const material = new MeshLambertMaterial({ color: BLACK, emissive: resolveColor(colorExpr), emissiveIntensity: intensity });
+    const material = new MeshLambertMaterial({
+      color: BLACK,
+      emissive: resolveColor(colorExpr),
+      emissiveIntensity: intensity,
+    });
     materials.push(material);
     const mesh = new Mesh(geometry, material);
     mesh.position.set(x, y, z);
@@ -114,7 +141,10 @@ export async function bakeEnvironmentTarget(
     const loader = options.hdriLoader ?? defaultHdriLoader;
     let equirectangular: Texture | undefined;
     try {
-      equirectangular = await loader(environment.hdri.url, options.signal === undefined ? {} : { signal: options.signal });
+      equirectangular = await loader(
+        environment.hdri.url,
+        options.signal === undefined ? {} : { signal: options.signal },
+      );
       // The catch below frees the texture and the generator.
       if (options.signal?.aborted) throw new Error("environment load aborted");
       const target = generator.fromEquirectangular(equirectangular);

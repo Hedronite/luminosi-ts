@@ -32,17 +32,48 @@ const turning: Scene = sceneSchema.parse({
   version: 2,
   look: "neutral",
   seed: 0,
-  nodes: [{ id: "turntable", parent: null, position: [0, 0.6, 0], rotation: [0, 0, 0], scale: [1, 1, 1], asset: { kind: "primitive", id: "platonic-cube" }, surface: { material: "metal" } }],
+  nodes: [
+    {
+      id: "turntable",
+      parent: null,
+      position: [0, 0.6, 0],
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+      asset: { kind: "primitive", id: "platonic-cube" },
+      surface: { material: "metal" },
+    },
+  ],
   lights: { rig: "studio", intensity: 1 },
   environment: { kind: "studio" },
   camera: { position: [0, 1.6, 4.4], target: [0, 0, 0], fov: 40 },
   effects: [],
   ink: "look",
   tracks: [
-    { id: "turn", target: "node.turntable.rotation", keyframes: [{ time: 0, value: [0, 0, 0], easing: "linear" }, { time: 4, value: [0, 6.2832, 0], easing: "linear" }], driver: "scroll", trigger: "scroll-scrub" },
-    { id: "rise", target: "node.turntable.position", keyframes: [{ time: 0, value: [0, 0, 0], easing: "linear" }, { time: 1, value: [0, 0.6, 0], easing: "linear" }], driver: "time", trigger: "load" },
+    {
+      id: "turn",
+      target: "node.turntable.rotation",
+      keyframes: [
+        { time: 0, value: [0, 0, 0], easing: "linear" },
+        { time: 4, value: [0, 6.2832, 0], easing: "linear" },
+      ],
+      driver: "scroll",
+      trigger: "scroll-scrub",
+    },
+    {
+      id: "rise",
+      target: "node.turntable.position",
+      keyframes: [
+        { time: 0, value: [0, 0, 0], easing: "linear" },
+        { time: 1, value: [0, 0.6, 0], easing: "linear" },
+      ],
+      driver: "time",
+      trigger: "load",
+    },
   ],
-  clips: [{ id: "turn-clip", tracks: ["turn"] }, { id: "rise-clip", tracks: ["rise"] }],
+  clips: [
+    { id: "turn-clip", tracks: ["turn"] },
+    { id: "rise-clip", tracks: ["rise"] },
+  ],
   rest: { "node.turntable.rotation": [0, 0, 0], "node.turntable.position": [0, 0, 0] },
 });
 
@@ -61,10 +92,14 @@ interface SceneProps {
 type SceneComponent = (props: SceneProps) => ReactNode;
 const isScene = (value: unknown): value is SceneComponent => typeof value === "function";
 
-const isComponent = (loaded: unknown): loaded is { readonly Scene: unknown } => typeof loaded === "object" && loaded !== null && "Scene" in loaded;
+const isComponent = (loaded: unknown): loaded is { readonly Scene: unknown } =>
+  typeof loaded === "object" && loaded !== null && "Scene" in loaded;
 
 /** The emitted module, mounted with these props: the test renderer, and the component to re-render with other props. */
-async function mounted(props: SceneProps): Promise<{ readonly renderer: Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>; readonly Scene: SceneComponent }> {
+async function mounted(props: SceneProps): Promise<{
+  readonly renderer: Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>;
+  readonly Scene: SceneComponent;
+}> {
   mkdirSync(dir, { recursive: true });
   const file = join(dir, "turning.tsx");
   writeFileSync(file, toTsx(turning));
@@ -101,20 +136,26 @@ describe("the emitted React code plays the document's motion", () => {
   }, 20_000);
 
   it("shows the rest pose under reduced motion, and steps nothing", async () => {
-    const { renderer, Scene } = await mounted({ reducedMotion: true, scroll: { progress: 1, smooth: 1, direction: 1 } });
+    const { renderer, Scene } = await mounted({
+      reducedMotion: true,
+      scroll: { progress: 1, smooth: 1, direction: 1 },
+    });
     const node = named(renderer.scene.instance, "turntable");
     // The document writes the node at [0, 0.6, 0]; its rest pose is the origin, which is what a reduced-motion stage shows.
     await renderer.advanceFrames(2, 1 / 60);
     expect(node.position.toArray()).toEqual([0, 0, 0]);
     expect(node.rotation.y).toBe(0);
-    await renderer.update(createElement(Scene, { reducedMotion: true, scroll: { progress: 0, smooth: 0, direction: 1 } }));
+    await renderer.update(
+      createElement(Scene, { reducedMotion: true, scroll: { progress: 0, smooth: 0, direction: 1 } }),
+    );
     await renderer.advanceFrames(2, 1 / 60);
     expect(node.rotation.y).toBe(0);
     await renderer.unmount();
   }, 20_000);
 
   it("carries one player in both emitters: the document's data and the runtime, written the same way in each", () => {
-    const playerOf = (text: string): string => text.slice(text.indexOf("const motionDocument"), text.indexOf("/** Writes every value onto the object"));
+    const playerOf = (text: string): string =>
+      text.slice(text.indexOf("const motionDocument"), text.indexOf("/** Writes every value onto the object"));
     expect(playerOf(toTsx(turning))).toBe(playerOf(toVanilla(turning)));
     expect(toTsx(turning)).toContain("useFrame((_, delta) => {");
     expect(toVanilla(turning)).toContain("advance: (seconds: number, input: MotionInput = {}) => {");

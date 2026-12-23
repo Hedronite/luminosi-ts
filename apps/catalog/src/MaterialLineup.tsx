@@ -12,7 +12,8 @@ import { lineupLayout } from "./lineup";
 import { usePreset } from "./look";
 import { GpuCounts } from "./scene";
 
-const field = "rounded-lg border border-line bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-accent";
+const field =
+  "rounded-lg border border-line bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-accent";
 
 type Shape = "sphere" | PrimitiveId;
 
@@ -25,7 +26,19 @@ function geometryFor(shape: Shape) {
  * Every material on the same shape, one per cell; 1 world unit is 1 CSS pixel, so cells line up with the labels.
  * The materials are made once and recolored in place when the look changes; a new shape swaps the geometry only.
  */
-function Spheres({ shape, palette, width, cell, cols }: { readonly shape: Shape; readonly palette: ScenePalette; readonly width: number; readonly cell: number; readonly cols: number }) {
+function Spheres({
+  shape,
+  palette,
+  width,
+  cell,
+  cols,
+}: {
+  readonly shape: Shape;
+  readonly palette: ScenePalette;
+  readonly width: number;
+  readonly cell: number;
+  readonly cols: number;
+}) {
   const invalidate = useThree((state) => state.invalidate);
   const rows = Math.ceil(materialIds.length / cols);
   const geometry = useMemo(() => geometryFor(shape), [shape]);
@@ -122,20 +135,42 @@ export function MaterialLineup() {
           </select>
         </div>
       </div>
-      <div ref={box} className="relative mt-3 overflow-hidden rounded-xl border border-line bg-surface-raised" style={{ height }} data-testid="material-lineup">
+      <div
+        ref={box}
+        className="relative mt-3 overflow-hidden rounded-xl border border-line bg-surface-raised"
+        style={{ height }}
+        data-testid="material-lineup"
+      >
         {width === 0 ? null : (
           <>
-            <div role="group" aria-label={`${String(materialIds.length)} materials on the ${shape === "sphere" ? "sphere" : primitiveInfo(shape).name} shape, in a grid.`} className="absolute inset-0">
-              <WebGPUCanvas frameloop="demand" dpr={[1, 2]} orthographic camera={{ position: [0, 0, 500], zoom: 1, near: 1, far: 2000 }}>
+            <div
+              role="group"
+              aria-label={`${String(materialIds.length)} materials on the ${shape === "sphere" ? "sphere" : primitiveInfo(shape).name} shape, in a grid.`}
+              className="absolute inset-0"
+            >
+              <WebGPUCanvas
+                frameloop="demand"
+                dpr={[1, 2]}
+                orthographic
+                camera={{ position: [0, 0, 500], zoom: 1, near: 1, far: 2000 }}
+              >
                 <WebGPUStudioEnvironment />
                 <StudioLights />
                 <Spheres shape={shape} palette={preset.scene} width={width} cell={cell} cols={cols} />
                 <GpuCounts target={box} />
               </WebGPUCanvas>
             </div>
-            <ul aria-label="Materials in the lineup" className="pointer-events-none absolute inset-0 grid content-start" style={{ gridTemplateColumns: `repeat(${String(cols)}, minmax(0, 1fr))` }}>
+            <ul
+              aria-label="Materials in the lineup"
+              className="pointer-events-none absolute inset-0 grid content-start"
+              style={{ gridTemplateColumns: `repeat(${String(cols)}, minmax(0, 1fr))` }}
+            >
               {materialIds.map((id) => (
-                <li key={id} className="flex items-end justify-center pb-2 text-center text-xs" style={{ height: cell }}>
+                <li
+                  key={id}
+                  className="flex items-end justify-center pb-2 text-center text-xs"
+                  style={{ height: cell }}
+                >
                   <span className="text-balance rounded bg-surface/70 px-2 py-1">{materialPreset(id).name}</span>
                 </li>
               ))}

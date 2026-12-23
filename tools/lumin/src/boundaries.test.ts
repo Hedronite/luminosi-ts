@@ -1,5 +1,14 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -13,7 +22,10 @@ afterAll(() => {
 });
 
 /** Writes `files` (path to text) into a fresh tree and cruises packages, apps and tools there. */
-function cruise(name: string, files: Readonly<Record<string, string>>): { readonly ok: boolean; readonly output: string } {
+function cruise(
+  name: string,
+  files: Readonly<Record<string, string>>,
+): { readonly ok: boolean; readonly output: string } {
   const tree = join(scratch, name);
   for (const folder of ["packages", "apps", "tools"]) mkdirSync(join(tree, folder), { recursive: true });
   for (const [path, text] of Object.entries(files)) {
@@ -21,7 +33,11 @@ function cruise(name: string, files: Readonly<Record<string, string>>): { readon
     writeFileSync(join(tree, path), text);
   }
   copyFileSync(join(root, "tsconfig.base.json"), join(tree, "tsconfig.base.json"));
-  const run = spawnSync(join(root, "node_modules/.bin/depcruise"), ["packages", "apps", "tools", "--config", join(root, ".dependency-cruiser.cjs")], { cwd: tree, encoding: "utf8" });
+  const run = spawnSync(
+    join(root, "node_modules/.bin/depcruise"),
+    ["packages", "apps", "tools", "--config", join(root, ".dependency-cruiser.cjs")],
+    { cwd: tree, encoding: "utf8" },
+  );
   return { ok: run.status === 0, output: `${run.stdout}${run.stderr}` };
 }
 
@@ -29,19 +45,34 @@ const helper = { "tools/helper/src/helper.ts": "export const helper = 1;\n" };
 
 describe("packages and apps never import tools", () => {
   it("passes a tree where they do not", () => {
-    const result = cruise("clean", { ...helper, "packages/widget/src/index.ts": "export const widget = 1;\n", "apps/site/src/main.ts": 'import { site } from "./site.js";\n\nconsole.log(site);\n', "apps/site/src/site.ts": "export const site = 1;\n" });
+    const result = cruise("clean", {
+      ...helper,
+      "packages/widget/src/index.ts": "export const widget = 1;\n",
+      "apps/site/src/main.ts": 'import { site } from "./site.js";\n\nconsole.log(site);\n',
+      "apps/site/src/site.ts": "export const site = 1;\n",
+    });
     expect(result.output).toContain("no dependency violations found");
     expect(result.ok).toBe(true);
   });
 
   it("fails a package that imports a tool", () => {
-    const result = cruise("package", { ...helper, "packages/widget/src/index.ts": 'import { helper } from "../../../tools/helper/src/helper.js";\n\nexport const widget = helper;\n' });
+    const result = cruise("package", {
+      ...helper,
+      "packages/widget/src/index.ts":
+        'import { helper } from "../../../tools/helper/src/helper.js";\n\nexport const widget = helper;\n',
+    });
     expect(result.ok).toBe(false);
-    expect(result.output).toContain("products-never-import-tools: packages/widget/src/index.ts → tools/helper/src/helper.ts");
+    expect(result.output).toContain(
+      "products-never-import-tools: packages/widget/src/index.ts → tools/helper/src/helper.ts",
+    );
   });
 
   it("fails an app that imports a tool", () => {
-    const result = cruise("app", { ...helper, "apps/site/src/main.ts": 'import { helper } from "../../../tools/helper/src/helper.js";\n\nconsole.log(helper);\n' });
+    const result = cruise("app", {
+      ...helper,
+      "apps/site/src/main.ts":
+        'import { helper } from "../../../tools/helper/src/helper.js";\n\nconsole.log(helper);\n',
+    });
     expect(result.ok).toBe(false);
     expect(result.output).toContain("products-never-import-tools: apps/site/src/main.ts → tools/helper/src/helper.ts");
   });
@@ -49,14 +80,24 @@ describe("packages and apps never import tools", () => {
   it("still sees lumin under the name it is published as", () => {
     const result = cruise("lumin", { "apps/site/src/main.ts": 'import "@hedronite/lumin/dist/run.js";\n' });
     expect(result.ok).toBe(false);
-    expect(result.output).toContain("products-never-import-tools: apps/site/src/main.ts → @hedronite/lumin/dist/run.js");
+    expect(result.output).toContain(
+      "products-never-import-tools: apps/site/src/main.ts → @hedronite/lumin/dist/run.js",
+    );
   });
 
   it("lets an app serve a .glb the asset pipeline built, and nothing else under that folder", () => {
     const model = "tools/assets/dist/models/model.glb";
-    const allowed = cruise("glb", { [model]: "glTF", "apps/site/src/main.ts": 'import model from "../../../tools/assets/dist/models/model.glb?url";\n\nconsole.log(model);\n' });
+    const allowed = cruise("glb", {
+      [model]: "glTF",
+      "apps/site/src/main.ts":
+        'import model from "../../../tools/assets/dist/models/model.glb?url";\n\nconsole.log(model);\n',
+    });
     expect(allowed.output).not.toContain("products-never-import-tools");
-    const code = cruise("glb-code", { "tools/assets/dist/models/model.ts": "export const model = 1;\n", "apps/site/src/main.ts": 'import { model } from "../../../tools/assets/dist/models/model.js";\n\nconsole.log(model);\n' });
+    const code = cruise("glb-code", {
+      "tools/assets/dist/models/model.ts": "export const model = 1;\n",
+      "apps/site/src/main.ts":
+        'import { model } from "../../../tools/assets/dist/models/model.js";\n\nconsole.log(model);\n',
+    });
     expect(code.ok).toBe(false);
     expect(code.output).toContain("products-never-import-tools");
   });
@@ -72,24 +113,156 @@ const ARBITRARY_FUZZ_LITERAL = /\bmax:\s*(0xffffff)\b/;
 
 // Standard CSS Color Level 4 keywords checked inside color sinks (not bare tags like "transparent").
 const CSS_NAMED_COLORS = new Set([
-  "aliceblue", "antiquewhite", "aqua", "aquamarine", "azure", "beige", "bisque", "black", "blanchedalmond", "blue",
-  "blueviolet", "brown", "burlywood", "cadetblue", "chartreuse", "chocolate", "coral", "cornflowerblue", "cornsilk",
-  "crimson", "currentcolor", "cyan", "darkblue", "darkcyan", "darkgoldenrod", "darkgray", "darkgreen", "darkgrey",
-  "darkkhaki", "darkmagenta", "darkolivegreen", "darkorange", "darkorchid", "darkred", "darksalmon", "darkseagreen",
-  "darkslateblue", "darkslategray", "darkslategrey", "darkturquoise", "darkviolet", "deeppink", "deepskyblue",
-  "dimgray", "dimgrey", "dodgerblue", "firebrick", "floralwhite", "forestgreen", "fuchsia", "gainsboro", "ghostwhite",
-  "gold", "goldenrod", "gray", "green", "greenyellow", "grey", "honeydew", "hotpink", "indianred", "indigo", "ivory",
-  "khaki", "lavender", "lavenderblush", "lawngreen", "lemonchiffon", "lightblue", "lightcoral", "lightcyan",
-  "lightgoldenrodyellow", "lightgray", "lightgreen", "lightgrey", "lightpink", "lightsalmon", "lightseagreen",
-  "lightskyblue", "lightslategray", "lightslategrey", "lightsteelblue", "lightyellow", "lime", "limegreen", "linen",
-  "magenta", "maroon", "mediumaquamarine", "mediumblue", "mediumorchid", "mediumpurple", "mediumseagreen",
-  "mediumslateblue", "mediumspringgreen", "mediumturquoise", "mediumvioletred", "midnightblue", "mintcream",
-  "mistyrose", "moccasin", "navajowhite", "navy", "oldlace", "olive", "olivedrab", "orange", "orangered", "orchid",
-  "palegoldenrod", "palegreen", "paleturquoise", "palevioletred", "papayawhip", "peachpuff", "peru", "pink", "plum",
-  "powderblue", "purple", "rebeccapurple", "red", "rosybrown", "royalblue", "saddlebrown", "salmon", "sandybrown",
-  "seagreen", "seashell", "sienna", "silver", "skyblue", "slateblue", "slategray", "slategrey", "snow", "springgreen",
-  "steelblue", "tan", "teal", "thistle", "tomato", "transparent", "turquoise", "violet", "wheat", "white",
-  "whitesmoke", "yellow", "yellowgreen",
+  "aliceblue",
+  "antiquewhite",
+  "aqua",
+  "aquamarine",
+  "azure",
+  "beige",
+  "bisque",
+  "black",
+  "blanchedalmond",
+  "blue",
+  "blueviolet",
+  "brown",
+  "burlywood",
+  "cadetblue",
+  "chartreuse",
+  "chocolate",
+  "coral",
+  "cornflowerblue",
+  "cornsilk",
+  "crimson",
+  "currentcolor",
+  "cyan",
+  "darkblue",
+  "darkcyan",
+  "darkgoldenrod",
+  "darkgray",
+  "darkgreen",
+  "darkgrey",
+  "darkkhaki",
+  "darkmagenta",
+  "darkolivegreen",
+  "darkorange",
+  "darkorchid",
+  "darkred",
+  "darksalmon",
+  "darkseagreen",
+  "darkslateblue",
+  "darkslategray",
+  "darkslategrey",
+  "darkturquoise",
+  "darkviolet",
+  "deeppink",
+  "deepskyblue",
+  "dimgray",
+  "dimgrey",
+  "dodgerblue",
+  "firebrick",
+  "floralwhite",
+  "forestgreen",
+  "fuchsia",
+  "gainsboro",
+  "ghostwhite",
+  "gold",
+  "goldenrod",
+  "gray",
+  "green",
+  "greenyellow",
+  "grey",
+  "honeydew",
+  "hotpink",
+  "indianred",
+  "indigo",
+  "ivory",
+  "khaki",
+  "lavender",
+  "lavenderblush",
+  "lawngreen",
+  "lemonchiffon",
+  "lightblue",
+  "lightcoral",
+  "lightcyan",
+  "lightgoldenrodyellow",
+  "lightgray",
+  "lightgreen",
+  "lightgrey",
+  "lightpink",
+  "lightsalmon",
+  "lightseagreen",
+  "lightskyblue",
+  "lightslategray",
+  "lightslategrey",
+  "lightsteelblue",
+  "lightyellow",
+  "lime",
+  "limegreen",
+  "linen",
+  "magenta",
+  "maroon",
+  "mediumaquamarine",
+  "mediumblue",
+  "mediumorchid",
+  "mediumpurple",
+  "mediumseagreen",
+  "mediumslateblue",
+  "mediumspringgreen",
+  "mediumturquoise",
+  "mediumvioletred",
+  "midnightblue",
+  "mintcream",
+  "mistyrose",
+  "moccasin",
+  "navajowhite",
+  "navy",
+  "oldlace",
+  "olive",
+  "olivedrab",
+  "orange",
+  "orangered",
+  "orchid",
+  "palegoldenrod",
+  "palegreen",
+  "paleturquoise",
+  "palevioletred",
+  "papayawhip",
+  "peachpuff",
+  "peru",
+  "pink",
+  "plum",
+  "powderblue",
+  "purple",
+  "rebeccapurple",
+  "red",
+  "rosybrown",
+  "royalblue",
+  "saddlebrown",
+  "salmon",
+  "sandybrown",
+  "seagreen",
+  "seashell",
+  "sienna",
+  "silver",
+  "skyblue",
+  "slateblue",
+  "slategray",
+  "slategrey",
+  "snow",
+  "springgreen",
+  "steelblue",
+  "tan",
+  "teal",
+  "thistle",
+  "tomato",
+  "transparent",
+  "turquoise",
+  "violet",
+  "wheat",
+  "white",
+  "whitesmoke",
+  "yellow",
+  "yellowgreen",
 ]);
 
 function packageSourceFiles(packagesRoot: string): string[] {
@@ -129,8 +302,41 @@ interface LexedFile {
   readonly lineOf: (offset: number) => number;
 }
 
-const REGEX_BEFORE = new Set(["=", "(", "[", "{", ",", ";", ":", "!", "&", "|", "?", "~", "+", "-", "*", "%", "^", "<", ">"]);
-const REGEX_KEYWORDS = new Set(["return", "throw", "case", "in", "of", "typeof", "void", "delete", "await", "yield", "else", "do"]);
+const REGEX_BEFORE = new Set([
+  "=",
+  "(",
+  "[",
+  "{",
+  ",",
+  ";",
+  ":",
+  "!",
+  "&",
+  "|",
+  "?",
+  "~",
+  "+",
+  "-",
+  "*",
+  "%",
+  "^",
+  "<",
+  ">",
+]);
+const REGEX_KEYWORDS = new Set([
+  "return",
+  "throw",
+  "case",
+  "in",
+  "of",
+  "typeof",
+  "void",
+  "delete",
+  "await",
+  "yield",
+  "else",
+  "do",
+]);
 
 /**
  * Lexes an entire JS/TS/JSX/TSX file once, carrying template-literal and interpolation state across newlines
@@ -220,7 +426,8 @@ function lexFile(source: string, isTsx: boolean): LexedFile {
         pushBlank(ch, false);
         i += 1;
       }
-      if (i >= source.length && segText !== "" && source[i - 1] !== "`") strings.push({ offset: segStart, text: segText });
+      if (i >= source.length && segText !== "" && source[i - 1] !== "`")
+        strings.push({ offset: segStart, text: segText });
       continue;
     }
 
@@ -409,7 +616,8 @@ describe("raw color literal tripwire", () => {
     const tree = mkdtempSync(join(scratch, "icon-source-"));
     const literal = 'export const paint = "#71717a";\n';
     mkdirSync(join(tree, "icons-example/src/packs"), { recursive: true });
-    for (const path of ["icons-example/src/packs/one.ts", "icons-example/src/pack.ts"]) writeFileSync(join(tree, path), literal);
+    for (const path of ["icons-example/src/packs/one.ts", "icons-example/src/pack.ts"])
+      writeFileSync(join(tree, path), literal);
     expect(findRawColorLiterals(tree)).toEqual(["icons-example/src/pack.ts:1: #71717a"]);
   });
 
@@ -428,13 +636,13 @@ describe("raw color literal tripwire", () => {
       join(tree, "packages/sample/src/a.ts"),
       [
         '// comment #ff0000 rgb(0, 0, 0) 0xff0000 new Color("red")',
-        '/* block #ffffff hsl(0, 0%, 100%) */',
+        "/* block #ffffff hsl(0, 0%, 100%) */",
         'export const tags = ["transparent"];',
-        'export const prng = 0x6d2b79f5;',
-        'export const chunk = 0x8000;',
+        "export const prng = 0x6d2b79f5;",
+        "export const chunk = 0x8000;",
         'export const badHex = "#ff0000";',
         'export const badEmbedded = "1px solid #ff0000";',
-        'export const badTemplate = `0 0 4px #fff`;',
+        "export const badTemplate = `0 0 4px #fff`;",
         'export const badStop = "#ff0000 50%";',
         'export const badRgb = "rgb(255, 0, 0)";',
         'export const badHsl = "hsl(0 100% 50%)";',
@@ -448,16 +656,16 @@ describe("raw color literal tripwire", () => {
         'ctx.fillStyle = "rebeccapurple";',
         'ctx.strokeStyle = "coral";',
         'ctx.shadowColor = "red";',
-        'export const badMultiline = new Color(',
+        "export const badMultiline = new Color(",
         '  "red",',
-        ');',
-        'export const badUpper = 0XFF0000;',
+        ");",
+        "export const badUpper = 0XFF0000;",
         'export const regexBefore = /"/; export const afterRegex = 0xff0000;',
-        'export const STYLE = `:host {',
-        '  border: 1px solid #ff0000;',
-        '  color: rgb(255, 0, 0);',
-        '  background: #000;`; export const afterTpl = 0xff0000;',
-        'export function postIncDec(i: number) { return i++ / 2 + i-- / 2 + 0xff0000; }',
+        "export const STYLE = `:host {",
+        "  border: 1px solid #ff0000;",
+        "  color: rgb(255, 0, 0);",
+        "  background: #000;`; export const afterTpl = 0xff0000;",
+        "export function postIncDec(i: number) { return i++ / 2 + i-- / 2 + 0xff0000; }",
       ].join("\n") + "\n",
     );
     writeFileSync(
@@ -470,7 +678,7 @@ describe("raw color literal tripwire", () => {
         'export const AfterBoldSink = () => <p><b>x</b><span style={{ color: "red" }} /></p>;',
         'export const AfterBr = () => <p><br />{"#ff0000"}</p>;',
         'export const RegexGtPlant = () => { const v = ["a"]; v.split(/>/); return "#ff0000"; };',
-        'export const SelfCloseStill = () => <br />;',
+        "export const SelfCloseStill = () => <br />;",
         "export const MultiLine = () => (",
         "  <div>",
         "    <b>multi</b>",
@@ -480,13 +688,13 @@ describe("raw color literal tripwire", () => {
       ].join("\n") + "\n",
     );
     writeFileSync(join(tree, "packages/sample/src/b.js"), 'export const jsHex = "#ff0000";\n');
-    writeFileSync(join(tree, "packages/sample/src/c.mts"), 'export const mtsInt = 0x112233;\n');
+    writeFileSync(join(tree, "packages/sample/src/c.mts"), "export const mtsInt = 0x112233;\n");
     writeFileSync(join(tree, "packages/sample/scripts/zz.ts"), 'export const rootHex = "#ff0000";\n');
     writeFileSync(
       join(tree, "packages/scene/src/arbitrary.ts"),
       [
-        'const hex = fc.integer({ min: 0, max: 0xffffff }).map((n) => n); const sameLinePlant = 0xff0000;',
-        'export const planted = 0xff0000;',
+        "const hex = fc.integer({ min: 0, max: 0xffffff }).map((n) => n); const sameLinePlant = 0xff0000;",
+        "export const planted = 0xff0000;",
       ].join("\n") + "\n",
     );
     expect(findRawColorLiterals(join(tree, "packages"))).toEqual([

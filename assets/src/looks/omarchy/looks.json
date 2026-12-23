@@ -18,7 +18,10 @@
     "matte-black": { "name": "Matte Black" },
     "miasma": { "name": "Miasma" },
     "nord": { "name": "Nord", "credit": "Nord by Arctic Ice Studio and Sven Greb, MIT" },
-    "osaka-jade": { "name": "Osaka Jade", "note": "Retired upstream (replaced by Jade Horse); recovered from Omarchy's history" },
+    "osaka-jade": {
+      "name": "Osaka Jade",
+      "note": "Retired upstream (replaced by Jade Horse); recovered from Omarchy's history"
+    },
     "retro-82": { "name": "Retro 82" },
     "ristretto": { "name": "Ristretto" },
     "rose-pine": { "name": "Rosé Pine", "credit": "Rosé Pine (rosepinetheme.com), MIT" },
@@ -29,6 +32,11 @@
     "white": { "name": "White" }
   },
   "pairs": {
-    "catppuccin": { "name": "Catppuccin", "dark": "catppuccin", "light": "catppuccin-latte", "credit": "Catppuccin (catppuccin.com), MIT; dark is Mocha, light is Latte" }
+    "catppuccin": {
+      "name": "Catppuccin",
+      "dark": "catppuccin",
+      "light": "catppuccin-latte",
+      "credit": "Catppuccin (catppuccin.com), MIT; dark is Mocha, light is Latte"
+    }
   }
 }

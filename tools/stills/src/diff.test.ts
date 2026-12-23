@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { difference } from "./diff.js";
 import type { Picture } from "./png.js";
 
-const picture = (width: number, height: number, rgba: readonly number[]): Picture => ({ width, height, rgba: Uint8Array.from(rgba) });
+const picture = (width: number, height: number, rgba: readonly number[]): Picture => ({
+  width,
+  height,
+  rgba: Uint8Array.from(rgba),
+});
 
 describe("difference", () => {
   it("finds nothing between a picture and itself", () => {
@@ -18,6 +22,8 @@ describe("difference", () => {
   });
 
   it("refuses pictures of different sizes", () => {
-    expect(() => difference(picture(1, 1, [0, 0, 0, 0]), picture(2, 1, [0, 0, 0, 0, 0, 0, 0, 0]))).toThrow("differ in size");
+    expect(() => difference(picture(1, 1, [0, 0, 0, 0]), picture(2, 1, [0, 0, 0, 0, 0, 0, 0, 0]))).toThrow(
+      "differ in size",
+    );
   });
 });

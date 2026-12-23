@@ -70,7 +70,13 @@ describe("parseObjectSpec", () => {
       { type: "cylinder", radiusTop: 0, radiusBottom: 0.5, height: 1 },
       { type: "sphere", radius: 1 },
       { type: "torus", radius: 1, tube: 0.1 },
-      { type: "lathe", points: [[0.5, 0], [0.4, 1]] },
+      {
+        type: "lathe",
+        points: [
+          [0.5, 0],
+          [0.4, 1],
+        ],
+      },
       { type: "mesh", positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] },
     ];
     for (const shape of shapes) {
@@ -87,25 +93,49 @@ describe("parseObjectSpec", () => {
 
   it("rejects ids that are not slugs", () => {
     expect(rejects(withFields({ id: "Your Block" }))).toBe(true);
-    expect(rejects(withFields({ materials: { Body: { preset: "matte" } }, parts: [{ id: "body", shape: { type: "box", size: [1, 1, 1] }, material: "Body" }] }))).toBe(true);
+    expect(
+      rejects(
+        withFields({
+          materials: { Body: { preset: "matte" } },
+          parts: [{ id: "body", shape: { type: "box", size: [1, 1, 1] }, material: "Body" }],
+        }),
+      ),
+    ).toBe(true);
   });
 
   it("rejects unknown primitives, material presets and palette colors", () => {
-    expect(rejects(withFields({ parts: [{ id: "body", shape: { type: "primitive", id: "teapot" }, material: "body" }] }))).toBe(true);
+    expect(
+      rejects(withFields({ parts: [{ id: "body", shape: { type: "primitive", id: "teapot" }, material: "body" }] })),
+    ).toBe(true);
     expect(rejects(withFields({ materials: { body: { preset: "velvet" } } }))).toBe(true);
     expect(rejects(withFields({ materials: { body: { preset: "matte", color: "#ff0000" } } }))).toBe(true);
   });
 
   it("rejects non-finite, negative and out-of-range numbers", () => {
-    const box = (size: readonly unknown[]): Record<string, unknown> => withFields({ parts: [{ id: "body", shape: { type: "box", size }, material: "body" }] });
+    const box = (size: readonly unknown[]): Record<string, unknown> =>
+      withFields({ parts: [{ id: "body", shape: { type: "box", size }, material: "body" }] });
     expect(rejects(box([Number.NaN, 1, 1]))).toBe(true);
     expect(rejects(box([Number.POSITIVE_INFINITY, 1, 1]))).toBe(true);
     expect(rejects(box([-1, 1, 1]))).toBe(true);
     expect(rejects(box([0, 1, 1]))).toBe(true);
     expect(rejects(withFields({ materials: { body: { preset: "matte", roughness: 1.5 } } }))).toBe(true);
     expect(rejects(withFields({ materials: { body: { preset: "matte", shade: -0.1 } } }))).toBe(true);
-    expect(rejects(withFields({ parts: [{ id: "body", shape: { type: "cylinder", radiusTop: 0, radiusBottom: 0, height: 1 }, material: "body" }] }))).toBe(true);
-    expect(rejects(withFields({ parts: [{ id: "body", shape: { type: "sphere", radius: 1, widthSegments: 2.5 }, material: "body" }] }))).toBe(true);
+    expect(
+      rejects(
+        withFields({
+          parts: [
+            { id: "body", shape: { type: "cylinder", radiusTop: 0, radiusBottom: 0, height: 1 }, material: "body" },
+          ],
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      rejects(
+        withFields({
+          parts: [{ id: "body", shape: { type: "sphere", radius: 1, widthSegments: 2.5 }, material: "body" }],
+        }),
+      ),
+    ).toBe(true);
   });
 
   it("rejects malformed custom meshes", () => {
@@ -117,14 +147,50 @@ describe("parseObjectSpec", () => {
   });
 
   it("rejects lathe profiles with a negative radius", () => {
-    expect(rejects(withFields({ parts: [{ id: "body", shape: { type: "lathe", points: [[-0.1, 0], [0.4, 1]] }, material: "body" }] }))).toBe(true);
+    expect(
+      rejects(
+        withFields({
+          parts: [
+            {
+              id: "body",
+              shape: {
+                type: "lathe",
+                points: [
+                  [-0.1, 0],
+                  [0.4, 1],
+                ],
+              },
+              material: "body",
+            },
+          ],
+        }),
+      ),
+    ).toBe(true);
   });
 
   it("rejects broken references: duplicate ids, unknown or later parents, unknown or unused materials", () => {
     const box = { type: "box", size: [1, 1, 1] };
-    expect(rejects(withFields({ parts: [{ id: "body", shape: box, material: "body" }, { id: "body", shape: box, material: "body" }] }))).toBe(true);
+    expect(
+      rejects(
+        withFields({
+          parts: [
+            { id: "body", shape: box, material: "body" },
+            { id: "body", shape: box, material: "body" },
+          ],
+        }),
+      ),
+    ).toBe(true);
     expect(rejects(withFields({ parts: [{ id: "body", parent: "frame", shape: box, material: "body" }] }))).toBe(true);
-    expect(rejects(withFields({ parts: [{ id: "lid", parent: "body", shape: box, material: "body" }, { id: "body", shape: box, material: "body" }] }))).toBe(true);
+    expect(
+      rejects(
+        withFields({
+          parts: [
+            { id: "lid", parent: "body", shape: box, material: "body" },
+            { id: "body", shape: box, material: "body" },
+          ],
+        }),
+      ),
+    ).toBe(true);
     expect(rejects(withFields({ parts: [{ id: "body", parent: "body", shape: box, material: "body" }] }))).toBe(true);
     expect(rejects(withFields({ parts: [{ id: "body", shape: box, material: "trim" }] }))).toBe(true);
     expect(rejects(withFields({ materials: { body: { preset: "matte" }, trim: { preset: "metal" } } }))).toBe(true);
@@ -161,7 +227,9 @@ describe("createObjectFromSpec", () => {
     const coordinate = fc.double({ min: -10, max: 10, noNaN: true });
     fc.assert(
       fc.property(fc.tuple(length, length, length), fc.tuple(coordinate, coordinate, coordinate), (size, position) => {
-        const spec = parseObjectSpec(withFields({ parts: [{ id: "body", shape: { type: "box", size }, material: "body", position }] }));
+        const spec = parseObjectSpec(
+          withFields({ parts: [{ id: "body", shape: { type: "box", size }, material: "body", position }] }),
+        );
         const root = createObjectFromSpec(spec);
         const box = new Box3().setFromObject(root);
         size.forEach((s, i) => {
@@ -180,11 +248,30 @@ describe("createObjectFromSpec", () => {
         parts: [
           { id: "a", shape: { type: "primitive", id: "platonic-icosahedron" }, material: "body" },
           { id: "b", shape: { type: "box", size: [1, 1, 1] }, material: "body" },
-          { id: "c", shape: { type: "cylinder", radiusTop: 0.2, radiusBottom: 0.5, height: 1, segments: 6 }, material: "body" },
+          {
+            id: "c",
+            shape: { type: "cylinder", radiusTop: 0.2, radiusBottom: 0.5, height: 1, segments: 6 },
+            material: "body",
+          },
           { id: "d", shape: { type: "sphere", radius: 0.5 }, material: "body" },
-          { id: "e", shape: { type: "torus", radius: 1, tube: 0.1, arc: Math.PI } , material: "body" },
-          { id: "f", shape: { type: "lathe", points: [[0, 0], [0.5, 0.2], [0.3, 1]] }, material: "body" },
-          { id: "g", shape: { type: "mesh", positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] }, material: "body" },
+          { id: "e", shape: { type: "torus", radius: 1, tube: 0.1, arc: Math.PI }, material: "body" },
+          {
+            id: "f",
+            shape: {
+              type: "lathe",
+              points: [
+                [0, 0],
+                [0.5, 0.2],
+                [0.3, 1],
+              ],
+            },
+            material: "body",
+          },
+          {
+            id: "g",
+            shape: { type: "mesh", positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2] },
+            material: "body",
+          },
         ],
       }),
     );
@@ -205,7 +292,13 @@ describe("createObjectFromSpec", () => {
       withFields({
         parts: [
           { id: "body", shape: { type: "box", size: [1, 1, 1] }, material: "body", position: [1, 0, 0] },
-          { id: "lid", parent: "body", shape: { type: "box", size: [1, 0.1, 1] }, material: "body", position: [0, 1, 0] },
+          {
+            id: "lid",
+            parent: "body",
+            shape: { type: "box", size: [1, 0.1, 1] },
+            material: "body",
+            position: [0, 1, 0],
+          },
         ],
         sockets: [{ id: "handle", parent: "lid", position: [0, 0.5, 0] }, { id: "base" }],
       }),
@@ -224,7 +317,19 @@ describe("createObjectFromSpec", () => {
   });
 
   it("applies rotation in radians and scale", () => {
-    const spec = parseObjectSpec(withFields({ parts: [{ id: "body", shape: { type: "box", size: [2, 1, 1] }, material: "body", rotation: [0, 0, Math.PI / 2], scale: [1, 3, 1] }] }));
+    const spec = parseObjectSpec(
+      withFields({
+        parts: [
+          {
+            id: "body",
+            shape: { type: "box", size: [2, 1, 1] },
+            material: "body",
+            rotation: [0, 0, Math.PI / 2],
+            scale: [1, 3, 1],
+          },
+        ],
+      }),
+    );
     const root = createObjectFromSpec(spec);
     const box = new Box3().setFromObject(root);
     // Scaled to 2 × 3 × 1, then turned a quarter about z: 3 wide, 2 tall.
@@ -237,7 +342,15 @@ describe("createObjectFromSpec", () => {
     const spec = parseObjectSpec(
       withFields({
         parts: [
-          { id: "body", shape: { type: "box", size: [1, 1, 1] }, material: "body", position: [0, 1, 0], shapePosition: [0, 0.5, 0], shapeRotation: [0, 0, Math.PI / 2], scale: [4, 1, 1] },
+          {
+            id: "body",
+            shape: { type: "box", size: [1, 1, 1] },
+            material: "body",
+            position: [0, 1, 0],
+            shapePosition: [0, 0.5, 0],
+            shapeRotation: [0, 0, Math.PI / 2],
+            scale: [4, 1, 1],
+          },
           { id: "lid", parent: "body", shape: { type: "box", size: [1, 1, 1] }, material: "body", position: [0, 1, 0] },
         ],
       }),

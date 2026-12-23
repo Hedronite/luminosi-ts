@@ -37,15 +37,34 @@ export function accentPalette(palette: ScenePalette, material: MaterialId): Scen
 }
 
 /** A framed solid (faces, edge tubes, vertex beads), as on hedronite.com. Owns and frees what it builds. */
-export function FramedSolid({ primitive: id, faces = "glass", shader, shaderParams, finish, finishParams, edges = "metal", palette = neutral.scene, ...props }: FramedSolidProps) {
+export function FramedSolid({
+  primitive: id,
+  faces = "glass",
+  shader,
+  shaderParams,
+  finish,
+  finishParams,
+  edges = "metal",
+  palette = neutral.scene,
+  ...props
+}: FramedSolidProps) {
   const effect = useEffectMaterial(shader, palette, shaderParams);
   const finished = useFinishedMaterial(faces, palette, shader === undefined ? finish : undefined, finishParams);
   const invalidate = useThree((state) => state.invalidate);
   // A change of look recolors the faces, edges and beads in place (below); it builds none of them again.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the palette the faces are built in is written again by the effect below
-  const surface = useMemo(() => (shader !== undefined ? effect : finish !== undefined ? finished : createMaterial(faces, palette)), [shader, faces, finish, effect, finished]);
+  const surface = useMemo(
+    () => (shader !== undefined ? effect : finish !== undefined ? finished : createMaterial(faces, palette)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the palette the faces are built in is written again by the effect below
+    [shader, faces, finish, effect, finished],
+  );
   const object = useMemo(
-    () => (surface === undefined ? undefined : createFramedSolid(primitive(id), { faces: surface, edges: createMaterial(edges, palette, (look) => accentPalette(look, edges)) })),
+    () =>
+      surface === undefined
+        ? undefined
+        : createFramedSolid(primitive(id), {
+            faces: surface,
+            edges: createMaterial(edges, palette, (look) => accentPalette(look, edges)),
+          }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as above: the edges follow the look through the effect below
     [id, surface, edges],
   );
@@ -72,9 +91,24 @@ export interface LibraryObjectProps extends GroupProps {
 }
 
 /** Every object's descriptor, loaded once on first use, so a page that draws no library object never loads them. */
-let descriptors: Promise<ReadonlyMap<string, { readonly build: (params: unknown, palette: ScenePalette, options: { readonly signal: AbortSignal }) => Promise<Object3D> }>> | undefined;
+let descriptors:
+  | Promise<
+      ReadonlyMap<
+        string,
+        {
+          readonly build: (
+            params: unknown,
+            palette: ScenePalette,
+            options: { readonly signal: AbortSignal },
+          ) => Promise<Object3D>;
+        }
+      >
+    >
+  | undefined;
 const objectDescriptors = () => {
-  descriptors ??= import("@hedronite/lts-objects/descriptors").then((module) => new Map(module.descriptors.map((descriptor) => [descriptor.meta.id, descriptor])));
+  descriptors ??= import("@hedronite/lts-objects/descriptors").then(
+    (module) => new Map(module.descriptors.map((descriptor) => [descriptor.meta.id, descriptor])),
+  );
   return descriptors;
 };
 

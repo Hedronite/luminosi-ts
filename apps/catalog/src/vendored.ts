@@ -35,7 +35,9 @@ export interface PolicySummary {
  * A folder's policy rows, merged by class and license: a folder may name one class and license twice (a
  * second set of paths), and the page shows it once with the two counts added.
  */
-export function mergePolicies(policies: readonly { readonly class: PolicyClass; readonly spdx: string; readonly fileCount: number }[]): readonly PolicySummary[] {
+export function mergePolicies(
+  policies: readonly { readonly class: PolicyClass; readonly spdx: string; readonly fileCount: number }[],
+): readonly PolicySummary[] {
   const merged = new Map<string, PolicySummary>();
   for (const policy of policies) {
     const key = `${policy.class}:${policy.spdx}`;
@@ -93,7 +95,8 @@ export const kindTitles: Readonly<Record<VendorKind, string>> = {
 };
 
 /** Whether a pack id comes from a set with this prefix: "stash" covers "stash-regular", not "stashed". */
-export const packFromSet = (packId: string, prefix: string): boolean => packId === prefix || packId.startsWith(`${prefix}-`);
+export const packFromSet = (packId: string, prefix: string): boolean =>
+  packId === prefix || packId.startsWith(`${prefix}-`);
 
 /**
  * Where a link inside a vendored page goes. Absolute links and anchors stay. A relative link to another
@@ -104,7 +107,10 @@ export function resolveLink(
   href: string,
   from: string,
   options: { readonly repo?: string; readonly pages?: readonly string[] },
-): { readonly kind: "external"; readonly href: string } | { readonly kind: "page"; readonly path: string } | { readonly kind: "none" } {
+):
+  | { readonly kind: "external"; readonly href: string }
+  | { readonly kind: "page"; readonly path: string }
+  | { readonly kind: "none" } {
   if (/^(https?:|mailto:)/i.test(href)) return { kind: "external", href };
   if (href.startsWith("#") || href === "") return { kind: "none" };
   if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return { kind: "none" };

@@ -3,7 +3,14 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Budgets } from "./budgets.js";
-import { checkAgainst, measureBundles, measureGoldens, pageStyles, unmeasuredReachable, type Measured } from "./sizes.js";
+import {
+  checkAgainst,
+  measureBundles,
+  measureGoldens,
+  pageStyles,
+  unmeasuredReachable,
+  type Measured,
+} from "./sizes.js";
 
 const budgets: Budgets = {
   models: {},
@@ -12,7 +19,12 @@ const budgets: Budgets = {
   objects: { cube: { drawCalls: 2, triangles: 12 } },
   goldens: { images: { bytes: 5000, perImageBytes: 800 } },
 };
-const measured: Measured = { bundles: { entry: { gzipBytes: 900, files: ["entry.js"] } }, styles: { sheet: { gzipBytes: 300, files: ["sheet.css"] } }, objects: { cube: { drawCalls: 2, triangles: 12 } }, goldens: { images: { bytes: 5000, perImageBytes: 800 } } };
+const measured: Measured = {
+  bundles: { entry: { gzipBytes: 900, files: ["entry.js"] } },
+  styles: { sheet: { gzipBytes: 300, files: ["sheet.css"] } },
+  objects: { cube: { drawCalls: 2, triangles: 12 } },
+  goldens: { images: { bytes: 5000, perImageBytes: 800 } },
+};
 
 describe("pageStyles (the catalog-css line)", () => {
   const made: string[] = [];
@@ -31,11 +43,15 @@ describe("pageStyles (the catalog-css line)", () => {
 
   it("reads a link's attributes in any order and any quoting", () => {
     const dir = tree({
-      "index.html": '<link href="/assets/a.css" rel="stylesheet"><link href=\'/assets/b.css\' rel=\'stylesheet\'>',
+      "index.html": "<link href=\"/assets/a.css\" rel=\"stylesheet\"><link href='/assets/b.css' rel='stylesheet'>",
       "assets/a.css": "a{}",
       "assets/b.css": "b{}",
     });
-    expect(pageStyles(dir, ["index.html"]).map((file) => relative(dir, file)).sort()).toEqual(["assets/a.css", "assets/b.css"]);
+    expect(
+      pageStyles(dir, ["index.html"])
+        .map((file) => relative(dir, file))
+        .sort(),
+    ).toEqual(["assets/a.css", "assets/b.css"]);
   });
 
   it("counts a code-split stylesheet that a reachable script names", () => {
@@ -55,19 +71,34 @@ describe("pageStyles (the catalog-css line)", () => {
 
 describe("checkAgainst", () => {
   it("passes what is within its budget, to the byte", () => {
-    const { rows, problems } = checkAgainst(budgets, { ...measured, bundles: { entry: { gzipBytes: 1000, files: ["entry.js"] } } });
+    const { rows, problems } = checkAgainst(budgets, {
+      ...measured,
+      bundles: { entry: { gzipBytes: 1000, files: ["entry.js"] } },
+    });
     expect(problems).toEqual([]);
-    expect(rows.map((row) => [row.id, row.ok])).toEqual([["entry", true], ["sheet", true], ["cube", true], ["images", true]]);
+    expect(rows.map((row) => [row.id, row.ok])).toEqual([
+      ["entry", true],
+      ["sheet", true],
+      ["cube", true],
+      ["images", true],
+    ]);
   });
 
   it("names a number over its budget", () => {
-    const { rows, problems } = checkAgainst(budgets, { ...measured, bundles: { entry: { gzipBytes: 1001, files: ["entry.js"] } }, objects: { cube: { drawCalls: 3, triangles: 12 } } });
+    const { rows, problems } = checkAgainst(budgets, {
+      ...measured,
+      bundles: { entry: { gzipBytes: 1001, files: ["entry.js"] } },
+      objects: { cube: { drawCalls: 3, triangles: 12 } },
+    });
     expect(problems).toEqual(["entry: gzipBytes 1001 > budget 1000", "cube: drawCalls 3 > budget 2"]);
     expect(rows.map((row) => row.ok)).toEqual([false, true, false, true]);
   });
 
   it("names golden images over their budget, in total or one by one", () => {
-    const { problems } = checkAgainst(budgets, { ...measured, goldens: { images: { bytes: 5001, perImageBytes: 801 } } });
+    const { problems } = checkAgainst(budgets, {
+      ...measured,
+      goldens: { images: { bytes: 5001, perImageBytes: 801 } },
+    });
     expect(problems).toEqual(["images: bytes 5001 > budget 5000", "images: perImageBytes 801 > budget 800"]);
   });
 
@@ -136,11 +167,20 @@ describe("measureBundles", () => {
   // carrying three, react, a loader with no marker of its own, and loads another unmarked chunk dynamically.
   write("apps/catalog/dist/index.html", page("/assets/main.js"));
   // The embed page preloads spec.js, which the gallery page does not load; the view imports it too.
-  write("apps/catalog/dist/embed.html", `${page("/assets/embed.js")}<link rel="modulepreload" crossorigin href="/assets/spec.js">`);
+  write(
+    "apps/catalog/dist/embed.html",
+    `${page("/assets/embed.js")}<link rel="modulepreload" crossorigin href="/assets/spec.js">`,
+  );
   write("apps/catalog/dist/assets/spec.js", "export const s = 'shared by the embed page and the 3D view';");
-  write("apps/catalog/dist/assets/main.js", 'import{r}from"./react.js";const view=()=>import(`./view.js`).then(e=>e.t);const packs=()=>import(`./packs.js`);const panel=()=>import(`./ParameterPanel-x1Y2.js`);const playground=()=>import(`./Playground-a1B2.js`);export{r,view,packs,panel,playground};');
+  write(
+    "apps/catalog/dist/assets/main.js",
+    'import{r}from"./react.js";const view=()=>import(`./view.js`).then(e=>e.t);const packs=()=>import(`./packs.js`);const panel=()=>import(`./ParameterPanel-x1Y2.js`);const playground=()=>import(`./Playground-a1B2.js`);export{r,view,packs,panel,playground};',
+  );
   write("apps/catalog/dist/assets/react.js", "export const r = 1;");
-  write("apps/catalog/dist/assets/view.js", 'import{t}from"./three.js";import{r}from"./react.js";import{l}from"./loader.js";import{s}from"./spec.js";const late=()=>import(`./late.js`);const prose=()=>import(`./prose.js`);export{t,r,l,s,late,prose};');
+  write(
+    "apps/catalog/dist/assets/view.js",
+    'import{t}from"./three.js";import{r}from"./react.js";import{l}from"./loader.js";import{s}from"./spec.js";const late=()=>import(`./late.js`);const prose=()=>import(`./prose.js`);export{t,r,l,s,late,prose};',
+  );
   // Bundled text whose prose reads like code: a Markdown code sample of an import that names a file the build never made, beside a real
   // import of a chunk that is there. The size walk counts the real one and does not fail on the sample.
   write(
@@ -149,28 +189,46 @@ describe("measureBundles", () => {
   );
   write("apps/catalog/dist/assets/prose-helper.js", "export const h = 'a chunk the prose chunk really imports';");
   write("apps/catalog/dist/assets/three.js", "export const t = { isObject3D: true };");
-  write("apps/catalog/dist/assets/loader.js", "export const l = 'a chunk that kept no three marker when the code moved';");
+  write(
+    "apps/catalog/dist/assets/loader.js",
+    "export const l = 'a chunk that kept no three marker when the code moved';",
+  );
   write("apps/catalog/dist/assets/late.js", "export const late = 'loaded by the view on demand';");
   write("apps/catalog/dist/assets/packs.js", "export const p = 'a lazy page with no 3D in its reach';");
   // The panel: a lazy chunk with a static import of its own, and one of the gallery's (react), which stays the gallery's.
-  write("apps/catalog/dist/assets/ParameterPanel-x1Y2.js", 'import{r}from"./react.js";import{f}from"./paramFit-q9.js";const late=()=>import(`./late.js`);export{r,f,late};');
+  write(
+    "apps/catalog/dist/assets/ParameterPanel-x1Y2.js",
+    'import{r}from"./react.js";import{f}from"./paramFit-q9.js";const late=()=>import(`./late.js`);export{r,f,late};',
+  );
   write("apps/catalog/dist/assets/paramFit-q9.js", "export const f = 'what the panel and the detail view both read';");
-  write("apps/catalog/dist/assets/Playground-a1B2.js", 'import{t}from"./three.js";import{r}from"./react.js";import{v}from"./stage-view.js";const stage=()=>import(`./PlaygroundStage-x9Y8.js`);const credits=()=>import(`./credits-c3D4.js`);const pgExtra=()=>import(`./pg-extra.js`);const emit=()=>import(`./emit-q1.js`);export{t,r,v,stage,credits,pgExtra,emit};');
-  write("apps/catalog/dist/assets/PlaygroundStage-x9Y8.js", 'import{v}from"./stage-view.js";import{t}from"./three.js";export const stage = { v, t, isWebGPURenderer: true };');
+  write(
+    "apps/catalog/dist/assets/Playground-a1B2.js",
+    'import{t}from"./three.js";import{r}from"./react.js";import{v}from"./stage-view.js";const stage=()=>import(`./PlaygroundStage-x9Y8.js`);const credits=()=>import(`./credits-c3D4.js`);const pgExtra=()=>import(`./pg-extra.js`);const emit=()=>import(`./emit-q1.js`);export{t,r,v,stage,credits,pgExtra,emit};',
+  );
+  write(
+    "apps/catalog/dist/assets/PlaygroundStage-x9Y8.js",
+    'import{v}from"./stage-view.js";import{t}from"./three.js";export const stage = { v, t, isWebGPURenderer: true };',
+  );
   write("apps/catalog/dist/assets/stage-view.js", "export const v = 'playground stage shell';");
   write("apps/catalog/dist/assets/pg-extra.js", "export const extra = 'a lazy chunk reached only via Playground';");
   write("apps/catalog/dist/assets/emit-q1.js", "export const emit = 'playground export emitter';");
   write("apps/catalog/dist/assets/credits-c3D4.js", 'import{r}from"./main.js";export const c = r;');
   write("apps/catalog/dist/assets/embed.js", "export const e = 1;");
   // Left in dist by an older build and reached by nothing.
-  write("apps/catalog/dist/assets/orphan.js", `export const o = { isObject3D: true, filler: "${"orphan ".repeat(2000)}" };`);
+  write(
+    "apps/catalog/dist/assets/orphan.js",
+    `export const o = { isObject3D: true, filler: "${"orphan ".repeat(2000)}" };`,
+  );
   // The scene element's page: the bootstrap holds the class and imports the drawing half on demand, and that half reaches three.
   write("apps/catalog/dist/element.html", page("/assets/element.js"));
   write("apps/catalog/dist/assets/element.js", "const draw=()=>import(`./draw.js`);export{draw};");
   write("apps/catalog/dist/assets/draw.js", 'import{t}from"./three.js";export const d=t;');
   // The still rig's page and the finish probe's: each ships in the catalog dist, so each is a line of its own.
   write("apps/catalog/dist/still.html", page("/assets/still.js"));
-  write("apps/catalog/dist/assets/still.js", 'import{t}from"./three.js";import{r}from"./react.js";export const s = t ?? r;');
+  write(
+    "apps/catalog/dist/assets/still.js",
+    'import{t}from"./three.js";import{r}from"./react.js";export const s = t ?? r;',
+  );
   write("apps/catalog/dist/finish-probe.html", page("/assets/finish-probe.js"));
   write("apps/catalog/dist/assets/finish-probe.js", "export const p = 1;");
   write("apps/site/dist/index.html", page("/_astro/island.js"));
@@ -191,7 +249,17 @@ describe("measureBundles", () => {
 
   it("takes the 3D set from everything the 3D entries reach, markers or not, and ignores files nothing reaches", () => {
     // The loader and the late chunk carry no marker, and are counted all the same. React is the gallery's: the shell is not counted.
-    expect(names("catalog-3d")).toEqual(["late.js", "loader.js", "pg-extra.js", "prose-helper.js", "prose.js", "spec.js", "stage-view.js", "three.js", "view.js"]);
+    expect(names("catalog-3d")).toEqual([
+      "late.js",
+      "loader.js",
+      "pg-extra.js",
+      "prose-helper.js",
+      "prose.js",
+      "spec.js",
+      "stage-view.js",
+      "three.js",
+      "view.js",
+    ]);
   });
 
   it("builds the shell from the gallery page alone: a chunk only the embed page preloads is counted when a 3D view reaches it", () => {
@@ -203,7 +271,13 @@ describe("measureBundles", () => {
     expect(names("catalog-still")).toEqual(["still.js"]);
     expect(names("catalog-probe")).toEqual(["finish-probe.js"]);
     expect(names("catalog-panel")).toEqual(["ParameterPanel-x1Y2.js", "paramFit-q9.js"]);
-    expect(names("catalog-playground")).toEqual(["Playground-a1B2.js", "PlaygroundStage-x9Y8.js", "pg-extra.js", "stage-view.js", "three.js"]);
+    expect(names("catalog-playground")).toEqual([
+      "Playground-a1B2.js",
+      "PlaygroundStage-x9Y8.js",
+      "pg-extra.js",
+      "stage-view.js",
+      "three.js",
+    ]);
     expect(names("catalog-export")).toEqual(["credits-c3D4.js", "emit-q1.js"]);
   });
 
@@ -243,7 +317,12 @@ describe("measureBundles", () => {
           objects: {},
           goldens: {},
         },
-        { bundles: { "catalog-export": broken["catalog-export"] ?? { gzipBytes: 0, files: [] } }, styles: {}, objects: {}, goldens: {} },
+        {
+          bundles: { "catalog-export": broken["catalog-export"] ?? { gzipBytes: 0, files: [] } },
+          styles: {},
+          objects: {},
+          goldens: {},
+        },
       );
       expect(problems).toEqual(['catalog-export: measured no files (chunks "credits", "emit" not found)']);
     } finally {
@@ -273,65 +352,96 @@ describe("measureBundles", () => {
 
   it("turns catalog-export red when emit grows past its budget", () => {
     const line = sizes["catalog-export"];
-    if (line === undefined) throw new Error('missing line');
+    if (line === undefined) throw new Error("missing line");
     const before = line.gzipBytes;
-    write("apps/catalog/dist/assets/emit-q1.js", `${readFileSync(join(root, "apps/catalog/dist/assets/emit-q1.js"), "utf8")}/*${"x".repeat(80)}*/`);
+    write(
+      "apps/catalog/dist/assets/emit-q1.js",
+      `${readFileSync(join(root, "apps/catalog/dist/assets/emit-q1.js"), "utf8")}/*${"x".repeat(80)}*/`,
+    );
     const afterLine = measureBundles(root)["catalog-export"];
-    if (afterLine === undefined) throw new Error('missing after');
+    if (afterLine === undefined) throw new Error("missing after");
     const after = afterLine.gzipBytes;
     expect(after).toBeGreaterThan(before);
     const { problems } = checkAgainst(
       { models: {}, bundles: { "catalog-export": { gzipBytes: after - 1 } }, styles: {}, objects: {}, goldens: {} },
-      { bundles: { "catalog-export": measureBundles(root)["catalog-export"] ?? { gzipBytes: 0, files: [] } }, styles: {}, objects: {}, goldens: {} },
+      {
+        bundles: { "catalog-export": measureBundles(root)["catalog-export"] ?? { gzipBytes: 0, files: [] } },
+        styles: {},
+        objects: {},
+        goldens: {},
+      },
     );
     expect(problems).toEqual([`catalog-export: gzipBytes ${String(after)} > budget ${String(after - 1)}`]);
   });
 
   it("turns catalog-playground red when PlaygroundStage grows past its budget", () => {
     const playground = sizes["catalog-playground"];
-    if (playground === undefined) throw new Error('missing playground');
+    if (playground === undefined) throw new Error("missing playground");
     const before = playground.gzipBytes;
-    write("apps/catalog/dist/assets/PlaygroundStage-x9Y8.js", `${readFileSync(join(root, "apps/catalog/dist/assets/PlaygroundStage-x9Y8.js"), "utf8")}/*${"x".repeat(80)}*/`);
+    write(
+      "apps/catalog/dist/assets/PlaygroundStage-x9Y8.js",
+      `${readFileSync(join(root, "apps/catalog/dist/assets/PlaygroundStage-x9Y8.js"), "utf8")}/*${"x".repeat(80)}*/`,
+    );
     const afterLine = measureBundles(root)["catalog-playground"];
-    if (afterLine === undefined) throw new Error('missing after');
+    if (afterLine === undefined) throw new Error("missing after");
     const after = afterLine.gzipBytes;
     expect(after).toBeGreaterThan(before);
     const { problems } = checkAgainst(
       { models: {}, bundles: { "catalog-playground": { gzipBytes: after - 1 } }, styles: {}, objects: {}, goldens: {} },
-      { bundles: { "catalog-playground": measureBundles(root)["catalog-playground"] ?? { gzipBytes: 0, files: [] } }, styles: {}, objects: {}, goldens: {} },
+      {
+        bundles: { "catalog-playground": measureBundles(root)["catalog-playground"] ?? { gzipBytes: 0, files: [] } },
+        styles: {},
+        objects: {},
+        goldens: {},
+      },
     );
     expect(problems).toEqual([`catalog-playground: gzipBytes ${String(after)} > budget ${String(after - 1)}`]);
   });
 
-
   it("turns catalog-3d red when the 3D view chunk grows past its budget", () => {
     const line = sizes["catalog-3d"];
-    if (line === undefined) throw new Error('missing line');
+    if (line === undefined) throw new Error("missing line");
     const before = line.gzipBytes;
-    write("apps/catalog/dist/assets/view.js", `${readFileSync(join(root, "apps/catalog/dist/assets/view.js"), "utf8")}/*${"x".repeat(80)}*/`);
+    write(
+      "apps/catalog/dist/assets/view.js",
+      `${readFileSync(join(root, "apps/catalog/dist/assets/view.js"), "utf8")}/*${"x".repeat(80)}*/`,
+    );
     const afterLine = measureBundles(root)["catalog-3d"];
-    if (afterLine === undefined) throw new Error('missing after');
+    if (afterLine === undefined) throw new Error("missing after");
     const after = afterLine.gzipBytes;
     expect(after).toBeGreaterThan(before);
     const { problems } = checkAgainst(
       { models: {}, bundles: { "catalog-3d": { gzipBytes: after - 1 } }, styles: {}, objects: {}, goldens: {} },
-      { bundles: { "catalog-3d": measureBundles(root)["catalog-3d"] ?? { gzipBytes: 0, files: [] } }, styles: {}, objects: {}, goldens: {} },
+      {
+        bundles: { "catalog-3d": measureBundles(root)["catalog-3d"] ?? { gzipBytes: 0, files: [] } },
+        styles: {},
+        objects: {},
+        goldens: {},
+      },
     );
     expect(problems).toEqual([`catalog-3d: gzipBytes ${String(after)} > budget ${String(after - 1)}`]);
   });
 
   it("turns scene-element-3d red when the drawing chunk grows past its budget", () => {
     const line = sizes["scene-element-3d"];
-    if (line === undefined) throw new Error('missing line');
+    if (line === undefined) throw new Error("missing line");
     const before = line.gzipBytes;
-    write("apps/catalog/dist/assets/draw.js", `${readFileSync(join(root, "apps/catalog/dist/assets/draw.js"), "utf8")}/*${"x".repeat(80)}*/`);
+    write(
+      "apps/catalog/dist/assets/draw.js",
+      `${readFileSync(join(root, "apps/catalog/dist/assets/draw.js"), "utf8")}/*${"x".repeat(80)}*/`,
+    );
     const afterLine = measureBundles(root)["scene-element-3d"];
-    if (afterLine === undefined) throw new Error('missing after');
+    if (afterLine === undefined) throw new Error("missing after");
     const after = afterLine.gzipBytes;
     expect(after).toBeGreaterThan(before);
     const { problems } = checkAgainst(
       { models: {}, bundles: { "scene-element-3d": { gzipBytes: after - 1 } }, styles: {}, objects: {}, goldens: {} },
-      { bundles: { "scene-element-3d": measureBundles(root)["scene-element-3d"] ?? { gzipBytes: 0, files: [] } }, styles: {}, objects: {}, goldens: {} },
+      {
+        bundles: { "scene-element-3d": measureBundles(root)["scene-element-3d"] ?? { gzipBytes: 0, files: [] } },
+        styles: {},
+        objects: {},
+        goldens: {},
+      },
     );
     expect(problems).toEqual([`scene-element-3d: gzipBytes ${String(after)} > budget ${String(after - 1)}`]);
   });
@@ -339,7 +449,10 @@ describe("measureBundles", () => {
   it("keeps an icon pack on its count, its largest icon and its bytes, and fails one past each", () => {
     const limits = { icons: { "hedronite-solids": { count: 35, maxPathBytes: 4204, totalBytes: 63523 } } };
     const fit = { count: 35, maxPathBytes: 4104, totalBytes: 63423 };
-    const ok = checkAgainst({ models: {}, bundles: {}, styles: {}, objects: {}, goldens: {}, ...limits }, { bundles: {}, styles: {}, objects: {}, goldens: {}, icons: { "hedronite-solids": fit } });
+    const ok = checkAgainst(
+      { models: {}, bundles: {}, styles: {}, objects: {}, goldens: {}, ...limits },
+      { bundles: {}, styles: {}, objects: {}, goldens: {}, icons: { "hedronite-solids": fit } },
+    );
     expect(ok.problems).toEqual([]);
     // The count has no slack: a 36th icon is a change to the pack, not a rounding, so it fails at 35 against 35.
     const icon = (over: Partial<typeof fit>) => ({ ...fit, ...over });
@@ -348,10 +461,11 @@ describe("measureBundles", () => {
       ["maxPathBytes", { maxPathBytes: 4205 }],
       ["totalBytes", { totalBytes: 63524 }],
     ] as const) {
-      const { problems } = checkAgainst({ models: {}, bundles: {}, styles: {}, objects: {}, goldens: {}, ...limits }, { bundles: {}, styles: {}, objects: {}, goldens: {}, icons: { "hedronite-solids": icon(over) } });
-      expect(
-        problems.some((problem) => problem.startsWith(`hedronite-solids: ${label}`)),
-      ).toBe(true);
+      const { problems } = checkAgainst(
+        { models: {}, bundles: {}, styles: {}, objects: {}, goldens: {}, ...limits },
+        { bundles: {}, styles: {}, objects: {}, goldens: {}, icons: { "hedronite-solids": icon(over) } },
+      );
+      expect(problems.some((problem) => problem.startsWith(`hedronite-solids: ${label}`))).toBe(true);
     }
   });
 
@@ -367,7 +481,13 @@ describe("measureBundles", () => {
         writeFileSync(join(nested, path), text);
       };
       // Every page a line names must exist for the measure to run; only the nested one is new.
-      for (const [name, script] of [["index", "main"], ["embed", "embed"], ["element", "element"], ["still", "still"], ["finish-probe", "probe"]] as const) {
+      for (const [name, script] of [
+        ["index", "main"],
+        ["embed", "embed"],
+        ["element", "element"],
+        ["still", "still"],
+        ["finish-probe", "probe"],
+      ] as const) {
         writeNested(`apps/catalog/dist/${name}.html`, page(`/assets/${script}.js`));
         writeNested(`apps/catalog/dist/assets/${script}.js`, "export const s = 1;");
       }
@@ -412,19 +532,29 @@ describe("the detail dialog's lines", () => {
   write("apps/site/dist/_astro/island.js", "export const i = 1;");
   // The gallery loads neither the dialog nor the playground. The dialog imports two modules the playground imports too, and opens a panel
   // and a 3D view on demand; the panel imports back from the dialog's own chunk, as a bundler does for what its parent already holds.
-  asset("main.js", 'import{r}from"./react.js";const d=()=>import(`./DetailDialog-d1.js`);const p=()=>import(`./Playground-p1.js`);export{r,d,p};');
+  asset(
+    "main.js",
+    'import{r}from"./react.js";const d=()=>import(`./DetailDialog-d1.js`);const p=()=>import(`./Playground-p1.js`);export{r,d,p};',
+  );
   asset("react.js", "export const r = 1;");
-  asset("DetailDialog-d1.js", 'import{c}from"./CopyButton-c1.js";import{l}from"./lazy-l1.js";const panel=()=>import(`./ParameterPanel-x1.js`);const view=()=>import(`./Viewport-v1.js`);export{c,l,panel,view};');
+  asset(
+    "DetailDialog-d1.js",
+    'import{c}from"./CopyButton-c1.js";import{l}from"./lazy-l1.js";const panel=()=>import(`./ParameterPanel-x1.js`);const view=()=>import(`./Viewport-v1.js`);export{c,l,panel,view};',
+  );
   asset("CopyButton-c1.js", "export const c = 'a button the dialog and the playground share';");
   asset("lazy-l1.js", "export const l = () => import(`./descriptors-q1.js`);");
   asset("descriptors-q1.js", 'import{t}from"./three.js";export const q = t;');
   asset("ParameterPanel-x1.js", 'import{c}from"./DetailDialog-d1.js";import{f}from"./paramFit-f1.js";export{c,f};');
   asset("paramFit-f1.js", "export const f = 1;");
   asset("Viewport-v1.js", 'import{t}from"./three.js";export const v = t;');
-  asset("Playground-p1.js", 'import{c}from"./CopyButton-c1.js";import{l}from"./lazy-l1.js";import{s}from"./stage-s1.js";export{c,l,s};');
+  asset(
+    "Playground-p1.js",
+    'import{c}from"./CopyButton-c1.js";import{l}from"./lazy-l1.js";import{s}from"./stage-s1.js";export{c,l,s};',
+  );
   asset("stage-s1.js", 'import{t}from"./three.js";export const s = t;');
   asset("three.js", "export const t = { isObject3D: true };");
-  const names = (id: string): string[] => (measureBundles(root)[id]?.files ?? []).map((file) => file.split("/").pop() ?? file);
+  const names = (id: string): string[] =>
+    (measureBundles(root)[id]?.files ?? []).map((file) => file.split("/").pop() ?? file);
 
   it("counts the dialog and what it imports statically on a line of its own, outside the gallery", () => {
     expect(names("catalog-gallery")).toEqual(["main.js", "react.js"]);
@@ -443,10 +573,16 @@ describe("the detail dialog's lines", () => {
 
   it("turns catalog-detail red when the dialog grows past its budget", () => {
     const before = measureBundles(root)["catalog-detail"]?.gzipBytes ?? 0;
-    asset("DetailDialog-d1.js", `${readFileSync(join(root, "apps/catalog/dist/assets/DetailDialog-d1.js"), "utf8")}/*${"grown ".repeat(3)}abcdefghijklmnopqrstuvwxyz*/`);
+    asset(
+      "DetailDialog-d1.js",
+      `${readFileSync(join(root, "apps/catalog/dist/assets/DetailDialog-d1.js"), "utf8")}/*${"grown ".repeat(3)}abcdefghijklmnopqrstuvwxyz*/`,
+    );
     const line = measureBundles(root)["catalog-detail"] ?? { gzipBytes: 0, files: [] };
     expect(line.gzipBytes).toBeGreaterThan(before);
-    const { problems } = checkAgainst({ models: {}, bundles: { "catalog-detail": { gzipBytes: before } }, styles: {}, objects: {}, goldens: {} }, { bundles: { "catalog-detail": line }, styles: {}, objects: {}, goldens: {} });
+    const { problems } = checkAgainst(
+      { models: {}, bundles: { "catalog-detail": { gzipBytes: before } }, styles: {}, objects: {}, goldens: {} },
+      { bundles: { "catalog-detail": line }, styles: {}, objects: {}, goldens: {} },
+    );
     expect(problems).toEqual([`catalog-detail: gzipBytes ${String(line.gzipBytes)} > budget ${String(before)}`]);
   });
 });

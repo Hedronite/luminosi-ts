@@ -58,7 +58,9 @@ const pushParams = (page: Page, value: string): Promise<void> =>
     window.dispatchEvent(new PopStateEvent("popstate"));
   }, value);
 
-test("the panel is a chunk of its own: the gallery never loads it, an asset with parameters does, and one without gets no panel", async ({ page }) => {
+test("the panel is a chunk of its own: the gallery never loads it, an asset with parameters does, and one without gets no panel", async ({
+  page,
+}) => {
   const chunks: string[] = [];
   page.on("request", (request) => {
     if (/\/ParameterPanel-[^/]+\.js$/.test(request.url())) chunks.push(request.url());
@@ -77,7 +79,9 @@ test("the panel is a chunk of its own: the gallery never loads it, an asset with
   expect(chunks.length).toBeGreaterThan(0);
 });
 
-test("a shader's panel: typed, labelled controls; live edits keep the program count flat; the address and the snippet follow; reset; axe clean", async ({ page }) => {
+test("a shader's panel: typed, labelled controls; live edits keep the program count flat; the address and the snippet follow; reset; axe clean", async ({
+  page,
+}) => {
   const errors = errorsOn(page);
   await page.goto("/?asset=hologram");
   const dialog = dialogOf(page, "Hologram");
@@ -115,7 +119,9 @@ test("a shader's panel: typed, labelled controls; live edits keep the program co
   expect((await host.locator("canvas").screenshot()).equals(before)).toBe(false);
 
   // The usage code shows what the view shows, and the panel says nothing was rebuilt.
-  await expect(dialog.getByRole("region", { name: "Changed parameters snippet" })).toContainText("density: 300, intensity: 10");
+  await expect(dialog.getByRole("region", { name: "Changed parameters snippet" })).toContainText(
+    "density: 300, intensity: 10",
+  );
   await expect(panel.getByRole("status")).toHaveText("");
 
   // Nothing wrong for a viewer who cannot see: every control has a name, and axe is clean.
@@ -147,7 +153,9 @@ test("a parameter baked into the shader rebuilds it, and the panel says so", asy
   await drawsAfter(host, async () => {
     await panel.getByRole("spinbutton", { name: "Bands", exact: true }).fill("5");
   });
-  await expect(panel.getByRole("status")).toHaveText("Bands is built into the shader, so changing it rebuilds the shader.");
+  await expect(panel.getByRole("status")).toHaveText(
+    "Bands is built into the shader, so changing it rebuilds the shader.",
+  );
   await expect.poll(() => paramsOf(page)).toBe("bands=5");
   await expect.poll(async () => (await host.locator("canvas").screenshot()).equals(before)).toBe(false);
   // The counter's positive control: a rebuilt shader is a new material, so the builds rise; then a live edit leaves them where they stand.
@@ -184,7 +192,9 @@ test("a color with no default is set by the panel and cleared back to the look",
   expect(errors).toEqual([]);
 });
 
-test("the address and the panel agree both ways: a link opens with its values, and back and forward restore them", async ({ page }) => {
+test("the address and the panel agree both ways: a link opens with its values, and back and forward restore them", async ({
+  page,
+}) => {
   const errors = errorsOn(page);
   await page.goto("/?asset=hologram&params=density=300");
   const dialog = dialogOf(page, "Hologram");
@@ -224,7 +234,9 @@ test("the address and the panel agree both ways: a link opens with its values, a
   expect(errors).toEqual([]);
 });
 
-test("a screen effect's panel moves it live; the ASCII ramp, which is baked in, rebuilds and says so", async ({ page }, testInfo) => {
+test("a screen effect's panel moves it live; the ASCII ramp, which is baked in, rebuilds and says so", async ({
+  page,
+}, testInfo) => {
   testInfo.setTimeout(180_000); // R5: 3 × 60 s CI cap (main 45871825882)
   const errors = errorsOn(page);
   await page.goto("/?asset=dither");
@@ -253,7 +265,9 @@ test("a screen effect's panel moves it live; the ASCII ramp, which is baked in, 
   const ramp = asciiPanel.getByRole("textbox", { name: "Ramp", exact: true });
   await ramp.fill(" .:#");
   await ramp.press("Enter");
-  await expect(asciiPanel.getByRole("status")).toHaveText("Ramp is built into the screen effect, so changing it rebuilds the screen effect.");
+  await expect(asciiPanel.getByRole("status")).toHaveText(
+    "Ramp is built into the screen effect, so changing it rebuilds the screen effect.",
+  );
   await expect.poll(() => paramsOf(page)).toBe('{"ramp":" .:#"}');
   expect(errors).toEqual([]);
 });
@@ -287,7 +301,9 @@ const objectCases = [
 ] as const;
 
 for (const { name, asset, label, value, params } of objectCases) {
-  test(`${name}: the panel's edit shows in the viewport, the address follows, and a link opens with its values`, async ({ page }, testInfo) => {
+  test(`${name}: the panel's edit shows in the viewport, the address follows, and a link opens with its values`, async ({
+    page,
+  }, testInfo) => {
     testInfo.setTimeout(130_000); // R5: 3 × 42.5 s measured ceiling
     const errors = errorsOn(page);
     await page.goto(`/?asset=${asset}`);
@@ -300,7 +316,11 @@ for (const { name, asset, label, value, params } of objectCases) {
     const before = await host.locator("canvas").screenshot();
     await panel.getByRole("spinbutton", { name: label, exact: true }).fill(value);
     await expect.poll(() => paramsOf(page)).toBe(params);
-    await expect.poll(async () => (await host.locator("canvas").screenshot()).equals(before), { message: "the picture changes with the parameter" }).toBe(false);
+    await expect
+      .poll(async () => (await host.locator("canvas").screenshot()).equals(before), {
+        message: "the picture changes with the parameter",
+      })
+      .toBe(false);
     // The old build is freed: the GPU holds no more geometries than it did.
     await expect.poll(async () => number(host, "data-gpu-geometries")).toBeLessThanOrEqual(geometries);
     const edited = await host.locator("canvas").screenshot();
@@ -313,7 +333,12 @@ for (const { name, asset, label, value, params } of objectCases) {
     await page.goto(`/?asset=${asset}&params=${params}`);
     const linked = page.getByRole("dialog").getByTestId("viewport");
     await drawn(linked);
-    await expect(page.getByRole("dialog").getByRole("region", { name: "Parameters", exact: true }).getByRole("spinbutton", { name: label, exact: true })).toHaveValue(value);
+    await expect(
+      page
+        .getByRole("dialog")
+        .getByRole("region", { name: "Parameters", exact: true })
+        .getByRole("spinbutton", { name: label, exact: true }),
+    ).toHaveValue(value);
     await expect.poll(async () => (await linked.locator("canvas").screenshot()).equals(before)).toBe(false);
     expect(errors).toEqual([]);
   });
@@ -336,7 +361,9 @@ for (const { name, asset } of [
   { name: "a material", asset: "metal" },
   { name: "a scene kit", asset: "scene-dusk" },
 ] as const) {
-  test(`${name} has no parameters, so no panel, and a params value in the address changes nothing`, async ({ page }) => {
+  test(`${name} has no parameters, so no panel, and a params value in the address changes nothing`, async ({
+    page,
+  }) => {
     const errors = errorsOn(page);
     await page.goto(`/?asset=${asset}&params=scale=3`);
     const dialog = page.getByRole("dialog");

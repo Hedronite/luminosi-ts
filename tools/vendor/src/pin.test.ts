@@ -3,11 +3,25 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { parseCredit, sourcePins } from "./parse.js";
-import { archiveUrl, digestOf, filesUnder, hashed, isLicenseBearing, keeps, matchesGlob, parsePin, readPin, type Pin } from "./pin.js";
+import {
+  archiveUrl,
+  digestOf,
+  filesUnder,
+  hashed,
+  isLicenseBearing,
+  keeps,
+  matchesGlob,
+  parsePin,
+  readPin,
+  type Pin,
+} from "./pin.js";
 import { resolveVendor } from "./resolve.js";
 
 const vendorDir = resolve(import.meta.dirname, "../../../assets/vendor");
-const folders = readdirSync(vendorDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+const folders = readdirSync(vendorDir, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
 
 const scratch: string[] = [];
 const temp = (): string => {
@@ -38,13 +52,28 @@ const good = {
 describe("the pin's schema", () => {
   it("reads a fetchable pin and a kept one", () => {
     expect(parsePin(good, "x").kept).toBe(false);
-    expect(parsePin({ schema: 1, kept: true, keptReason: "no repository and no archive upstream", source: "https://www.isocons.app/", version: "v2.1", contentHash: hash }, "x").kept).toBe(true);
+    expect(
+      parsePin(
+        {
+          schema: 1,
+          kept: true,
+          keptReason: "no repository and no archive upstream",
+          source: "https://www.isocons.app/",
+          version: "v2.1",
+          contentHash: hash,
+        },
+        "x",
+      ).kept,
+    ).toBe(true);
   });
 
   it.each<[string, unknown]>([
     ["a short commit", { ...good, sources: [{ source: "https://github.com/a/b", commit: "6f56b8f1" }] }],
     ["a branch for a commit", { ...good, sources: [{ source: "https://github.com/a/b", commit: "main" }] }],
-    ["an upper-case commit", { ...good, sources: [{ source: "https://github.com/a/b", commit: commit.toUpperCase() }] }],
+    [
+      "an upper-case commit",
+      { ...good, sources: [{ source: "https://github.com/a/b", commit: commit.toUpperCase() }] },
+    ],
     ["no hash", { schema: 1, kept: false, sources: good.sources }],
     ["a short hash", { ...good, contentHash: "abc" }],
     ["no sources", { ...good, sources: [] }],
@@ -52,23 +81,54 @@ describe("the pin's schema", () => {
     ["a key it does not know", { ...good, note: "x" }],
     ["a kept pin with no reason", { schema: 1, kept: true, source: "https://www.isocons.app/", contentHash: hash }],
     ["a glob that climbs out", { ...good, sources: [{ source: "https://github.com/a/b", commit, exclude: ["../x"] }] }],
-    ["a glob with a backslash", { ...good, sources: [{ source: "https://github.com/a/b", commit, include: ["a\\b"] }] }],
+    [
+      "a glob with a backslash",
+      { ...good, sources: [{ source: "https://github.com/a/b", commit, include: ["a\\b"] }] },
+    ],
     ["an absolute glob", { ...good, sources: [{ source: "https://github.com/a/b", commit, include: ["/etc"] }] }],
     ["an empty include", { ...good, sources: [{ source: "https://github.com/a/b", commit, include: [] }] }],
-    ["several sources without an `into` each", { ...good, sources: [{ source: "https://github.com/a/b", commit }, { source: "https://github.com/a/c", commit }] }],
+    [
+      "several sources without an `into` each",
+      {
+        ...good,
+        sources: [
+          { source: "https://github.com/a/b", commit },
+          { source: "https://github.com/a/c", commit },
+        ],
+      },
+    ],
     ["an overlay that climbs out", { ...good, overlay: ["../x"] }],
   ])("refuses %s", (_name, pin) => {
     expect(() => parsePin(pin, "assets/vendor/x/vendor.json")).toThrow(/assets\/vendor\/x\/vendor\.json/);
   });
 
   it("holds a folder of several repositories to one `into` each", () => {
-    const several = { ...good, sources: [{ source: "https://github.com/a/b", commit, into: "b" }, { source: "https://github.com/a/c", commit, into: "c" }] };
+    const several = {
+      ...good,
+      sources: [
+        { source: "https://github.com/a/b", commit, into: "b" },
+        { source: "https://github.com/a/c", commit, into: "c" },
+      ],
+    };
     expect(parsePin(several, "x").kept).toBe(false);
-    expect(() => parsePin({ ...good, sources: [{ source: "https://github.com/a/b", commit, into: "b" }, { source: "https://github.com/a/c", commit, into: "b" }] }, "x")).toThrow();
+    expect(() =>
+      parsePin(
+        {
+          ...good,
+          sources: [
+            { source: "https://github.com/a/b", commit, into: "b" },
+            { source: "https://github.com/a/c", commit, into: "b" },
+          ],
+        },
+        "x",
+      ),
+    ).toThrow();
   });
 
   it("names the archive of a commit at GitHub's own address", () => {
-    expect(archiveUrl(good.sources[0] ?? { source: "", commit })).toBe(`https://codeload.github.com/lucide-icons/lucide/tar.gz/${commit}`);
+    expect(archiveUrl(good.sources[0] ?? { source: "", commit })).toBe(
+      `https://codeload.github.com/lucide-icons/lucide/tar.gz/${commit}`,
+    );
   });
 });
 
@@ -108,18 +168,35 @@ describe("globs", () => {
 });
 
 describe("the content hash", () => {
-  const files = { "a.txt": "alpha\n", "dir/b.txt": "beta\n", LICENSE: "lic\n", "dir/LICENSE-MIT": "mit\n", "CREDIT.md": "credit", "vendor.json": "{}", ".DS_Store": "x", "dir/.DS_Store": "y" };
+  const files = {
+    "a.txt": "alpha\n",
+    "dir/b.txt": "beta\n",
+    LICENSE: "lic\n",
+    "dir/LICENSE-MIT": "mit\n",
+    "CREDIT.md": "credit",
+    "vendor.json": "{}",
+    ".DS_Store": "x",
+    "dir/.DS_Store": "y",
+  };
 
   it("is the sha256 of the `sha256  path` lines sorted by path, leaving out CREDIT.md, vendor.json, .DS_Store and the license-bearing files", () => {
     const dir = temp();
     write(dir, files);
-    expect(digestOf(dir, false)).toEqual({ hash: "873cd7cf6ebf57074cebfebed9aca73ce883493a22052647def36a1cc28f4ea3", files: 2, bytes: 11 });
+    expect(digestOf(dir, false)).toEqual({
+      hash: "873cd7cf6ebf57074cebfebed9aca73ce883493a22052647def36a1cc28f4ea3",
+      files: 2,
+      bytes: 11,
+    });
   });
 
   it("for a kept folder leaves out only CREDIT.md, vendor.json and .DS_Store (R10)", () => {
     const dir = temp();
     write(dir, files);
-    expect(digestOf(dir, true)).toEqual({ hash: "ede930a54be9b37037243c8c74c7acea62821bca32d184eed474d89dce63a85a", files: 4, bytes: 19 });
+    expect(digestOf(dir, true)).toEqual({
+      hash: "ede930a54be9b37037243c8c74c7acea62821bca32d184eed474d89dce63a85a",
+      files: 4,
+      bytes: 19,
+    });
   });
 
   it("does not move when a file is edited by a byte, added or renamed", () => {
@@ -190,23 +267,39 @@ function creditProblems(folder: string, pin: Pin, creditText: string): readonly 
   const pins = sourcePins(credit.source);
   if (pin.kept) {
     const archives = pins.filter((one) => one.kind === "archive");
-    if (archives.length !== 1 || archives[0]?.kind !== "archive" || archives[0].sha256 !== pin.contentHash) problems.push("the kept pin's hash is not the one CREDIT.md pins");
+    if (archives.length !== 1 || archives[0]?.kind !== "archive" || archives[0].sha256 !== pin.contentHash)
+      problems.push("the kept pin's hash is not the one CREDIT.md pins");
     return problems;
   }
   const commits = pins.filter((one) => one.kind === "commit");
-  if (commits.length !== pin.sources.length) problems.push(`CREDIT.md pins ${String(commits.length)} commits, the pin has ${String(pin.sources.length)} sources`);
+  if (commits.length !== pin.sources.length)
+    problems.push(
+      `CREDIT.md pins ${String(commits.length)} commits, the pin has ${String(pin.sources.length)} sources`,
+    );
   for (const one of commits) {
-    const match = pin.sources.filter((source) => source.commit.startsWith(one.commit) && (one.repo === undefined || source.into === one.repo || source.source.endsWith(`/${one.repo}`)));
+    const match = pin.sources.filter(
+      (source) =>
+        source.commit.startsWith(one.commit) &&
+        (one.repo === undefined || source.into === one.repo || source.source.endsWith(`/${one.repo}`)),
+    );
     if (match.length !== 1) problems.push(`CREDIT.md's ${one.commit} is not the start of exactly one pinned commit`);
   }
   const kept = /^Kept as published: only (.+)\.$/m.exec(creditText);
   const include = new Set(pin.sources.flatMap((source) => source.include ?? []));
   const named = new Set(kept === null ? [] : ticks(kept[1] ?? ""));
-  if ([...include].sort().join("\n") !== [...named].sort().join("\n")) problems.push("the paths the pin includes and the paths CREDIT.md says are kept differ");
+  if ([...include].sort().join("\n") !== [...named].sort().join("\n"))
+    problems.push("the paths the pin includes and the paths CREDIT.md says are kept differ");
   const exclude = new Set(pin.sources.flatMap((source) => source.exclude ?? []));
-  const left = new Set(creditText.split("\n").filter((line) => line.startsWith("- ") && line.includes("left out")).flatMap(ticks));
-  if ([...exclude].sort().join("\n") !== [...left].sort().join("\n")) problems.push("the paths the pin excludes and the paths CREDIT.md says are left out differ");
-  for (const path of pin.overlay ?? []) if (!creditText.includes(`\`${path}\``)) problems.push(`the overlay ${path} is not named in CREDIT.md`);
+  const left = new Set(
+    creditText
+      .split("\n")
+      .filter((line) => line.startsWith("- ") && line.includes("left out"))
+      .flatMap(ticks),
+  );
+  if ([...exclude].sort().join("\n") !== [...left].sort().join("\n"))
+    problems.push("the paths the pin excludes and the paths CREDIT.md says are left out differ");
+  for (const path of pin.overlay ?? [])
+    if (!creditText.includes(`\`${path}\``)) problems.push(`the overlay ${path} is not named in CREDIT.md`);
   return problems;
 }
 
@@ -243,9 +336,12 @@ describe("the pins in assets/vendor", () => {
     ]);
   });
 
-  it.each(folders)("%s: pin and CREDIT.md agree, both ways (commits, kept paths, left-out paths, the overlay)", (folder) => {
-    expect(creditProblems(folder, pinOf(folder), creditOf(folder))).toEqual([]);
-  });
+  it.each(folders)(
+    "%s: pin and CREDIT.md agree, both ways (commits, kept paths, left-out paths, the overlay)",
+    (folder) => {
+      expect(creditProblems(folder, pinOf(folder), creditOf(folder))).toEqual([]);
+    },
+  );
 
   it("fails a pin whose commit prefix is changed, one with a path CREDIT.md does not name, and a missing kept line", () => {
     const lucide = pinOf("lucide");
@@ -253,18 +349,27 @@ describe("the pins in assets/vendor", () => {
     const [source] = lucide.sources;
     if (source === undefined) throw new Error("no source");
     const wrong: Pin = { ...lucide, sources: [{ ...source, commit: `0${source.commit.slice(1)}` }] };
-    expect(creditProblems("lucide", wrong, creditOf("lucide")).join("; ")).toMatch(/not the start of exactly one pinned commit/);
+    expect(creditProblems("lucide", wrong, creditOf("lucide")).join("; ")).toMatch(
+      /not the start of exactly one pinned commit/,
+    );
     const extra: Pin = { ...lucide, sources: [{ ...source, include: [...(source.include ?? []), "docs/**"] }] };
     expect(creditProblems("lucide", extra, creditOf("lucide")).join("; ")).toMatch(/include.*differ/);
-    expect(creditProblems("lucide", lucide, creditOf("lucide").replace(/^Kept as published:.*$/m, "")).join("; ")).toMatch(/include.*differ/);
+    expect(
+      creditProblems("lucide", lucide, creditOf("lucide").replace(/^Kept as published:.*$/m, "")).join("; "),
+    ).toMatch(/include.*differ/);
     const threert = pinOf("threert");
     if (threert.kept) throw new Error("threert is not kept");
     const [one] = threert.sources;
     if (one === undefined) throw new Error("no source");
-    const dropped: Pin = { ...threert, sources: [{ ...one, exclude: (one.exclude ?? []).filter((path) => path !== "site/") }] };
+    const dropped: Pin = {
+      ...threert,
+      sources: [{ ...one, exclude: (one.exclude ?? []).filter((path) => path !== "site/") }],
+    };
     expect(creditProblems("threert", dropped, creditOf("threert")).join("; ")).toMatch(/exclude.*differ/);
     const iso = pinOf("isocons");
-    expect(creditProblems("isocons", { ...iso, contentHash: "0".repeat(64) }, creditOf("isocons")).join("; ")).toMatch(/hash/);
+    expect(creditProblems("isocons", { ...iso, contentHash: "0".repeat(64) }, creditOf("isocons")).join("; ")).toMatch(
+      /hash/,
+    );
   });
 
   // The raw files come through the resolver, so this holds before the raw tree leaves the repository and after (from the cache): and with no cache and no raw files it fails, naming the fetch.

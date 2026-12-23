@@ -35,7 +35,8 @@ export function fitFrustum(extent: CameraExtent, box: ImageBox, width: number, h
   if (!(width > 0 && height > 0)) throw new RangeError("the image needs a positive size");
   if (!(boxHeight > 0)) throw new RangeError("the target box needs a positive height");
   // A flat extent (no height) falls back to fitting its width.
-  const perPixel = extentHeight > 0 ? extentHeight / boxHeight : extentWidth / Math.max(1e-9, (box.x1 - box.x0) * width);
+  const perPixel =
+    extentHeight > 0 ? extentHeight / boxHeight : extentWidth / Math.max(1e-9, (box.x1 - box.x0) * width);
   const centerX = (extent.minX + extent.maxX) / 2;
   const centerY = (extent.minY + extent.maxY) / 2;
   const left = centerX - ((box.x0 + box.x1) / 2) * width * perPixel;
@@ -56,7 +57,8 @@ export function defaultBox(extent: CameraExtent, width: number, height: number):
 const number = (value: string | null, fallback: number, min: number, max: number): number => {
   if (value === null || value.trim() === "") return fallback;
   const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed < min || parsed > max) throw new RangeError(`expected a number from ${String(min)} to ${String(max)}, got "${value}"`);
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max)
+    throw new RangeError(`expected a number from ${String(min)} to ${String(max)}, got "${value}"`);
   return parsed;
 };
 
@@ -78,7 +80,8 @@ export function parseEmbedParams(search: string): EmbedParams {
   const query = new URLSearchParams(search);
   const spec = query.get("spec") ?? "";
   // Same origin only: a path, never a URL with a scheme or a protocol-relative "//host".
-  if (!spec.startsWith("/") || spec.startsWith("//")) throw new RangeError('"spec" must be a same-origin path such as /specs/object.json');
+  if (!spec.startsWith("/") || spec.startsWith("//"))
+    throw new RangeError('"spec" must be a same-origin path such as /specs/object.json');
   const background = query.get("bg") ?? "#ffffff";
   if (!/^#[0-9a-f]{6}$/i.test(background)) throw new RangeError('"bg" must be a #rrggbb color');
   const rawFit = query.get("fit");
@@ -86,7 +89,14 @@ export function parseEmbedParams(search: string): EmbedParams {
   if (rawFit !== null && rawFit !== "") {
     const values = rawFit.split(",").map((v) => number(v, Number.NaN, 0, 1));
     const [x0, y0, x1, y1] = values;
-    if (values.length !== 4 || x0 === undefined || y0 === undefined || x1 === undefined || y1 === undefined || !(x1 > x0 && y1 > y0)) {
+    if (
+      values.length !== 4 ||
+      x0 === undefined ||
+      y0 === undefined ||
+      x1 === undefined ||
+      y1 === undefined ||
+      !(x1 > x0 && y1 > y0)
+    ) {
       throw new RangeError('"fit" must be four numbers x0,y0,x1,y1 from 0 to 1, with x1 > x0 and y1 > y0');
     }
     fit = { x0, y0, x1, y1 };

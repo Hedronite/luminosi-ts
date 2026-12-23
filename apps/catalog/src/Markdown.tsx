@@ -1,6 +1,17 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Children, createContext, createElement, isValidElement, useContext, useEffect, useId, useRef, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import {
+  Children,
+  createContext,
+  createElement,
+  isValidElement,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from "react";
 import { resolveLink } from "./vendored";
 
 interface MarkdownProps {
@@ -29,7 +40,11 @@ function TaskListItem({ children, ...rest }: { readonly children?: ReactNode } &
   const id = useId();
   const items = Children.toArray(children);
   const task = items.find((item) => isValidElement(item) && item.type === "input");
-  if (task === undefined || !isValidElement<{ checked?: boolean; type?: string }>(task) || task.props.type !== "checkbox") {
+  if (
+    task === undefined ||
+    !isValidElement<{ checked?: boolean; type?: string }>(task) ||
+    task.props.type !== "checkbox"
+  ) {
     return <li {...rest}>{children}</li>;
   }
   const body = items.filter((item) => item !== task);
@@ -99,7 +114,9 @@ export function Markdown({ markdown, path, repo, pages = [], onPage }: MarkdownP
     ),
     ol: ({ children }) => <ol className="mt-3 list-decimal space-y-1 pl-6">{children}</ol>,
     li: (props) => <TaskListItem {...props} />,
-    blockquote: ({ children }) => <blockquote className="mt-3 border-l-2 border-line pl-4 text-fg-muted">{children}</blockquote>,
+    blockquote: ({ children }) => (
+      <blockquote className="mt-3 border-l-2 border-line pl-4 text-fg-muted">{children}</blockquote>
+    ),
     pre: ({ children }) => {
       const label = textOf(children).trim().slice(0, 48) || "snippet";
       return (
@@ -113,7 +130,9 @@ export function Markdown({ markdown, path, repo, pages = [], onPage }: MarkdownP
         </pre>
       );
     },
-    code: ({ children, className }) => <code className={className ?? "rounded bg-surface-raised px-1 py-1 text-[0.9em]"}>{children}</code>,
+    code: ({ children, className }) => (
+      <code className={className ?? "rounded bg-surface-raised px-1 py-1 text-[0.9em]"}>{children}</code>
+    ),
     table: ({ children }) => {
       const label = textOf(children).trim().slice(0, 48) || "table";
       return (

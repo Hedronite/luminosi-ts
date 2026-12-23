@@ -66,9 +66,7 @@ is no `transform` segment and no component syntax.
   ],
   "clips": [
     {
-      "tracks": [
-        "hero-rise"
-      ],
+      "tracks": ["hero-rise"],
       "id": "hero",
       "easing": "standard"
     }
@@ -84,13 +82,13 @@ a v2 document with no tracks renders exactly as v1 did.
 
 ## Tracks
 
-| Field | Required | Meaning |
-|---|---|---|
-| `id` | yes | unique in the document; what a clip names |
-| `target` | yes | a property path: `<node id>.<property>` where the property is one the node's kind has |
-| `keyframes` | yes, one or more | `{ time, value, easing? }`, times rising, the first at 0 |
-| `driver` | no | `time` (default), `scroll`, `pointer` |
-| `trigger` | no | `load`, `hover`, `in-view`, `scroll-scrub`; a trigger without a driver is refused |
+| Field       | Required         | Meaning                                                                               |
+| ----------- | ---------------- | ------------------------------------------------------------------------------------- |
+| `id`        | yes              | unique in the document; what a clip names                                             |
+| `target`    | yes              | a property path: `<node id>.<property>` where the property is one the node's kind has |
+| `keyframes` | yes, one or more | `{ time, value, easing? }`, times rising, the first at 0                              |
+| `driver`    | no               | `time` (default), `scroll`, `pointer`                                                 |
+| `trigger`   | no               | `load`, `hover`, `in-view`, `scroll-scrub`; a trigger without a driver is refused     |
 
 - **Times are seconds** in clip time. A track driven by scroll maps progress to its keyframe span; it has no wall clock of
   its own.
@@ -119,7 +117,7 @@ A clip names tracks that belong together, and may carry the default `easing` for
 type: `[0, 0, 0]` for a vec3, a number for a scalar, an ink token name for a colour.
 
 - A missing rest value for an animated property is refused: reduced motion has nothing to hold without it.
-- The rest pose is the scene's *complete* state, not an intermediate one. If a hidden element is at `opacity: 0` in its
+- The rest pose is the scene's _complete_ state, not an intermediate one. If a hidden element is at `opacity: 0` in its
   rest pose, the content it carries is invisible to a reduced-motion visitor; carry it in the document instead.
 - `rest` may hold a value for a property no track drives; it is then simply the scene's state.
 

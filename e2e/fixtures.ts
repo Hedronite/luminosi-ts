@@ -14,7 +14,8 @@ export const test = base.extend<ConsoleOptions>({
     const allow = [...consoleAllow, ...finishProbeConsoleAllows(testInfo)];
     const warnings: string[] = [];
     page.on("console", (message) => {
-      if (message.type() === "warning" && !allow.some((pattern) => pattern.test(message.text()))) warnings.push(message.text());
+      if (message.type() === "warning" && !allow.some((pattern) => pattern.test(message.text())))
+        warnings.push(message.text());
     });
     await use(page);
     expect(warnings, "unexpected console warnings (allow-list: consoleAllow in playwright.config.ts)").toEqual([]);
@@ -39,7 +40,8 @@ export const effectBuilds = (host: Locator): Promise<number> => counted(host, "d
  * the test's whole time, so a poll that reads it ends at its own timeout and says what it was waiting for (a bare `getAttribute` on a
  * host that is not there yet waits until the test times out, and the failure names the locator, not the count).
  */
-export const counted = async (host: Locator, attribute: string): Promise<number> => Number(await host.getAttribute(attribute, { timeout: 1_000 }).catch(() => null));
+export const counted = async (host: Locator, attribute: string): Promise<number> =>
+  Number(await host.getAttribute(attribute, { timeout: 1_000 }).catch(() => null));
 
 /**
  * Waits until the stage has attached everything it will (`attribute`, `data-builds` unless said, is positive and holds across two samples),
@@ -74,8 +76,16 @@ const allowedRenderers: readonly string[] = onWebGPULane ? ["webgpu"] : ["webgpu
  * over the lane's list: the strict golden and stills lanes draw on a real GPU and are not the WebGPU lane, so their specs pass `["webgpu"]`.
  * `timeout` is how long it waits for the attribute (20 s, the first frame of a viewport). Returns what it read.
  */
-export async function expectRenderer(locator: Locator, allowed: readonly string[] = allowedRenderers, timeout = 20_000): Promise<string> {
-  await expect(locator, "data-renderer: the viewport says which backend drew it").toHaveAttribute("data-renderer", new RegExp(`^(${allowed.join("|")})$`), { timeout });
+export async function expectRenderer(
+  locator: Locator,
+  allowed: readonly string[] = allowedRenderers,
+  timeout = 20_000,
+): Promise<string> {
+  await expect(locator, "data-renderer: the viewport says which backend drew it").toHaveAttribute(
+    "data-renderer",
+    new RegExp(`^(${allowed.join("|")})$`),
+    { timeout },
+  );
   return String(await locator.getAttribute("data-renderer"));
 }
 

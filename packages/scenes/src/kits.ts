@@ -4,9 +4,20 @@ import type { Hex, SceneLightRole } from "@hedronite/lts-tokens";
 import { duskLightTints } from "@hedronite/lts-tokens";
 
 export type LightSpec =
-  | { readonly kind: "directional"; readonly role: SceneLightRole; readonly intensity: number; readonly position: Vec3; readonly tint?: Hex }
+  | {
+      readonly kind: "directional";
+      readonly role: SceneLightRole;
+      readonly intensity: number;
+      readonly position: Vec3;
+      readonly tint?: Hex;
+    }
   | { readonly kind: "ambient"; readonly role: SceneLightRole; readonly intensity: number; readonly tint?: Hex }
-  | { readonly kind: "hemisphere"; readonly sky: SceneLightRole; readonly ground: SceneLightRole; readonly intensity: number };
+  | {
+      readonly kind: "hemisphere";
+      readonly sky: SceneLightRole;
+      readonly ground: SceneLightRole;
+      readonly intensity: number;
+    };
 
 export interface PlacementSpec {
   readonly primitive: PrimitiveId;
@@ -72,7 +83,13 @@ export const sceneKits = {
     ],
     placements: [
       { primitive: "hexagonal-prism", material: "matte", position: [-0.5, -0.2, 0], scale: 0.4, rotation: [0.5, 0, 0] },
-      { primitive: "platonic-tetrahedron", material: "satin", position: [0.5, 0, 0], scale: 0.45, rotation: [0, 0.4, 0] },
+      {
+        primitive: "platonic-tetrahedron",
+        material: "satin",
+        position: [0.5, 0, 0],
+        scale: 0.45,
+        rotation: [0, 0.4, 0],
+      },
     ],
   },
 } as const satisfies Record<string, SceneKit>;

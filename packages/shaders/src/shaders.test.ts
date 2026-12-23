@@ -28,8 +28,17 @@ describe("effects", () => {
   });
 
   it("says which effects animate and which need something behind them", () => {
-    expect(effectIds.filter((id) => effectInfo[id].animated === true)).toEqual(["dissolve", "hologram", "pulse", "soap-film"]);
-    expect(effectIds.filter((id) => effectInfo[id].seeThrough === true)).toEqual(["hologram", "refraction", "soap-film"]);
+    expect(effectIds.filter((id) => effectInfo[id].animated === true)).toEqual([
+      "dissolve",
+      "hologram",
+      "pulse",
+      "soap-film",
+    ]);
+    expect(effectIds.filter((id) => effectInfo[id].seeThrough === true)).toEqual([
+      "hologram",
+      "refraction",
+      "soap-film",
+    ]);
   });
 
   it("draws see-through effects after the opaque scene", () => {
@@ -43,7 +52,11 @@ describe("effects", () => {
   it("credits the soap film to the Codevember day it was ported from", () => {
     const registry = createRegistry();
     registerManifest(registry, manifest);
-    expect(registry.get("soap-film")?.origin).toMatchObject({ vendor: "codevember-2026", relation: "ported", path: "07/src/Balloon.tsx" });
+    expect(registry.get("soap-film")?.origin).toMatchObject({
+      vendor: "codevember-2026",
+      relation: "ported",
+      path: "07/src/Balloon.tsx",
+    });
     expect(registry.get("soap-film")?.added).toBe("2026-11-16");
     expect(registry.get("toon")?.origin).toBeUndefined();
     expect(() => createSoapFilmEffect({ color: 2 })).toThrow(z.ZodError);

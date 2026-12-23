@@ -22,7 +22,11 @@ function paint(material: MeshPhysicalMaterial, preset: MaterialPreset, scene: Sc
  * `derive` says how this material's colors come from a look when it is not the look's own (framed edges in
  * the accent, say); it is used now and by `applyPalette` later. The caller owns it and must dispose it.
  */
-export function createMaterial(id: MaterialId, palette: ScenePalette = neutral.scene, derive?: PaletteDerive): MeshPhysicalMaterial {
+export function createMaterial(
+  id: MaterialId,
+  palette: ScenePalette = neutral.scene,
+  derive?: PaletteDerive,
+): MeshPhysicalMaterial {
   const preset = materialPreset(id);
   const material = new MeshPhysicalMaterial({
     name: id,

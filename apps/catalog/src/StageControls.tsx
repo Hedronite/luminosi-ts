@@ -4,12 +4,22 @@ import type { SceneEnvironment, SceneStage } from "@hedronite/lts-scene";
 import { sceneLighting, type ScenePalette } from "@hedronite/lts-tokens";
 import { useId } from "react";
 
-const field = "rounded-lg border border-line bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-accent";
+const field =
+  "rounded-lg border border-line bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-accent";
 const box = "size-6 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-const roomNames: Readonly<Record<SceneEnvironment["kind"], string>> = { studio: "Studio", gallery: "Gallery", dusk: "Dusk", noir: "Noir" };
+const roomNames: Readonly<Record<SceneEnvironment["kind"], string>> = {
+  studio: "Studio",
+  gallery: "Gallery",
+  dusk: "Dusk",
+  noir: "Noir",
+};
 const isRoom = (value: string): value is SceneEnvironment["kind"] => Object.hasOwn(roomNames, value);
-const toneNames: Readonly<Record<(typeof toneMappingModes)[number], string>> = { aces: "ACES filmic", agx: "AgX", neutral: "Neutral" };
+const toneNames: Readonly<Record<(typeof toneMappingModes)[number], string>> = {
+  aces: "ACES filmic",
+  agx: "AgX",
+  neutral: "Neutral",
+};
 
 /** `off` is a document with no stage block: the renderer keeps its own tone mapping and exposure, and nothing below applies. */
 const qualities = [
@@ -58,7 +68,16 @@ export interface StageControlsProps {
 }
 
 /** The environment room and the stage quality of a scene: what its `environment` and `stage` blocks say. */
-export function StageControls({ environment, stage, palette, distance, shadows = true, onEnvironment, onStage, onGestureEnd }: StageControlsProps) {
+export function StageControls({
+  environment,
+  stage,
+  palette,
+  distance,
+  shadows = true,
+  onEnvironment,
+  onStage,
+  onGestureEnd,
+}: StageControlsProps) {
   const id = useId();
   const lighting = sceneLighting(palette);
   const quality = stage?.quality ?? "off";
@@ -118,7 +137,9 @@ export function StageControls({ environment, stage, palette, distance, shadows =
             </option>
           ))}
         </select>
-        {quality === "lite" ? <p className="text-fg-muted">Lite leaves out shadows, bloom and depth of field.</p> : null}
+        {quality === "lite" ? (
+          <p className="text-fg-muted">Lite leaves out shadows, bloom and depth of field.</p>
+        ) : null}
       </div>
       {shadows ? (
         <>
@@ -154,7 +175,12 @@ export function StageControls({ environment, stage, palette, distance, shadows =
         disabled={features}
         onChange={(enabled) => {
           // The library's own focus distance suits its own camera; from this one it could blur the whole subject.
-          change({ dof: { ...resolveStagePostfx({ dof: { focus: Math.max(0.1, distance), ...stage?.dof, enabled: true } }).dof, enabled } });
+          change({
+            dof: {
+              ...resolveStagePostfx({ dof: { focus: Math.max(0.1, distance), ...stage?.dof, enabled: true } }).dof,
+              enabled,
+            },
+          });
         }}
       />
       {/* A document with no stage keeps the renderer's own tone mapping and exposure: there is nothing here to set. */}

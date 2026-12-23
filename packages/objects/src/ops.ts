@@ -1,6 +1,18 @@
 // The geometry operations of ObjectSpec version 2, in a module of their own: a spec that uses none never loads them.
 // `createObjectFromSpec` takes them as `{ ops: specOps }`; the descriptors load them when a spec needs them.
-import { BufferGeometry, CatmullRomCurve3, Curve, ExtrudeGeometry, Float32BufferAttribute, Path, Shape, SphereGeometry, TubeGeometry, Vector2, Vector3 } from "three";
+import {
+  BufferGeometry,
+  CatmullRomCurve3,
+  Curve,
+  ExtrudeGeometry,
+  Float32BufferAttribute,
+  Path,
+  Shape,
+  SphereGeometry,
+  TubeGeometry,
+  Vector2,
+  Vector3,
+} from "three";
 import type { SpecOps } from "./fromSpec.js";
 import { simplexGlyphs } from "./generated/glyphs.js";
 import { simplexMaxima } from "./generated/glyphMaxima.js";
@@ -49,7 +61,11 @@ const CAP_HEIGHT = 21;
 const BASELINE = 9;
 
 /** A glyph's left and right bearing and its strokes, in glyph units, from its pairs (offsets from "R"; " R" lifts the pen). */
-export function decodeGlyph(body: string): { readonly left: number; readonly right: number; readonly strokes: readonly (readonly (readonly [number, number])[])[] } {
+export function decodeGlyph(body: string): {
+  readonly left: number;
+  readonly right: number;
+  readonly strokes: readonly (readonly (readonly [number, number])[])[];
+} {
   const strokes: [number, number][][] = [];
   let current: [number, number][] = [];
   for (let at = 2; at < body.length; at += 2) {
@@ -63,7 +79,9 @@ export function decodeGlyph(body: string): { readonly left: number; readonly rig
 }
 
 /** Whether the stroke turns at `b`, coming from `a` and going to `c`, by more than the sharp-turn angle: a round join goes there. */
-const sharp = (a: Vector3, b: Vector3, c: Vector3): boolean => new Vector3().subVectors(b, a).angleTo(new Vector3().subVectors(c, b)) > (simplexMaxima.sharpTurnDegrees * Math.PI) / 180;
+const sharp = (a: Vector3, b: Vector3, c: Vector3): boolean =>
+  new Vector3().subVectors(b, a).angleTo(new Vector3().subVectors(c, b)) >
+  (simplexMaxima.sharpTurnDegrees * Math.PI) / 180;
 
 /** Geometries end to end as one, non-indexed, position and normal only; the pieces are freed. */
 function concat(pieces: readonly BufferGeometry[]): BufferGeometry {
@@ -108,7 +126,13 @@ function text(shape: Extract<ObjectShape, { readonly type: "text" }>): BufferGeo
       const last = points[points.length - 1];
       if (first === undefined || last === undefined) continue;
       pieces.push(new TubeGeometry(new Polyline(points), points.length - 1, radius, radial, false));
-      const rounds = [first, last, ...points.filter((point, i) => i > 0 && i < points.length - 1 && sharp(points[i - 1] ?? point, point, points[i + 1] ?? point))];
+      const rounds = [
+        first,
+        last,
+        ...points.filter(
+          (point, i) => i > 0 && i < points.length - 1 && sharp(points[i - 1] ?? point, point, points[i + 1] ?? point),
+        ),
+      ];
       for (const at of rounds) pieces.push(cap.clone().translate(at.x, at.y, at.z));
     }
     pen += right - left + spacing;
@@ -126,10 +150,18 @@ export const specOps: SpecOps = {
       depth,
       steps: 1,
       bevelEnabled: bevel !== undefined,
-      ...(bevel === undefined ? {} : { bevelThickness: bevel.thickness, bevelSize: bevel.size, bevelSegments: bevel.segments }),
+      ...(bevel === undefined
+        ? {}
+        : { bevelThickness: bevel.thickness, bevelSize: bevel.size, bevelSegments: bevel.segments }),
     });
   },
-  sweep: ({ profile, path }): BufferGeometry => new ExtrudeGeometry(new Shape(flat(profile)), { steps: pathSteps(path), extrudePath: curveOf(path), bevelEnabled: false }),
-  tube: ({ path, radius, radialSegments }) => new TubeGeometry(curveOf(path), pathSteps(path), radius, radialSegments, path.closed),
+  sweep: ({ profile, path }): BufferGeometry =>
+    new ExtrudeGeometry(new Shape(flat(profile)), {
+      steps: pathSteps(path),
+      extrudePath: curveOf(path),
+      bevelEnabled: false,
+    }),
+  tube: ({ path, radius, radialSegments }) =>
+    new TubeGeometry(curveOf(path), pathSteps(path), radius, radialSegments, path.closed),
   text,
 };

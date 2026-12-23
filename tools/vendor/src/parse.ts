@@ -22,11 +22,19 @@ export function parseCredit(markdown: string, where: string): Credit {
     if (value === undefined || value === "") throw new Error(`${where}: no "${field}" line`);
     return value;
   };
-  return { what: get("what"), source: get("source"), license: get("license"), credit: get("credit"), pulled: get("pulled") };
+  return {
+    what: get("what"),
+    source: get("source"),
+    license: get("license"),
+    credit: get("credit"),
+    pulled: get("pulled"),
+  };
 }
 
 /** What a source line pins a folder to: an upstream commit, or a release version with the hash of the folder as vendored. */
-export type Pin = { readonly kind: "commit"; readonly commit: string; readonly repo?: string } | { readonly kind: "archive"; readonly version: string; readonly sha256: string };
+export type Pin =
+  | { readonly kind: "commit"; readonly commit: string; readonly repo?: string }
+  | { readonly kind: "archive"; readonly version: string; readonly sha256: string };
 
 /** A commit is written in backticks as 8 to 40 hex digits: `4df8e67a`. */
 const commitPin = /`([0-9a-f]{8,40})`/g;
@@ -43,7 +51,11 @@ export function sourcePins(source: string): readonly Pin[] {
     const repo = repos.get(commit);
     return repo === undefined ? { kind: "commit", commit } : { kind: "commit", commit, repo };
   });
-  const archives = [...source.matchAll(archivePin)].map((m): Pin => ({ kind: "archive", version: m[1] ?? "", sha256: m[2] ?? "" }));
+  const archives = [...source.matchAll(archivePin)].map((m): Pin => ({
+    kind: "archive",
+    version: m[1] ?? "",
+    sha256: m[2] ?? "",
+  }));
   return [...commits, ...archives];
 }
 
@@ -51,7 +63,9 @@ export function sourcePins(source: string): readonly Pin[] {
 export function requirePin(source: string, where: string): readonly Pin[] {
   const pins = sourcePins(source);
   if (pins.length === 0) {
-    throw new Error(`${where}: the source line has no pin: give the upstream commit in backticks (8 to 40 hex digits), or a release version and the folder's backticked sha256:<64 hex> hash`);
+    throw new Error(
+      `${where}: the source line has no pin: give the upstream commit in backticks (8 to 40 hex digits), or a release version and the folder's backticked sha256:<64 hex> hash`,
+    );
   }
   return pins;
 }
@@ -63,7 +77,15 @@ export function firstUrl(text: string): string | undefined {
 
 /** Pins as one string, in the order of `sourcePins`: a commit as written, or `repository: commit` when the source names its repository; an archive as `v<version> sha256:<hash>`. Several are joined by a comma and a space. */
 export const pinText = (pins: readonly Pin[]): string =>
-  pins.map((pin) => (pin.kind === "archive" ? `v${pin.version} sha256:${pin.sha256}` : pin.repo === undefined ? pin.commit : `${pin.repo}: ${pin.commit}`)).join(", ");
+  pins
+    .map((pin) =>
+      pin.kind === "archive"
+        ? `v${pin.version} sha256:${pin.sha256}`
+        : pin.repo === undefined
+          ? pin.commit
+          : `${pin.repo}: ${pin.commit}`,
+    )
+    .join(", ");
 
 /** Spellings in a CREDIT.md license line and the SPDX id each stands for. */
 const spdxIds: readonly (readonly [RegExp, string])[] = [
@@ -72,7 +94,9 @@ const spdxIds: readonly (readonly [RegExp, string])[] = [
 ];
 
 /** The page of a license that asks for a link. */
-const licensePages: readonly (readonly [RegExp, string])[] = [[/\bCC-BY-4\.0\b/, "https://creativecommons.org/licenses/by/4.0/"]];
+const licensePages: readonly (readonly [RegExp, string])[] = [
+  [/\bCC-BY-4\.0\b/, "https://creativecommons.org/licenses/by/4.0/"],
+];
 
 /**
  * A license line as plain text: the files it points to in the vendored folder (a backticked name in parentheses, as in "MIT (`LICENSE`)") are left out,
@@ -80,8 +104,13 @@ const licensePages: readonly (readonly [RegExp, string])[] = [[/\bCC-BY-4\.0\b/,
  * and throws, naming where: it is the CREDIT.md that is to be written in plain text.
  */
 export function plainLicense(license: string, where: string): string {
-  const named = spdxIds.reduce((text, [spelling, id]) => text.replace(spelling, id), license.replace(/\s*\(`[^`]*`\)/g, "")).trim();
-  if (named.includes("`")) throw new Error(`${where}: the license line names a file or code in backticks: write it as plain text, with no reference to a file of the folder`);
+  const named = spdxIds
+    .reduce((text, [spelling, id]) => text.replace(spelling, id), license.replace(/\s*\(`[^`]*`\)/g, ""))
+    .trim();
+  if (named.includes("`"))
+    throw new Error(
+      `${where}: the license line names a file or code in backticks: write it as plain text, with no reference to a file of the folder`,
+    );
   return named;
 }
 
@@ -106,11 +135,20 @@ export function vendorCreditLine(credit: Credit, where: string): VendorCreditLin
   const pins = requirePin(credit.source, where);
   const commits = pins.flatMap((pin) => (pin.kind === "commit" ? [pin] : []));
   if (commits.length > 1 && commits.some((pin) => pin.repo === undefined)) {
-    throw new Error(`${where}: the source line has several commits and does not name the repository of each: write \`repository\` at \`commit\``);
+    throw new Error(
+      `${where}: the source line has several commits and does not name the repository of each: write \`repository\` at \`commit\``,
+    );
   }
   const license = plainLicense(credit.license, where);
   const page = licensePages.find(([spelling]) => spelling.test(license))?.[1];
-  return { work: credit.what, source, pin: pinText(pins), license, ...(page === undefined ? {} : { licenseUrl: page }), credit: credit.credit };
+  return {
+    work: credit.what,
+    source,
+    pin: pinText(pins),
+    license,
+    ...(page === undefined ? {} : { licenseUrl: page }),
+    credit: credit.credit,
+  };
 }
 
 export interface FrontMatter {

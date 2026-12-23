@@ -44,9 +44,22 @@ const meshesOf = (root: Object3D): Drawn[] => {
 };
 
 /** The uuids of every mesh and material, as the stage's identity counter reads them. */
-const identities = (root: Object3D): Set<string> => new Set(meshesOf(root).flatMap((mesh) => [mesh.uuid, ...(Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material: Material) => material.uuid)]));
+const identities = (root: Object3D): Set<string> =>
+  new Set(
+    meshesOf(root).flatMap((mesh) => [
+      mesh.uuid,
+      ...(Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material: Material) => material.uuid),
+    ]),
+  );
 
-const doc = document([node("a", { surface: { material: "metal" } }), node("b", { position: [2, 0, 0], asset: { kind: "primitive", id: "platonic-octahedron" }, surface: { shader: "hologram" } })]);
+const doc = document([
+  node("a", { surface: { material: "metal" } }),
+  node("b", {
+    position: [2, 0, 0],
+    asset: { kind: "primitive", id: "platonic-octahedron" },
+    surface: { shader: "hologram" },
+  }),
+]);
 
 const built = async (root: Object3D, count: number): Promise<void> => {
   await vi.waitFor(
@@ -59,7 +72,9 @@ const built = async (root: Object3D, count: number): Promise<void> => {
 
 // The reduced-motion query reads `window`, which a node test does not have.
 beforeEach(() => {
-  vi.stubGlobal("window", { matchMedia: () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }) });
+  vi.stubGlobal("window", {
+    matchMedia: () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }),
+  });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -101,7 +116,9 @@ describe("Scene", () => {
 
   it("tells onRoot the root it built, and undefined when it frees it", async () => {
     const roots: (Object3D | undefined)[] = [];
-    const renderer = await ReactThreeTestRenderer.create(<Scene doc={doc} palette={neutral.scene} onRoot={(root) => roots.push(root)} />);
+    const renderer = await ReactThreeTestRenderer.create(
+      <Scene doc={doc} palette={neutral.scene} onRoot={(root) => roots.push(root)} />,
+    );
     await built(renderer.scene.instance, 2);
     expect(roots).toHaveLength(1);
     expect(roots[0]).toBeDefined();
@@ -129,7 +146,12 @@ describe("Scene", () => {
     await built(root, 2);
     const of = (id: string): Set<string> => identities(root.getObjectByName(id) ?? root);
     const [a, b] = [of("a"), of("b")];
-    await renderer.update(<Scene doc={document([node("a", { surface: { material: "satin" } }), doc.nodes[1] ?? node("b")])} palette={neutral.scene} />);
+    await renderer.update(
+      <Scene
+        doc={document([node("a", { surface: { material: "satin" } }), doc.nodes[1] ?? node("b")])}
+        palette={neutral.scene}
+      />,
+    );
     await vi.waitFor(() => {
       expect([...of("a")].some((id) => a.has(id))).toBe(false);
     });
@@ -145,7 +167,9 @@ describe("Scene", () => {
     await renderer.update(<Scene doc={document([node("a")])} palette={hedronite.scene} />);
     const material = meshesOf(root)[0]?.material;
     expect(identities(root)).toEqual(before);
-    expect(material instanceof MeshPhysicalMaterial && material.color.getHexString()).toBe(new Color(hedronite.scene[materialPreset("satin").color]).getHexString());
+    expect(material instanceof MeshPhysicalMaterial && material.color.getHexString()).toBe(
+      new Color(hedronite.scene[materialPreset("satin").color]).getHexString(),
+    );
     await renderer.unmount();
   });
 });

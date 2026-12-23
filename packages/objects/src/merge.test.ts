@@ -36,9 +36,32 @@ const nested = (): ObjectSpec =>
     name: "Nested",
     materials: { a: { preset: "matte" }, b: { preset: "metal" } },
     parts: [
-      { id: "arm", shape: { type: "box", size: [1, 0.2, 0.2] }, material: "a", position: [0.5, 0.2, 0], rotation: [0, 0, Math.PI / 3], shapePosition: [0.5, 0, 0] },
-      { id: "hand", parent: "arm", shape: { type: "cylinder", radiusTop: 0.1, radiusBottom: 0.1, height: 0.4, segments: 8 }, material: "b", position: [1, 0, 0], rotation: [0.4, 0, 0], scale: [1, 2, 1] },
-      { id: "ring", parent: "hand", shape: { type: "primitive", id: "platonic-icosahedron" }, material: "a", position: [0, 0.3, 0], shapeRotation: [0.2, 0.3, 0.1], scale: [0.2, 0.3, 0.2] },
+      {
+        id: "arm",
+        shape: { type: "box", size: [1, 0.2, 0.2] },
+        material: "a",
+        position: [0.5, 0.2, 0],
+        rotation: [0, 0, Math.PI / 3],
+        shapePosition: [0.5, 0, 0],
+      },
+      {
+        id: "hand",
+        parent: "arm",
+        shape: { type: "cylinder", radiusTop: 0.1, radiusBottom: 0.1, height: 0.4, segments: 8 },
+        material: "b",
+        position: [1, 0, 0],
+        rotation: [0.4, 0, 0],
+        scale: [1, 2, 1],
+      },
+      {
+        id: "ring",
+        parent: "hand",
+        shape: { type: "primitive", id: "platonic-icosahedron" },
+        material: "a",
+        position: [0, 0.3, 0],
+        shapeRotation: [0.2, 0.3, 0.1],
+        scale: [0.2, 0.3, 0.2],
+      },
     ],
     sockets: [{ id: "tip", parent: "ring", position: [0, 0.5, 0] }],
   });
@@ -55,7 +78,11 @@ describe("createObjectFromSpec with merge: material", () => {
     expect(Object.keys(spec.materials)).toHaveLength(8);
     expect(built).toHaveLength(8);
     expect(new Set(built.map((mesh) => mesh.material)).size).toBe(8);
-    expect(built.map((mesh) => mesh.name).sort()).toEqual(Object.keys(spec.materials).map((name) => `material:${name}`).sort());
+    expect(built.map((mesh) => mesh.name).sort()).toEqual(
+      Object.keys(spec.materials)
+        .map((name) => `material:${name}`)
+        .sort(),
+    );
     expect(meshes(hierarchy)).toHaveLength(spec.parts.length);
   });
 
@@ -118,7 +145,10 @@ describe("createObjectFromSpec with merge: material", () => {
 
   it("frees every merged geometry and material with disposeObject", () => {
     const root = createObjectFromSpec(spec, { merge: "material" });
-    const spies = meshes(root).flatMap((mesh) => [vi.spyOn(mesh.geometry, "dispose"), vi.spyOn(Array.isArray(mesh.material) ? mesh.material[0] ?? mesh.geometry : mesh.material, "dispose")]);
+    const spies = meshes(root).flatMap((mesh) => [
+      vi.spyOn(mesh.geometry, "dispose"),
+      vi.spyOn(Array.isArray(mesh.material) ? (mesh.material[0] ?? mesh.geometry) : mesh.material, "dispose"),
+    ]);
     disposeObject(root);
     for (const spy of spies) expect(spy).toHaveBeenCalledTimes(1);
   });

@@ -83,11 +83,16 @@ export function hersheySection(copying: string): string {
   const start = lines.findLastIndex((line) => line.trim() === "Hershey fonts (hershey-fonts/*.jhf) license");
   if (start < 0) throw new Error("COPYING has no Hershey fonts section");
   const end = lines.findIndex((line, at) => at > start && line.startsWith("-----"));
-  return `${lines.slice(start, end < 0 ? lines.length : end).join("\n").trimEnd()}\n`;
+  return `${lines
+    .slice(start, end < 0 ? lines.length : end)
+    .join("\n")
+    .trimEnd()}\n`;
 }
 
 const vendorText = (vendor: string): string =>
-  vendor === "hershey-fonts" ? hersheySection(read("assets/vendor/hershey-fonts/COPYING")) : read(`assets/vendor/${vendor}/LICENSE`);
+  vendor === "hershey-fonts"
+    ? hersheySection(read("assets/vendor/hershey-fonts/COPYING"))
+    : read(`assets/vendor/${vendor}/LICENSE`);
 
 export interface Expected {
   /** The AND terms of the package's license expression, sorted. */
@@ -97,7 +102,8 @@ export interface Expected {
   readonly credits: boolean;
 }
 
-const ownTexts = (): readonly Notice[] => ["LICENSE", "LICENSE-APACHE", "LICENSE-MIT"].map((file) => ({ file, text: read(file) }));
+const ownTexts = (): readonly Notice[] =>
+  ["LICENSE", "LICENSE-APACHE", "LICENSE-MIT"].map((file) => ({ file, text: read(file) }));
 
 /** The converted palettes: Omarchy's, and the color schemes they port. */
 function looks(): { readonly ids: readonly string[]; readonly notices: readonly Notice[] } {
@@ -106,7 +112,10 @@ function looks(): { readonly ids: readonly string[]; readonly notices: readonly 
     ids: ["MIT", ...credited.map((credit) => credit.license)],
     notices: [
       { file: "licenses/omarchy.txt", text: read("assets/src/looks/omarchy/LICENSE") },
-      ...credited.map((credit) => ({ file: `licenses/${schemeNotices[credit.subject] ?? `no-notice-for-${credit.subject}`}.txt`, text: undefined })),
+      ...credited.map((credit) => ({
+        file: `licenses/${schemeNotices[credit.subject] ?? `no-notice-for-${credit.subject}`}.txt`,
+        text: undefined,
+      })),
     ],
   };
 }
@@ -116,10 +125,17 @@ function snapshotExpected(files: readonly string[]): Expected {
   const carriedHere = Object.entries(carriedSources).filter(([path]) => files.includes(`dist/snapshot/${path}`));
   const parts = carriedHere.map(([path, work]) => {
     if (work === "looks") return looks();
-    return { ids: licensesOf(work, vendoredFile(work, path)), notices: [{ file: `licenses/${work}.txt`, text: vendorText(work) }] };
+    return {
+      ids: licensesOf(work, vendoredFile(work, path)),
+      notices: [{ file: `licenses/${work}.txt`, text: vendorText(work) }],
+    };
   });
   const ids = parts.flatMap((part) => part.ids);
-  return { terms: [...new Set([ours, ...ids])].sort(), notices: [...ownTexts(), ...parts.flatMap((part) => part.notices)], credits: ids.length > 0 };
+  return {
+    terms: [...new Set([ours, ...ids])].sort(),
+    notices: [...ownTexts(), ...parts.flatMap((part) => part.notices)],
+    credits: ids.length > 0,
+  };
 }
 
 /** The vendored file a ported source came from, as the asset's `origin` records it; the font's strokes have no asset. */
@@ -127,7 +143,12 @@ function vendoredFile(vendor: string, source: string): string {
   if (vendor === "hershey-fonts") return "hershey-fonts/rowmans.jhf";
   const origin = loadRegistry()
     .list()
-    .find((asset) => asset.origin?.vendor === vendor && asset.origin.relation !== "inspired" && source.startsWith(`${pathOf(asset.package?.replace("@hedronite/lts-", "") ?? "")}/`))?.origin;
+    .find(
+      (asset) =>
+        asset.origin?.vendor === vendor &&
+        asset.origin.relation !== "inspired" &&
+        source.startsWith(`${pathOf(asset.package?.replace("@hedronite/lts-", "") ?? "")}/`),
+    )?.origin;
   if (origin === undefined) throw new Error(`${source}: no asset records an origin in ${vendor}`);
   return origin.path;
 }
@@ -137,13 +158,19 @@ export function expectedOf(folder: string, files: readonly string[]): Expected {
   if (folder === cli) return snapshotExpected(files);
   const pure = thirdPartyOnly[folder];
   if (pure !== undefined) {
-    return { terms: licensesOf(pure.vendor, pure.files), notices: [{ file: "LICENSE", text: vendorText(pure.vendor) }], credits: true };
+    return {
+      terms: licensesOf(pure.vendor, pure.files),
+      notices: [{ file: "LICENSE", text: vendorText(pure.vendor) }],
+      credits: true,
+    };
   }
   // Assets ported or adopted into this package; "inspired by" copies nothing and stays in the repository's CREDITS.md.
   const ported = loadRegistry()
     .list()
     .filter((asset) => asset.package === `@hedronite/lts-${folder}`)
-    .flatMap(({ origin }) => (origin === undefined || origin.relation === "inspired" ? [] : [{ vendor: origin.vendor, files: origin.path }]));
+    .flatMap(({ origin }) =>
+      origin === undefined || origin.relation === "inspired" ? [] : [{ vendor: origin.vendor, files: origin.path }],
+    );
   const data = [...ported, ...carried.filter((one) => one.folder === folder)];
   const ids = data.flatMap((one) => licensesOf(one.vendor, one.files));
   const notices: Notice[] = data.map(({ vendor }) => ({ file: `licenses/${vendor}.txt`, text: vendorText(vendor) }));
@@ -164,12 +191,18 @@ const isLicenseText = (file: string): boolean => file.startsWith("licenses/") ||
  * Everything wrong with a packed package's license and notices; an empty list is a pass. `fetched` holds the sha256 of each text
  * that has no copy elsewhere in the repository to compare with.
  */
-export function licenseProblems({ folder, manifest, files, dir }: Packed, expected: Expected, fetched: Readonly<Record<string, string>>): readonly string[] {
+export function licenseProblems(
+  { folder, manifest, files, dir }: Packed,
+  expected: Expected,
+  fetched: Readonly<Record<string, string>>,
+): readonly string[] {
   const { license } = z.looseObject({ license: z.string() }).parse(manifest);
   const problems: string[] = [];
   const terms = licenseTerms(license);
   if (terms?.join(" AND ") !== expected.terms.join(" AND ")) {
-    problems.push(`license "${license}" does not match what it ships: ${expected.terms.map((term) => (term.includes(" OR ") ? `(${term})` : term)).join(" AND ")}`);
+    problems.push(
+      `license "${license}" does not match what it ships: ${expected.terms.map((term) => (term.includes(" OR ") ? `(${term})` : term)).join(" AND ")}`,
+    );
   }
   for (const notice of expected.notices) {
     if (!files.includes(notice.file)) {
@@ -178,10 +211,18 @@ export function licenseProblems({ folder, manifest, files, dir }: Packed, expect
     }
     const text = readFileSync(join(dir, notice.file), "utf8");
     const same = notice.text === undefined ? sha256(text) === fetched[notice.file] : text === notice.text;
-    if (!same) problems.push(`${notice.file} is not the text ${notice.text === undefined ? "that was fetched" : "the repository holds"}`);
+    if (!same)
+      problems.push(
+        `${notice.file} is not the text ${notice.text === undefined ? "that was fetched" : "the repository holds"}`,
+      );
   }
   const called = new Set(expected.notices.map((notice) => notice.file));
-  problems.push(...files.filter((file) => isLicenseText(file) && !called.has(file)).map((file) => `${file} is a license text nothing it ships calls for`));
-  if (files.includes("CREDITS.md") !== expected.credits) problems.push(expected.credits ? "no CREDITS.md" : "a CREDITS.md with nothing to credit");
+  problems.push(
+    ...files
+      .filter((file) => isLicenseText(file) && !called.has(file))
+      .map((file) => `${file} is a license text nothing it ships calls for`),
+  );
+  if (files.includes("CREDITS.md") !== expected.credits)
+    problems.push(expected.credits ? "no CREDITS.md" : "a CREDITS.md with nothing to credit");
   return problems.map((problem) => `${pathOf(folder)}: ${problem}`);
 }

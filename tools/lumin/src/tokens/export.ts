@@ -11,7 +11,11 @@ export type TokensExportInput = {
   readonly includeScales: boolean;
 };
 
-function serialize(format: TokensExportInput["format"], preset: NonNullable<ReturnType<typeof presetById>>, includeScales: boolean): string {
+function serialize(
+  format: TokensExportInput["format"],
+  preset: NonNullable<ReturnType<typeof presetById>>,
+  includeScales: boolean,
+): string {
   if (format === "dtcg") {
     return `${canonicalJson(toDtcg(preset, { includeScales }))}\n`;
   }

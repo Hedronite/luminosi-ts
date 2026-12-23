@@ -3,7 +3,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 
-const manifest = z.looseObject({ name: z.string(), exports: z.record(z.string(), z.record(z.string(), z.string())).optional() });
+const manifest = z.looseObject({
+  name: z.string(),
+  exports: z.record(z.string(), z.record(z.string(), z.string())).optional(),
+});
 
 export function entriesOf(dir: string): readonly string[] {
   const { name, exports = {} } = manifest.parse(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")));

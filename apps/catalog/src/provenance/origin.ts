@@ -12,7 +12,10 @@ export const relationWords: Readonly<Record<AssetOrigin["relation"], string>> = 
  * them: the source at the origin's commit, or the folder's one source when the origin names no commit. A folder with several sources and
  * no commit from the origin says nothing, because picking one of them would print a repository the path may not have come from.
  */
-export function sourceOf(origin: AssetOrigin, folder: VendorProvenance): { readonly repo: string; readonly commit: string } | undefined {
+export function sourceOf(
+  origin: AssetOrigin,
+  folder: VendorProvenance,
+): { readonly repo: string; readonly commit: string } | undefined {
   if (origin.commit !== undefined) return folder.sources.find((source) => source.commit === origin.commit);
   return folder.sources.length === 1 ? folder.sources[0] : undefined;
 }

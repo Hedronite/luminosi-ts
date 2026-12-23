@@ -55,14 +55,20 @@ describe("Hershey Roman Simplex", () => {
 
   it("carries the notice's two acknowledgements in both generated modules", () => {
     for (const content of hersheyModules(found.dir, root).values()) {
-      expect(content).toContain("The Hershey Fonts were originally created by Dr. A. V. Hershey while working at the U. S. National Bureau of Standards.");
-      expect(content).toContain("The format of the Font data in this distribution was originally created by James Hurt, Cognition, Inc.,");
+      expect(content).toContain(
+        "The Hershey Fonts were originally created by Dr. A. V. Hershey while working at the U. S. National Bureau of Standards.",
+      );
+      expect(content).toContain(
+        "The format of the Font data in this distribution was originally created by James Hurt, Cognition, Inc.,",
+      );
     }
   });
 
   it("refuses a file that is not the one pinned: a record short of its pairs, or a glyph missing", () => {
     const lines = raw.split("\n");
-    expect(() => parseJhf(lines.map((line, i) => (i === 33 ? line.slice(0, -2) : line)).join("\n"))).toThrow(/holds|ends before/);
+    expect(() => parseJhf(lines.map((line, i) => (i === 33 ? line.slice(0, -2) : line)).join("\n"))).toThrow(
+      /holds|ends before/,
+    );
     expect(() => simplexGlyphs(lines.filter((_, i) => i !== 40).join("\n"))).toThrow(/expected 95 glyphs/);
   });
 });

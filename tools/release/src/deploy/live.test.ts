@@ -16,14 +16,28 @@ async function checked(app: App, change?: (site: PagesSite) => PagesSite): Promi
 }
 
 describe("checkHost", () => {
-  it.each<App>(["catalog", "site"])("finds nothing wrong with the %s served by the rules the table was written from", async (app) => {
-    await expect(checked(app)).resolves.toBe("");
-  });
+  it.each<App>(["catalog", "site"])(
+    "finds nothing wrong with the %s served by the rules the table was written from",
+    async (app) => {
+      await expect(checked(app)).resolves.toBe("");
+    },
+  );
 
   it("sees a CORS header that was not detached, a lost cache rule and a lost 404 page", async () => {
-    await expect(checked("site", (site) => ({ ...site, headers: site.headers.map((rule) => ({ ...rule, detach: [] })) }))).resolves.toContain("access-control-allow-origin: *, not none");
-    await expect(checked("catalog", (site) => ({ ...site, headers: site.headers.filter((rule) => rule.pattern !== "/assets/*") }))).resolves.toContain("catalog {asset}: cache-control: public, max-age=0, must-revalidate");
-    await expect(checked("catalog", (site) => ({ ...site, files: new Set([...site.files].filter((file) => file !== "/element/404.html")) }))).resolves.toContain("catalog /element/missing.json: status 200, not 404");
-    await expect(checked("site", (site) => ({ ...site, headers: readHeaders("/*\n  X-Other: 1\n") }))).resolves.toContain("content-security-policy: none, not");
+    await expect(
+      checked("site", (site) => ({ ...site, headers: site.headers.map((rule) => ({ ...rule, detach: [] })) })),
+    ).resolves.toContain("access-control-allow-origin: *, not none");
+    await expect(
+      checked("catalog", (site) => ({ ...site, headers: site.headers.filter((rule) => rule.pattern !== "/assets/*") })),
+    ).resolves.toContain("catalog {asset}: cache-control: public, max-age=0, must-revalidate");
+    await expect(
+      checked("catalog", (site) => ({
+        ...site,
+        files: new Set([...site.files].filter((file) => file !== "/element/404.html")),
+      })),
+    ).resolves.toContain("catalog /element/missing.json: status 200, not 404");
+    await expect(
+      checked("site", (site) => ({ ...site, headers: readHeaders("/*\n  X-Other: 1\n") })),
+    ).resolves.toContain("content-security-policy: none, not");
   });
 });

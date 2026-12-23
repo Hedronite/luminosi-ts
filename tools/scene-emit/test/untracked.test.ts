@@ -28,7 +28,10 @@ describe("the scratch the fixture tests write", () => {
       mkdirSync(dir, { recursive: true });
       writeFileSync(join(dir, "probe.tsx"), "export {};\n");
       for (const name of [...scratch, own]) {
-        expect(git(["check-ignore", join("tools", "scene-emit", name, "probe.tsx")]).status, `${name} is not ignored`).toBe(0);
+        expect(
+          git(["check-ignore", join("tools", "scene-emit", name, "probe.tsx")]).status,
+          `${name} is not ignored`,
+        ).toBe(0);
       }
       const listed = git(["ls-files", "--others", "--exclude-standard", "--", join("tools", "scene-emit", own)]);
       expect(listed.status).toBe(0);

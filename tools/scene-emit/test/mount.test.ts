@@ -49,13 +49,16 @@ const named = (root: Object3D, name: string): Object3D => {
 const NEON_SIGN_TEXT_TRIANGLES = 6008;
 describe("the emitted React code, mounted", () => {
   it("draws the document's nodes where it says: a parent's children stand in its group, with its transform", async () => {
-    const result = migrate(readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "transform-hierarchy.json"), "utf8"));
+    const result = migrate(
+      readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "transform-hierarchy.json"), "utf8"),
+    );
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
     mkdirSync(dir, { recursive: true });
     const file = join(dir, "transform-hierarchy.tsx");
     writeFileSync(file, toTsx(result.scene));
     const loaded: unknown = await import(/* @vite-ignore */ file);
-    const Scene: unknown = typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;
+    const Scene: unknown =
+      typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;
     if (!isComponent(Scene)) throw new Error("the emitted module has no Scene");
 
     const renderer = await ReactThreeTestRenderer.create(createElement(Scene));
@@ -81,7 +84,12 @@ describe("the emitted React code, mounted", () => {
     root.traverse((object) => {
       if (isMesh(object)) meshes.push(object);
     });
-    expect(meshes.map((mesh) => mesh.geometry.name).sort()).toEqual(["platonic-cube", "platonic-dodecahedron", "platonic-icosahedron", "platonic-octahedron"]);
+    expect(meshes.map((mesh) => mesh.geometry.name).sort()).toEqual([
+      "platonic-cube",
+      "platonic-dodecahedron",
+      "platonic-icosahedron",
+      "platonic-octahedron",
+    ]);
     await renderer.unmount();
     // The test takes 70 to 120 ms on a quiet machine, but its first step is the cold import of three, the adapters and R3F, and CI runs it on two
     // cores beside the lumin tests: 2,432 ms (run 44866191568), 4,056 ms (run 44859038343) and 5,461 ms (run 44869368035, which failed the default 5 s).
@@ -89,13 +97,16 @@ describe("the emitted React code, mounted", () => {
   }, 20_000);
 
   it("mounts emitted React code for the ObjectSpec v2 showcase: the neon sign builds with its operations and its shader parts", async () => {
-    const result = migrate(readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "neon-sign.json"), "utf8"));
+    const result = migrate(
+      readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "neon-sign.json"), "utf8"),
+    );
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
     mkdirSync(dir, { recursive: true });
     const file = join(dir, "neon-sign.tsx");
     writeFileSync(file, toTsx(result.scene));
     const loaded: unknown = await import(/* @vite-ignore */ file);
-    const Scene: unknown = typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;
+    const Scene: unknown =
+      typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;
     if (!isComponent(Scene)) throw new Error("the emitted module has no Scene");
     const renderer = await ReactThreeTestRenderer.create(createElement(Scene));
     // The library object builds on its own time, through its descriptor: the geometry operations and the shaders load on demand.
@@ -111,7 +122,10 @@ describe("the emitted React code, mounted", () => {
       },
       { timeout: 15_000, interval: 50 },
     );
-    const shaded = sign.flatMap((mesh) => (Array.isArray(mesh.material) ? mesh.material : [mesh.material])).map((material) => material.name).filter((name) => name.startsWith("shader:"));
+    const shaded = sign
+      .flatMap((mesh) => (Array.isArray(mesh.material) ? mesh.material : [mesh.material]))
+      .map((material) => material.name)
+      .filter((name) => name.startsWith("shader:"));
     expect(shaded.sort()).toEqual(["shader:border", "shader:word"]);
     // A mesh can be empty and still be a mesh: the triangle total is what says the operations drew something.
     // Triangles, not vertices or indices: an empty geometry draws none, and a mesh that draws none is never a pass.
@@ -127,7 +141,11 @@ describe("the emitted React code, mounted", () => {
       meshes.reduce((total, { geometry }) => total + verticesOf(geometry) / 3, 0);
     const mounted = trianglesOf(sign);
     // The same spec, built directly: the emitted object must draw exactly what its descriptor draws.
-    const direct = createObjectFromSpec(neonSignSpec({ text: "Hi there", glow: 2 }), { palette: neutral.scene, ops: specOps, shaders: specShaders() });
+    const direct = createObjectFromSpec(neonSignSpec({ text: "Hi there", glow: 2 }), {
+      palette: neutral.scene,
+      ops: specOps,
+      shaders: specShaders(),
+    });
     const directMeshes: Mesh[] = [];
     direct.traverse((object) => {
       if (isMesh(object)) directMeshes.push(object);
@@ -147,14 +165,25 @@ describe("the emitted React code, mounted", () => {
   }, 30_000);
 
   it("mounts emitted React code for a non-studio room with intensity, rotation, and CC0 HDRI", async () => {
-    const result = migrate(readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "framed-solid-shader.json"), "utf8"));
+    const result = migrate(
+      readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "framed-solid-shader.json"), "utf8"),
+    );
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
-    const doc = { ...result.scene, environment: { kind: "dusk" as const, intensity: 1.4, rotation: 0.6, hdri: { url: "https://example.com/dusk.hdr", license: "CC0-1.0" as const, credit: "Poly Haven" } } };
+    const doc = {
+      ...result.scene,
+      environment: {
+        kind: "dusk" as const,
+        intensity: 1.4,
+        rotation: 0.6,
+        hdri: { url: "https://example.com/dusk.hdr", license: "CC0-1.0" as const, credit: "Poly Haven" },
+      },
+    };
     mkdirSync(dir, { recursive: true });
     const file = join(dir, "dusk-room.tsx");
     writeFileSync(file, toTsx(doc));
     const loaded: unknown = await import(/* @vite-ignore */ file);
-    const Scene: unknown = typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;
+    const Scene: unknown =
+      typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;
     if (!isComponent(Scene)) throw new Error("the emitted module has no Scene");
     const renderer = await ReactThreeTestRenderer.create(createElement(Scene));
     expect(renderer.scene.instance.children.length).toBeGreaterThan(0);
@@ -162,7 +191,9 @@ describe("the emitted React code, mounted", () => {
   }, 20_000);
 
   it("mounts emitted React code for a stage quality document (shadows, catcher, bloom, dof, tone mapping)", async () => {
-    const result = migrate(readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "framed-solid-shader.json"), "utf8"));
+    const result = migrate(
+      readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "framed-solid-shader.json"), "utf8"),
+    );
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
     const doc = {
       ...result.scene,
@@ -179,7 +210,8 @@ describe("the emitted React code, mounted", () => {
     const file = join(dir, "stage-quality.tsx");
     writeFileSync(file, toTsx(doc));
     const loaded: unknown = await import(/* @vite-ignore */ file);
-    const Scene: unknown = typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;
+    const Scene: unknown =
+      typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;
     if (!isComponent(Scene)) throw new Error("the emitted module has no Scene");
     const renderer = await ReactThreeTestRenderer.create(createElement(Scene));
     expect(renderer.scene.instance.children.length).toBeGreaterThan(0);

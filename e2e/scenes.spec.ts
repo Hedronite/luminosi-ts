@@ -69,7 +69,10 @@ const counts = (key: string): boolean => key !== "total" && !/size$/i.test(key);
 function expectEmpty(label: string, reading: Memory, baseline: Memory, leftovers: number): void {
   for (const [key, base] of Object.entries(baseline).filter(([key]) => counts(key))) {
     const allowed = key === "textures" ? base + leftovers : base;
-    expect(reading[key] ?? 0, `${label}: ${key} is ${String(reading[key])}, a renderer that drew an empty scene holds ${String(base)} (and may keep ${String(allowed - base)} more)`).toBeLessThanOrEqual(allowed);
+    expect(
+      reading[key] ?? 0,
+      `${label}: ${key} is ${String(reading[key])}, a renderer that drew an empty scene holds ${String(base)} (and may keep ${String(allowed - base)} more)`,
+    ).toBeLessThanOrEqual(allowed);
   }
 }
 
@@ -77,19 +80,32 @@ function expectEmpty(label: string, reading: Memory, baseline: Memory, leftovers
  * Frees the scene on the page, then builds and frees it five times more. The five readings are the same (asserted first, so a leak that
  * grows by one a cycle fails this on its own), and every reading, the first free's too, is the empty scene's plus this fixture's leftovers.
  */
-async function expectFlat(page: Page, label: string, leftovers: number): Promise<{ readonly baseline: Memory; readonly freed: Memory; readonly cycles: readonly Memory[] }> {
+async function expectFlat(
+  page: Page,
+  label: string,
+  leftovers: number,
+): Promise<{ readonly baseline: Memory; readonly freed: Memory; readonly cycles: readonly Memory[] }> {
   const baseline = await page.evaluate<Memory>(() => {
     if (window.stillScene === undefined) throw new Error("the page has no stillScene");
     return window.stillScene.baseline;
   });
-  const freed = await page.evaluate<Memory>(() => window.stillScene?.dispose() ?? Promise.reject(new Error("the page has no stillScene")));
+  const freed = await page.evaluate<Memory>(
+    () => window.stillScene?.dispose() ?? Promise.reject(new Error("the page has no stillScene")),
+  );
   const cycles: Memory[] = [];
   for (let cycle = 1; cycle <= 5; cycle += 1) {
-    // eslint-disable-next-line no-await-in-loop -- the cycles are one after another on one renderer
-    cycles.push(await page.evaluate<Memory>(() => window.stillScene?.cycle() ?? Promise.reject(new Error("the page has no stillScene"))));
+    cycles.push(
+      // eslint-disable-next-line no-await-in-loop -- the cycles are one after another on one renderer
+      await page.evaluate<Memory>(
+        () => window.stillScene?.cycle() ?? Promise.reject(new Error("the page has no stillScene")),
+      ),
+    );
   }
-  const [first, ...rest] = cycles.map((reading) => Object.fromEntries(Object.entries(reading).filter(([key]) => counts(key))));
-  for (const reading of rest) expect(reading, `${label}: the readings over five build-and-free cycles are not flat`).toEqual(first);
+  const [first, ...rest] = cycles.map((reading) =>
+    Object.fromEntries(Object.entries(reading).filter(([key]) => counts(key))),
+  );
+  for (const reading of rest)
+    expect(reading, `${label}: the readings over five build-and-free cycles are not flat`).toEqual(first);
   expectEmpty(`${label} after dispose`, freed, baseline, leftovers);
   cycles.forEach((reading, at) => {
     expectEmpty(`${label} cycle ${String(at + 1)}`, reading, baseline, leftovers);
@@ -98,7 +114,9 @@ async function expectFlat(page: Page, label: string, leftovers: number): Promise
 }
 
 for (const name of roundTrip) {
-  test(`${name}: doc, code and golden are one picture; the plants are not; memory is flat`, async ({ page }, testInfo) => {
+  test(`${name}: doc, code and golden are one picture; the plants are not; memory is flat`, async ({
+    page,
+  }, testInfo) => {
     // Software WebGL draws the effects slowly, and the strict check does a build-and-free five times over: this is a long test.
     test.setTimeout(300_000);
     const strict = testInfo.project.name === "scenes";
@@ -116,17 +134,31 @@ for (const name of roundTrip) {
     const golden = decodePng(readFileSync(file));
 
     if (strict) {
-      expect(strictDistance(doc, golden), `${name}: the doc frame is not its golden`).toMatchObject({ changedPixels: 0 });
+      expect(strictDistance(doc, golden), `${name}: the doc frame is not its golden`).toMatchObject({
+        changedPixels: 0,
+      });
       const docMemory = await expectFlat(page, `${name} (doc)`, leftoverTextures(fixture(name)));
       const code = await draw(page, name, "code", renderers);
-      expect(strictDistance(code, doc), `${name}: the emitted module draws a different frame from the document`).toMatchObject({ changedPixels: 0 });
-      expect(strictDistance(code, golden), `${name}: the code frame is not its golden`).toMatchObject({ changedPixels: 0 });
+      expect(
+        strictDistance(code, doc),
+        `${name}: the emitted module draws a different frame from the document`,
+      ).toMatchObject({ changedPixels: 0 });
+      expect(strictDistance(code, golden), `${name}: the code frame is not its golden`).toMatchObject({
+        changedPixels: 0,
+      });
       const codeMemory = await expectFlat(page, `${name} (code)`, leftoverTextures(fixture(name)));
-      const results: Record<string, unknown> = { fixture: name, mode: "strict", memory: { doc: docMemory, code: codeMemory } };
+      const results: Record<string, unknown> = {
+        fixture: name,
+        mode: "strict",
+        memory: { doc: docMemory, code: codeMemory },
+      };
       const missed: string[] = [];
       for (const kind of plantNames) {
         if (planted(fixture(name), kind) === undefined) continue;
-        expect(existsSync(plantPath(name, kind)), `no planted module ${name}.${kind}: bun run scenes:plants writes it`).toBe(true);
+        expect(
+          existsSync(plantPath(name, kind)),
+          `no planted module ${name}.${kind}: bun run scenes:plants writes it`,
+        ).toBe(true);
         // eslint-disable-next-line no-await-in-loop -- one plant at a time on one page
         const shown = await draw(page, name, "code", renderers, kind);
         const distance = strictDistance(shown, doc);
@@ -157,7 +189,10 @@ for (const name of roundTrip) {
     await plant(page, "clear");
     writeReport("loose", key, results);
     if (measuring) return;
-    expect(looseRatio(clean, key) <= 1 / MARGIN, `${name} is further from its golden than its bar allows: ${JSON.stringify(clean)}`).toBe(true);
+    expect(
+      looseRatio(clean, key) <= 1 / MARGIN,
+      `${name} is further from its golden than its bar allows: ${JSON.stringify(clean)}`,
+    ).toBe(true);
     expect(missed, `${name}: the loose check passed these plants, which it must fail`).toEqual([]);
   });
 }

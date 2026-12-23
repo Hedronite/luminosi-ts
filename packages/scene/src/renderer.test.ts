@@ -27,7 +27,9 @@ afterEach(() => {
 
 describe("the ./renderer entry", () => {
   it("imports nothing: no three, no three/webgpu, no React, no other module", () => {
-    expect(readFileSync(new URL("./renderer.ts", import.meta.url), "utf8")).not.toMatch(/^\s*(import|export)\b[^\n]*\bfrom\b/m);
+    expect(readFileSync(new URL("./renderer.ts", import.meta.url), "utf8")).not.toMatch(
+      /^\s*(import|export)\b[^\n]*\bfrom\b/m,
+    );
   });
 });
 
@@ -54,11 +56,14 @@ describe("rendererReadout", () => {
     expect(early.attributes.size).toBe(0);
   });
 
-  it.each([{}, { isWebGPUBackend: false }, null, "webgpu"])("throws for a backend that is neither three's (%j): it does not guess", (backend) => {
-    const odd = rendererOn(backend === null || typeof backend === "string" ? {} : backend);
-    expect(() => rendererReadout({ ...odd.renderer, backend })).toThrow(/initialised WebGPURenderer/);
-    expect(odd.attributes.size).toBe(0);
-  });
+  it.each([{}, { isWebGPUBackend: false }, null, "webgpu"])(
+    "throws for a backend that is neither three's (%j): it does not guess",
+    (backend) => {
+      const odd = rendererOn(backend === null || typeof backend === "string" ? {} : backend);
+      expect(() => rendererReadout({ ...odd.renderer, backend })).toThrow(/initialised WebGPURenderer/);
+      expect(odd.attributes.size).toBe(0);
+    },
+  );
 
   it("answers for a renderer on a canvas that is no element (an OffscreenCanvas) without writing", () => {
     expect(rendererReadout({ initialized: true, backend: { isWebGPUBackend: true }, domElement: {} })).toBe("webgpu");
@@ -69,10 +74,22 @@ describe("rendererReadout", () => {
 describe("whenDrawn", () => {
   it("on WebGPU waits for the device queue and resolves only after it has finished the submitted work", async () => {
     let finish: () => void = () => undefined;
-    const onSubmittedWorkDone = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
-    const renderer = { initialized: true, backend: { isWebGPUBackend: true, device: { queue: { onSubmittedWorkDone } } }, domElement: {} };
+    const onSubmittedWorkDone = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const renderer = {
+      initialized: true,
+      backend: { isWebGPUBackend: true, device: { queue: { onSubmittedWorkDone } } },
+      domElement: {},
+    };
     let settled = false;
-    const drawn = whenDrawn(renderer).then((backend) => { settled = true; return backend; });
+    const drawn = whenDrawn(renderer).then((backend) => {
+      settled = true;
+      return backend;
+    });
     await Promise.resolve();
     expect(onSubmittedWorkDone).toHaveBeenCalledOnce();
     expect(settled).toBe(false);
@@ -90,15 +107,29 @@ describe("whenDrawn", () => {
   it("does not wait on the other backend: WebGPU never touches a gl, and WebGL 2 never a device", async () => {
     const finish = vi.fn();
     const onSubmittedWorkDone = vi.fn(() => Promise.resolve());
-    await whenDrawn({ initialized: true, backend: { isWebGPUBackend: true, device: { queue: { onSubmittedWorkDone } }, gl: { finish } }, domElement: {} });
+    await whenDrawn({
+      initialized: true,
+      backend: { isWebGPUBackend: true, device: { queue: { onSubmittedWorkDone } }, gl: { finish } },
+      domElement: {},
+    });
     expect(finish).not.toHaveBeenCalled();
-    await whenDrawn({ initialized: true, backend: { isWebGLBackend: true, gl: { finish }, device: { queue: { onSubmittedWorkDone } } }, domElement: {} });
+    await whenDrawn({
+      initialized: true,
+      backend: { isWebGLBackend: true, gl: { finish }, device: { queue: { onSubmittedWorkDone } } },
+      domElement: {},
+    });
     expect(onSubmittedWorkDone).toHaveBeenCalledOnce();
   });
 
   it("rejects before init, and for a backend with nothing to wait on, rather than resolve for a frame it cannot vouch for", async () => {
-    await expect(whenDrawn({ initialized: false, backend: { isWebGPUBackend: true }, domElement: {} })).rejects.toThrow(/initialised WebGPURenderer/);
-    await expect(whenDrawn({ initialized: true, backend: { isWebGPUBackend: true }, domElement: {} })).rejects.toThrow(/no device queue/);
-    await expect(whenDrawn({ initialized: true, backend: { isWebGLBackend: true, gl: {} }, domElement: {} })).rejects.toThrow(/no context to finish/);
+    await expect(whenDrawn({ initialized: false, backend: { isWebGPUBackend: true }, domElement: {} })).rejects.toThrow(
+      /initialised WebGPURenderer/,
+    );
+    await expect(whenDrawn({ initialized: true, backend: { isWebGPUBackend: true }, domElement: {} })).rejects.toThrow(
+      /no device queue/,
+    );
+    await expect(
+      whenDrawn({ initialized: true, backend: { isWebGLBackend: true, gl: {} }, domElement: {} }),
+    ).rejects.toThrow(/no context to finish/);
   });
 });

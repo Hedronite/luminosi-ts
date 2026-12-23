@@ -11,7 +11,12 @@ const asset = (id: string, kind: AssetMeta["kind"], added?: string): AssetMeta =
   ...(added === undefined ? {} : { added }),
 });
 
-const assets = [asset("a", "icon", "2026-11-10"), asset("b", "primitive", "2026-11-15"), asset("c", "icon", "2026-11-15"), asset("d", "icon")];
+const assets = [
+  asset("a", "icon", "2026-11-10"),
+  asset("b", "primitive", "2026-11-15"),
+  asset("c", "icon", "2026-11-15"),
+  asset("d", "icon"),
+];
 
 describe("growth", () => {
   it("groups by day, newest first, with counts per kind, and skips undated assets", () => {

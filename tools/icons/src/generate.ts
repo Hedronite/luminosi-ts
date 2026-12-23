@@ -65,7 +65,9 @@ async function build(): Promise<Map<string, string>> {
   const missing = ids.filter((id) => !(id in meta));
   const orphans = Object.keys(meta).filter((id) => !ids.includes(id));
   if (missing.length > 0 || orphans.length > 0) {
-    throw new Error(`icons.json out of sync. Missing: ${missing.join(", ") || "none"}. No SVG: ${orphans.join(", ") || "none"}`);
+    throw new Error(
+      `icons.json out of sync. Missing: ${missing.join(", ") || "none"}. No SVG: ${orphans.join(", ") || "none"}`,
+    );
   }
 
   const icons = await Promise.all(
@@ -104,7 +106,10 @@ async function build(): Promise<Map<string, string>> {
     header,
     `import { ${names.join(", ")} } from "../generated/icons.js";\n`,
     'import { Icon, type IconProps } from "./Icon.js";\n',
-    ...ids.map((id) => `\nexport function ${pascal(id)}(props: IconProps) {\n  return <Icon icon={${camel(id)}} {...props} />;\n}\n`),
+    ...ids.map(
+      (id) =>
+        `\nexport function ${pascal(id)}(props: IconProps) {\n  return <Icon icon={${camel(id)}} {...props} />;\n}\n`,
+    ),
   ].join("");
 
   return new Map([

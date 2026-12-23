@@ -40,7 +40,8 @@ const drawnMaterial = async (root: Object3D) => {
 };
 
 const holds = (material: object, wanted: number): boolean =>
-  "emissiveNode" in material && nodesUnder(material.emissiveNode).some((node) => "isUniformNode" in node && "value" in node && node.value === wanted);
+  "emissiveNode" in material &&
+  nodesUnder(material.emissiveNode).some((node) => "isUniformNode" in node && "value" in node && node.value === wanted);
 
 describe("PrimitiveMesh with a surface shader", () => {
   it("draws nothing until the shader has loaded, then draws with it, and frees it on unmount", async () => {
@@ -69,13 +70,17 @@ describe("PrimitiveMesh with a surface shader", () => {
   });
 
   it("moves a parameter in place: the same material, its uniform written, nothing freed", async () => {
-    const renderer = await ReactThreeTestRenderer.create(<PrimitiveMesh primitive="platonic-cube" shader="fresnel-glow" shaderParams={{ power: 3 }} />);
+    const renderer = await ReactThreeTestRenderer.create(
+      <PrimitiveMesh primitive="platonic-cube" shader="fresnel-glow" shaderParams={{ power: 3 }} />,
+    );
     const material = await drawnMaterial(renderer.scene.instance);
     expect(holds(material, 3)).toBe(true);
     const freed = vi.fn();
     material.addEventListener("dispose", freed);
     const version = material.version;
-    await renderer.update(<PrimitiveMesh primitive="platonic-cube" shader="fresnel-glow" shaderParams={{ power: 6 }} />);
+    await renderer.update(
+      <PrimitiveMesh primitive="platonic-cube" shader="fresnel-glow" shaderParams={{ power: 6 }} />,
+    );
     expect(await drawnMaterial(renderer.scene.instance)).toBe(material);
     expect(holds(material, 6)).toBe(true);
     expect(holds(material, 3)).toBe(false);
@@ -85,7 +90,9 @@ describe("PrimitiveMesh with a surface shader", () => {
   });
 
   it("builds the shader again, and frees the old one, when a structural parameter changes", async () => {
-    const renderer = await ReactThreeTestRenderer.create(<PrimitiveMesh primitive="platonic-cube" shader="toon" shaderParams={{ bands: 3 }} />);
+    const renderer = await ReactThreeTestRenderer.create(
+      <PrimitiveMesh primitive="platonic-cube" shader="toon" shaderParams={{ bands: 3 }} />,
+    );
     const material = await drawnMaterial(renderer.scene.instance);
     const freed = vi.fn();
     material.addEventListener("dispose", freed);
@@ -115,8 +122,17 @@ describe("PrimitiveMesh with a surface shader", () => {
 
   it("follows a change of look in place: the same material, its color uniform written, nothing freed or rebuilt", async () => {
     const colored = (material: object, hex: string): boolean =>
-      "colorNode" in material && nodesUnder(material.colorNode).some((node) => "isUniformNode" in node && "value" in node && node.value instanceof Color && node.value.getHexString() === new Color(hex).getHexString());
-    const renderer = await ReactThreeTestRenderer.create(<PrimitiveMesh primitive="platonic-cube" shader="fresnel-glow" palette={neutral.scene} />);
+      "colorNode" in material &&
+      nodesUnder(material.colorNode).some(
+        (node) =>
+          "isUniformNode" in node &&
+          "value" in node &&
+          node.value instanceof Color &&
+          node.value.getHexString() === new Color(hex).getHexString(),
+      );
+    const renderer = await ReactThreeTestRenderer.create(
+      <PrimitiveMesh primitive="platonic-cube" shader="fresnel-glow" palette={neutral.scene} />,
+    );
     const material = await drawnMaterial(renderer.scene.instance);
     expect(colored(material, neutral.scene.base)).toBe(true);
     const freed = vi.fn();

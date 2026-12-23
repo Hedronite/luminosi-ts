@@ -44,10 +44,17 @@ const unit = z.number().min(0).max(1);
 
 const paletteKeys = ["base", "accent", "metal", "glass", "emissive"] as const satisfies readonly (keyof ScenePalette)[];
 
-const primitiveId = z.custom<PrimitiveId>((value) => typeof value === "string" && isPrimitiveId(value), "unknown primitive id");
-const materialId = z.custom<MaterialId>((value) => typeof value === "string" && isMaterialId(value), "unknown material preset");
+const primitiveId = z.custom<PrimitiveId>(
+  (value) => typeof value === "string" && isPrimitiveId(value),
+  "unknown primitive id",
+);
+const materialId = z.custom<MaterialId>(
+  (value) => typeof value === "string" && isMaterialId(value),
+  "unknown material preset",
+);
 
-const same = (a: readonly number[], b: readonly number[] | undefined): boolean => b !== undefined && a.every((value, i) => value === b[i]);
+const same = (a: readonly number[], b: readonly number[] | undefined): boolean =>
+  b !== undefined && a.every((value, i) => value === b[i]);
 
 /** Twice the signed area a closed outline encloses. */
 const doubleArea = (points: readonly (readonly [number, number])[]): number =>
@@ -62,7 +69,10 @@ const outline = (max: number) =>
     .array(vec2)
     .min(3)
     .max(max)
-    .refine((points) => !points.some((point, i) => same(point, points[(i + 1) % points.length])), "an outline repeats a point")
+    .refine(
+      (points) => !points.some((point, i) => same(point, points[(i + 1) % points.length])),
+      "an outline repeats a point",
+    )
     .refine((points) => Math.abs(doubleArea(points)) > 1e-12, "an outline encloses no area");
 
 /** Whether `point` lies inside the closed outline `polygon` (even-odd rule). */
@@ -72,26 +82,52 @@ const inside = ([x, y]: readonly [number, number], polygon: readonly (readonly [
     return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !odd : odd;
   }, false);
 
-const edgesOf = (polygon: readonly (readonly [number, number])[]): (readonly [readonly [number, number], readonly [number, number]])[] =>
+const edgesOf = (
+  polygon: readonly (readonly [number, number])[],
+): (readonly [readonly [number, number], readonly [number, number]])[] =>
   polygon.map((point, i) => [point, polygon[(i + 1) % polygon.length] ?? point] as const);
 
-const cross = (o: readonly [number, number], a: readonly [number, number], b: readonly [number, number]): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+const cross = (o: readonly [number, number], a: readonly [number, number], b: readonly [number, number]): number =>
+  (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 
 /** Whether two segments meet, touching included. */
-const meet = ([p, q]: readonly [readonly [number, number], readonly [number, number]], [r, t]: readonly [readonly [number, number], readonly [number, number]]): boolean => {
+const meet = (
+  [p, q]: readonly [readonly [number, number], readonly [number, number]],
+  [r, t]: readonly [readonly [number, number], readonly [number, number]],
+): boolean => {
   const [d1, d2, d3, d4] = [cross(r, t, p), cross(r, t, q), cross(p, q, r), cross(p, q, t)];
-  const within = (a: readonly [number, number], b: readonly [number, number], c: readonly [number, number]): boolean => Math.min(a[0], b[0]) <= c[0] && c[0] <= Math.max(a[0], b[0]) && Math.min(a[1], b[1]) <= c[1] && c[1] <= Math.max(a[1], b[1]);
+  const within = (a: readonly [number, number], b: readonly [number, number], c: readonly [number, number]): boolean =>
+    Math.min(a[0], b[0]) <= c[0] &&
+    c[0] <= Math.max(a[0], b[0]) &&
+    Math.min(a[1], b[1]) <= c[1] &&
+    c[1] <= Math.max(a[1], b[1]);
   if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
-  return (d1 === 0 && within(r, t, p)) || (d2 === 0 && within(r, t, q)) || (d3 === 0 && within(p, q, r)) || (d4 === 0 && within(p, q, t));
+  return (
+    (d1 === 0 && within(r, t, p)) ||
+    (d2 === 0 && within(r, t, q)) ||
+    (d3 === 0 && within(p, q, r)) ||
+    (d4 === 0 && within(p, q, t))
+  );
 };
 
 /** Every hole lies inside the profile, and no hole touches the profile or another hole: anything else triangulates into overlaps. */
-function holesApart(profile: readonly (readonly [number, number])[], holes: readonly (readonly (readonly [number, number])[])[]): boolean {
+function holesApart(
+  profile: readonly (readonly [number, number])[],
+  holes: readonly (readonly (readonly [number, number])[])[],
+): boolean {
   const outer = edgesOf(profile);
   return holes.every((hole, i) => {
     const own = edgesOf(hole);
-    if (!hole.every((point) => inside(point, profile)) || own.some((edge) => outer.some((other) => meet(edge, other)))) return false;
-    return holes.slice(i + 1).every((next) => !own.some((edge) => edgesOf(next).some((other) => meet(edge, other))) && !inside(next[0] ?? [0, 0], hole) && !inside(hole[0] ?? [0, 0], next));
+    if (!hole.every((point) => inside(point, profile)) || own.some((edge) => outer.some((other) => meet(edge, other))))
+      return false;
+    return holes
+      .slice(i + 1)
+      .every(
+        (next) =>
+          !own.some((edge) => edgesOf(next).some((other) => meet(edge, other))) &&
+          !inside(next[0] ?? [0, 0], hole) &&
+          !inside(hole[0] ?? [0, 0], next),
+      );
   });
 }
 
@@ -104,15 +140,26 @@ const pathPoints = z.array(vec3).min(2).max(256);
 const pathSchema = z
   .discriminatedUnion("kind", [
     z.object({ kind: z.literal("polyline"), points: pathPoints, closed: z.boolean().default(false) }),
-    z.object({ kind: z.literal("catmull-rom"), points: pathPoints, closed: z.boolean().default(false), tension: unit.default(0.5), segments: segments(2, 1024, 64) }),
+    z.object({
+      kind: z.literal("catmull-rom"),
+      points: pathPoints,
+      closed: z.boolean().default(false),
+      tension: unit.default(0.5),
+      segments: segments(2, 1024, 64),
+    }),
   ])
   .refine((path) => !path.closed || path.points.length >= 3, "a closed path needs three points")
-  .refine((path) => !path.points.some((point, i) => same(point, path.points[i + 1] ?? (path.closed ? path.points[0] : undefined))), "a path repeats a point");
+  .refine(
+    (path) =>
+      !path.points.some((point, i) => same(point, path.points[i + 1] ?? (path.closed ? path.points[0] : undefined))),
+    "a path repeats a point",
+  );
 
 export type ObjectPath = z.output<typeof pathSchema>;
 
 /** How many pieces a shape along `path` is built from: one per edge of a polyline, `segments` of a spline. */
-export const pathSteps = (path: ObjectPath): number => (path.kind === "catmull-rom" ? path.segments : path.points.length - (path.closed ? 0 : 1));
+export const pathSteps = (path: ObjectPath): number =>
+  path.kind === "catmull-rom" ? path.segments : path.points.length - (path.closed ? 0 : 1);
 
 /** The most characters one `text` shape holds. */
 export const MAX_TEXT_LENGTH = 64;
@@ -124,9 +171,20 @@ const versionOneShapes = [
   z.object({ type: z.literal("primitive"), id: primitiveId }),
   z.object({ type: z.literal("box"), size: z.tuple([length, length, length]) }),
   z
-    .object({ type: z.literal("cylinder"), radiusTop: radius, radiusBottom: radius, height: length, segments: segments(3, 128, 32) })
+    .object({
+      type: z.literal("cylinder"),
+      radiusTop: radius,
+      radiusBottom: radius,
+      height: length,
+      segments: segments(3, 128, 32),
+    })
     .refine((c) => c.radiusTop > 0 || c.radiusBottom > 0, "a cylinder needs at least one non-zero radius"),
-  z.object({ type: z.literal("sphere"), radius: length, widthSegments: segments(3, 128, 32), heightSegments: segments(2, 64, 16) }),
+  z.object({
+    type: z.literal("sphere"),
+    radius: length,
+    widthSegments: segments(3, 128, 32),
+    heightSegments: segments(2, 64, 16),
+  }),
   z.object({
     type: z.literal("torus"),
     radius: length,
@@ -140,7 +198,14 @@ const versionOneShapes = [
       .default(2 * Math.PI),
   }),
   /** A profile turned about the y axis: [radius, y] points, radius >= 0. */
-  z.object({ type: z.literal("lathe"), points: z.array(z.tuple([radius, coordinate])).min(2).max(512), segments: segments(3, 256, 48) }),
+  z.object({
+    type: z.literal("lathe"),
+    points: z
+      .array(z.tuple([radius, coordinate]))
+      .min(2)
+      .max(512),
+    segments: segments(3, 256, 48),
+  }),
   /** Custom indexed triangles: xyz triples, and three vertex indices per triangle. */
   z
     .object({
@@ -155,10 +220,17 @@ const versionOneShapes = [
         .max(3 * 131_072),
     })
     .superRefine((mesh, ctx) => {
-      if (mesh.positions.length % 3 !== 0) ctx.addIssue({ code: "custom", message: "positions must be xyz triples", path: ["positions"] });
-      if (mesh.indices.length % 3 !== 0) ctx.addIssue({ code: "custom", message: "indices must come three per triangle", path: ["indices"] });
+      if (mesh.positions.length % 3 !== 0)
+        ctx.addIssue({ code: "custom", message: "positions must be xyz triples", path: ["positions"] });
+      if (mesh.indices.length % 3 !== 0)
+        ctx.addIssue({ code: "custom", message: "indices must come three per triangle", path: ["indices"] });
       const vertices = Math.floor(mesh.positions.length / 3);
-      if (mesh.indices.some((i) => i >= vertices)) ctx.addIssue({ code: "custom", message: `an index is past the last vertex (${String(vertices - 1)})`, path: ["indices"] });
+      if (mesh.indices.some((i) => i >= vertices))
+        ctx.addIssue({
+          code: "custom",
+          message: `an index is past the last vertex (${String(vertices - 1)})`,
+          path: ["indices"],
+        });
     }),
 ] as const;
 
@@ -175,10 +247,18 @@ const shapeSchema = z.discriminatedUnion("type", [
       depth: length,
       bevel: z.object({ thickness: length, size: length, segments: segments(1, 8, 3) }).optional(),
     })
-    .refine((shape) => shape.holes.reduce((total, hole) => total + hole.length, shape.profile.length) <= 1024, "an extrude has at most 1024 outline points")
-    .refine((shape) => holesApart(shape.profile, shape.holes), "every hole lies inside the profile, apart from it and from the other holes"),
+    .refine(
+      (shape) => shape.holes.reduce((total, hole) => total + hole.length, shape.profile.length) <= 1024,
+      "an extrude has at most 1024 outline points",
+    )
+    .refine(
+      (shape) => holesApart(shape.profile, shape.holes),
+      "every hole lies inside the profile, apart from it and from the other holes",
+    ),
   /** A closed `profile` carried along an open `path`, its ends capped. The profile's x and y run across the path. */
-  z.object({ type: z.literal("sweep"), profile: outline(128), path: pathSchema }).refine((shape) => !shape.path.closed, "a sweep runs along an open path (a closed loop is a tube)"),
+  z
+    .object({ type: z.literal("sweep"), profile: outline(128), path: pathSchema })
+    .refine((shape) => !shape.path.closed, "a sweep runs along an open path (a closed loop is a tube)"),
   /** A circle of `radius` carried along a `path`: open at the ends of an open path. */
   z.object({ type: z.literal("tube"), path: pathSchema, radius: length, radialSegments: segments(3, 64, 12) }),
   /**
@@ -196,7 +276,11 @@ const shapeSchema = z.discriminatedUnion("type", [
         .superRefine((text, ctx) => {
           Array.from(text).forEach((char, i) => {
             const code = char.codePointAt(0) ?? 0;
-            if (code < 32 || code > 126) ctx.addIssue({ code: "custom", message: `character ${JSON.stringify(char)} at ${String(i)} is not printable ASCII (32 to 126)` });
+            if (code < 32 || code > 126)
+              ctx.addIssue({
+                code: "custom",
+                message: `character ${JSON.stringify(char)} at ${String(i)} is not printable ASCII (32 to 126)`,
+              });
           });
           if (text.trim() === "") ctx.addIssue({ code: "custom", message: "text of only spaces draws nothing" });
         }),
@@ -208,7 +292,10 @@ const shapeSchema = z.discriminatedUnion("type", [
       spacing: z.number().min(-0.5).max(2).default(0),
       align: z.enum(["left", "center", "right"]).default("left"),
     })
-    .refine((shape) => shape.radius === undefined || shape.radius <= shape.size / 4, "a stroke radius is at most a quarter of the size"),
+    .refine(
+      (shape) => shape.radius === undefined || shape.radius <= shape.size / 4,
+      "a stroke radius is at most a quarter of the size",
+    ),
 ]);
 
 export type ObjectShape = z.output<typeof shapeSchema>;
@@ -319,7 +406,10 @@ const partSchema = z
     shape: shapeSchema,
     repeat: repeatSchema.optional(),
   })
-  .refine((part) => (part.material === undefined) !== (part.shader === undefined), "a part takes a material or a shader, exactly one");
+  .refine(
+    (part) => (part.material === undefined) !== (part.shader === undefined),
+    "a part takes a material or a shader, exactly one",
+  );
 
 /** A named attachment point: where something else (a strap, a light, a label) can be mounted. */
 const socketSchema = z.object({ id: slug, parent: slug.optional(), ...transform });
@@ -334,7 +424,11 @@ const specFields = {
 
 interface Checked {
   readonly materials: Readonly<Record<string, unknown>>;
-  readonly parts: readonly { readonly id: string; readonly parent?: string | undefined; readonly material?: string | undefined }[];
+  readonly parts: readonly {
+    readonly id: string;
+    readonly parent?: string | undefined;
+    readonly material?: string | undefined;
+  }[];
   readonly sockets: readonly { readonly id: string; readonly parent?: string | undefined }[];
 }
 
@@ -343,28 +437,50 @@ function references(spec: Checked, ctx: z.RefinementCtx): void {
   const declared = new Set<string>();
   const used = new Set<string>();
   spec.parts.forEach((part, i) => {
-    if (declared.has(part.id)) ctx.addIssue({ code: "custom", message: `duplicate part id "${part.id}"`, path: ["parts", i, "id"] });
+    if (declared.has(part.id))
+      ctx.addIssue({ code: "custom", message: `duplicate part id "${part.id}"`, path: ["parts", i, "id"] });
     if (part.parent !== undefined && !declared.has(part.parent)) {
-      ctx.addIssue({ code: "custom", message: `parent "${part.parent}" must be a part declared before "${part.id}"`, path: ["parts", i, "parent"] });
+      ctx.addIssue({
+        code: "custom",
+        message: `parent "${part.parent}" must be a part declared before "${part.id}"`,
+        path: ["parts", i, "parent"],
+      });
     }
     if (part.material !== undefined) {
-      if (!Object.hasOwn(spec.materials, part.material)) ctx.addIssue({ code: "custom", message: `unknown material "${part.material}"`, path: ["parts", i, "material"] });
+      if (!Object.hasOwn(spec.materials, part.material))
+        ctx.addIssue({
+          code: "custom",
+          message: `unknown material "${part.material}"`,
+          path: ["parts", i, "material"],
+        });
       used.add(part.material);
     }
     declared.add(part.id);
   });
   for (const key of Object.keys(spec.materials)) {
-    if (!used.has(key)) ctx.addIssue({ code: "custom", message: `material "${key}" is not used by any part`, path: ["materials", key] });
+    if (!used.has(key))
+      ctx.addIssue({ code: "custom", message: `material "${key}" is not used by any part`, path: ["materials", key] });
   }
   const sockets = new Set<string>();
   spec.sockets.forEach((socket, i) => {
-    if (declared.has(socket.id) || sockets.has(socket.id)) ctx.addIssue({ code: "custom", message: `socket id "${socket.id}" is already taken`, path: ["sockets", i, "id"] });
-    if (socket.parent !== undefined && !declared.has(socket.parent)) ctx.addIssue({ code: "custom", message: `unknown parent part "${socket.parent}"`, path: ["sockets", i, "parent"] });
+    if (declared.has(socket.id) || sockets.has(socket.id))
+      ctx.addIssue({
+        code: "custom",
+        message: `socket id "${socket.id}" is already taken`,
+        path: ["sockets", i, "id"],
+      });
+    if (socket.parent !== undefined && !declared.has(socket.parent))
+      ctx.addIssue({
+        code: "custom",
+        message: `unknown parent part "${socket.parent}"`,
+        path: ["sockets", i, "parent"],
+      });
     sockets.add(socket.id);
   });
 }
 
-const isOperation = (shape: ObjectShape): boolean => shape.type === "extrude" || shape.type === "sweep" || shape.type === "tube" || shape.type === "text";
+const isOperation = (shape: ObjectShape): boolean =>
+  shape.type === "extrude" || shape.type === "sweep" || shape.type === "tube" || shape.type === "text";
 
 /** The version 1 spec, as strict as it always was: no operations and no `repeat`. */
 export const objectSpecV1Schema = z
@@ -373,22 +489,39 @@ export const objectSpecV1Schema = z
     references(spec, ctx);
   });
 
-const objectSpecV2Schema = z.object({ ...specFields, version: z.literal(2), parts: z.array(partSchema).min(1).max(512) }).superRefine((spec, ctx) => {
-  references(spec, ctx);
-  // The parts that use an operation or `repeat` are bounded in what they draw; version 1 parts are bounded by their shapes alone.
-  let copies = 0;
-  let triangles = 0;
-  spec.parts.forEach((part, i) => {
-    if (part.repeat === undefined && !isOperation(part.shape)) return;
-    const count = part.repeat?.count ?? 1;
-    const drawn = count * shapeTriangles(part.shape);
-    if (part.repeat !== undefined) copies += count;
-    triangles += drawn;
-    if (drawn > MAX_PART_TRIANGLES) ctx.addIssue({ code: "custom", message: `part "${part.id}" draws ${String(drawn)} triangles, over ${String(MAX_PART_TRIANGLES)}`, path: ["parts", i, "shape"] });
+const objectSpecV2Schema = z
+  .object({ ...specFields, version: z.literal(2), parts: z.array(partSchema).min(1).max(512) })
+  .superRefine((spec, ctx) => {
+    references(spec, ctx);
+    // The parts that use an operation or `repeat` are bounded in what they draw; version 1 parts are bounded by their shapes alone.
+    let copies = 0;
+    let triangles = 0;
+    spec.parts.forEach((part, i) => {
+      if (part.repeat === undefined && !isOperation(part.shape)) return;
+      const count = part.repeat?.count ?? 1;
+      const drawn = count * shapeTriangles(part.shape);
+      if (part.repeat !== undefined) copies += count;
+      triangles += drawn;
+      if (drawn > MAX_PART_TRIANGLES)
+        ctx.addIssue({
+          code: "custom",
+          message: `part "${part.id}" draws ${String(drawn)} triangles, over ${String(MAX_PART_TRIANGLES)}`,
+          path: ["parts", i, "shape"],
+        });
+    });
+    if (copies > MAX_COPIES)
+      ctx.addIssue({
+        code: "custom",
+        message: `repeat makes ${String(copies)} copies, over ${String(MAX_COPIES)}`,
+        path: ["parts"],
+      });
+    if (triangles > MAX_OPERATION_TRIANGLES)
+      ctx.addIssue({
+        code: "custom",
+        message: `the parts with operations or repeats draw ${String(triangles)} triangles, over ${String(MAX_OPERATION_TRIANGLES)}`,
+        path: ["parts"],
+      });
   });
-  if (copies > MAX_COPIES) ctx.addIssue({ code: "custom", message: `repeat makes ${String(copies)} copies, over ${String(MAX_COPIES)}`, path: ["parts"] });
-  if (triangles > MAX_OPERATION_TRIANGLES) ctx.addIssue({ code: "custom", message: `the parts with operations or repeats draw ${String(triangles)} triangles, over ${String(MAX_OPERATION_TRIANGLES)}`, path: ["parts"] });
-});
 
 export type ObjectSpecV1 = z.output<typeof objectSpecV1Schema>;
 export type ObjectSpec = z.output<typeof objectSpecV2Schema>;
@@ -401,7 +534,9 @@ export function migrateObjectSpec(spec: ObjectSpecV1): ObjectSpec {
 }
 
 /** Either version, checked by its own rules; a version 1 spec comes out migrated. */
-export const objectSpecSchema = z.discriminatedUnion("version", [objectSpecV1Schema, objectSpecV2Schema]).transform((spec): ObjectSpec => (spec.version === 1 ? migrateObjectSpec(spec) : spec));
+export const objectSpecSchema = z
+  .discriminatedUnion("version", [objectSpecV1Schema, objectSpecV2Schema])
+  .transform((spec): ObjectSpec => (spec.version === 1 ? migrateObjectSpec(spec) : spec));
 
 /** Parses and checks a spec of either version from untrusted input (JSON, a generator), as version 2. Throws a `ZodError` naming every problem. */
 export function parseObjectSpec(input: unknown): ObjectSpec {

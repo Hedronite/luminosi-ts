@@ -12,7 +12,12 @@ type Constructed = ConstructorParameters<typeof ScreenEffects>;
  * camera, which a descriptor does not have, so `build` hands back the step that takes them. The caller owns the
  * `ScreenEffects` it returns and calls `dispose()`.
  */
-export type ScreenEffectPass = (renderer: Constructed[0], scene: Constructed[1], camera: Constructed[2], options?: Constructed[4]) => ScreenEffects;
+export type ScreenEffectPass = (
+  renderer: Constructed[0],
+  scene: Constructed[1],
+  camera: Constructed[2],
+  options?: Constructed[4],
+) => ScreenEffects;
 
 /** One effect and its parameters as the stack takes them, checked against that effect's own schema. */
 const stackEntry = z.discriminatedUnion("id", [
@@ -56,7 +61,11 @@ export const descriptors: readonly AssetDescriptor<ScreenEffectPass, ScenePalett
     build: async (params, palette: ScenePalette | undefined) => {
       const three = await import("./three.js");
       const stack = [stackEntry.parse({ id: asset.id, params })];
-      return (renderer, scene, camera, options) => new three.ScreenEffects(renderer, scene, camera, stack, { ...(palette === undefined ? {} : { palette }), ...options });
+      return (renderer, scene, camera, options) =>
+        new three.ScreenEffects(renderer, scene, camera, stack, {
+          ...(palette === undefined ? {} : { palette }),
+          ...options,
+        });
     },
   });
 });

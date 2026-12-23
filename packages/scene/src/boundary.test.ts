@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /** Every module specifier a source file names: `from "x"`, `import("x")` and `import "x"`. */
-const specifiers = (source: string): string[] => [...source.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"']+)["']/g)].map((match) => match[1] ?? "");
+const specifiers = (source: string): string[] =>
+  [...source.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"']+)["']/g)].map((match) => match[1] ?? "");
 
 /** The package names (not relative paths) a set of entry files reaches, following every relative import. */
 function reached(entries: readonly string[]): Set<string> {
@@ -40,8 +41,16 @@ describe("the root and ./emit are data only", () => {
     try {
       mkdirSync(join(dir, "emit"));
       writeFileSync(join(dir, "index.ts"), 'import { z } from "zod";\nexport * from "./other.js";\n');
-      writeFileSync(join(dir, "other.ts"), 'import { Mesh } from "three";\nimport { WebGPURenderer } from "three/webgpu";\nexport const x = import("react");\nexport { y } from "@hedronite/lts-adapters";\n');
-      expect(stray(reached([join(dir, "index.ts")]))).toEqual(["@hedronite/lts-adapters", "react", "three", "three/webgpu"]);
+      writeFileSync(
+        join(dir, "other.ts"),
+        'import { Mesh } from "three";\nimport { WebGPURenderer } from "three/webgpu";\nexport const x = import("react");\nexport { y } from "@hedronite/lts-adapters";\n',
+      );
+      expect(stray(reached([join(dir, "index.ts")]))).toEqual([
+        "@hedronite/lts-adapters",
+        "react",
+        "three",
+        "three/webgpu",
+      ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -52,7 +61,10 @@ describe("the root and ./emit are data only", () => {
     const text = JSON.stringify(manifest);
     expect(text).toContain('"@hedronite/lts-core"');
     for (const field of ["dependencies"]) {
-      const section = typeof manifest === "object" && manifest !== null && field in manifest ? JSON.stringify(Reflect.get(manifest, field)) : "{}";
+      const section =
+        typeof manifest === "object" && manifest !== null && field in manifest
+          ? JSON.stringify(Reflect.get(manifest, field))
+          : "{}";
       expect(section).not.toMatch(/"(three|react|react-dom|@react-three\/[^"]+)"/);
     }
   });

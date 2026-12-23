@@ -6,7 +6,9 @@ import { createMaterial } from "./three.js";
 
 describe("material descriptors, built", () => {
   it("build every preset as createMaterial does, in the neutral colors or the palette given", async () => {
-    const cases = descriptors.flatMap((descriptor) => [undefined, hedronite.scene].map((palette) => ({ descriptor, palette })));
+    const cases = descriptors.flatMap((descriptor) =>
+      [undefined, hedronite.scene].map((palette) => ({ descriptor, palette })),
+    );
     await Promise.all(
       cases.map(async ({ descriptor, palette }) => {
         const { id } = descriptor.meta;
@@ -30,6 +32,8 @@ describe("material descriptors, built", () => {
   });
 
   it("show the id in the snippet", () => {
-    expect(descriptors.find((descriptor) => descriptor.meta.id === "glass")?.snippets()[0]?.code).toContain('createMaterial("glass", hedronite.scene)');
+    expect(descriptors.find((descriptor) => descriptor.meta.id === "glass")?.snippets()[0]?.code).toContain(
+      'createMaterial("glass", hedronite.scene)',
+    );
   });
 });

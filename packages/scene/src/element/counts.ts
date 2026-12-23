@@ -1,7 +1,8 @@
 import type { Object3D } from "three";
 
 const noteUuid = (value: unknown, seen: Set<string>): void => {
-  if (typeof value === "object" && value !== null && "uuid" in value && typeof value.uuid === "string") seen.add(value.uuid);
+  if (typeof value === "object" && value !== null && "uuid" in value && typeof value.uuid === "string")
+    seen.add(value.uuid);
 };
 
 /**
@@ -33,8 +34,14 @@ export function memoryOf(renderer: object): RendererMemory {
   const info: unknown = "info" in renderer ? renderer.info : undefined;
   const memory: unknown = typeof info === "object" && info !== null && "memory" in info ? info.memory : undefined;
   const count = (key: string): number => {
-    const value: unknown = typeof memory === "object" && memory !== null && key in memory ? Reflect.get(memory, key) : undefined;
+    const value: unknown =
+      typeof memory === "object" && memory !== null && key in memory ? Reflect.get(memory, key) : undefined;
     return typeof value === "number" ? value : 0;
   };
-  return { geometries: count("geometries"), textures: count("textures"), targets: count("renderTargets"), programs: count("programs") };
+  return {
+    geometries: count("geometries"),
+    textures: count("textures"),
+    targets: count("renderTargets"),
+    programs: count("programs"),
+  };
 }

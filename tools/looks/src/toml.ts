@@ -9,7 +9,8 @@ export function parseFlatToml(text: string): Readonly<Record<string, string>> {
     const line = raw.trim();
     if (line === "" || line.startsWith("#")) return;
     const match = /^([A-Za-z0-9_-]+)\s*=\s*"((?:[^"\\]|\\.)*)"\s*(?:#.*)?$/.exec(line);
-    if (match === null) throw new SyntaxError(`line ${String(index + 1)}: expected key = "value", got: ${line.slice(0, 80)}`);
+    if (match === null)
+      throw new SyntaxError(`line ${String(index + 1)}: expected key = "value", got: ${line.slice(0, 80)}`);
     const [, key = "", value = ""] = match;
     if (Object.hasOwn(out, key)) throw new SyntaxError(`line ${String(index + 1)}: "${key}" is set twice`);
     out[key] = value.replace(/\\(["\\])/g, "$1");

@@ -15,7 +15,14 @@ import { z } from "zod";
 import type { Budgets } from "./budgets.js";
 
 /** The kinds of asset that are drawn in 3D, so the kinds that have a poster. Icons are drawn as vectors. */
-const posterKinds = ["primitive", "material", "object", "shader", "effect", "scene"] as const satisfies readonly AssetKind[];
+const posterKinds = [
+  "primitive",
+  "material",
+  "object",
+  "shader",
+  "effect",
+  "scene",
+] as const satisfies readonly AssetKind[];
 
 export function hasPoster(meta: AssetMeta): boolean {
   return posterKinds.some((kind) => kind === meta.kind);
@@ -79,7 +86,11 @@ export function webpSize(bytes: Uint8Array): { readonly width: number; readonly 
   const tag = (at: number): string => String.fromCharCode(...bytes.subarray(at, at + 4));
   if (bytes.length < 30 || tag(0) !== "RIFF" || tag(8) !== "WEBP") return undefined;
   const kind = tag(12);
-  if (kind === "VP8X") return { width: 1 + (view.getUint8(24) | (view.getUint8(25) << 8) | (view.getUint8(26) << 16)), height: 1 + (view.getUint8(27) | (view.getUint8(28) << 8) | (view.getUint8(29) << 16)) };
+  if (kind === "VP8X")
+    return {
+      width: 1 + (view.getUint8(24) | (view.getUint8(25) << 8) | (view.getUint8(26) << 16)),
+      height: 1 + (view.getUint8(27) | (view.getUint8(28) << 8) | (view.getUint8(29) << 16)),
+    };
   if (kind === "VP8L") {
     if (view.getUint8(20) !== 0x2f) return undefined;
     const bits = view.getUint32(21, true);
@@ -92,7 +103,10 @@ export function webpSize(bytes: Uint8Array): { readonly width: number; readonly 
   return undefined;
 }
 
-const manifestSchema = z.record(z.string(), z.strictObject({ path: z.string(), size: z.number().int(), hash: z.string() }));
+const manifestSchema = z.record(
+  z.string(),
+  z.strictObject({ path: z.string(), size: z.number().int(), hash: z.string() }),
+);
 
 /** The manifest as text: the posters by id, in order, so the same posters always make the same file. */
 export function manifestSource(manifest: PosterManifest): string {
@@ -123,11 +137,18 @@ export interface PosterReport {
  * is left for an asset that is gone; all of them together are within the total. An asset with no poster is a problem here, so a new
  * asset passes `validate` only once its poster is made, in the same change.
  */
-export function checkPosters(root: string, assets: readonly PosterAsset[], manifest: PosterManifest | undefined, budgets: Budgets["posters"], rig: string | undefined): PosterReport {
+export function checkPosters(
+  root: string,
+  assets: readonly PosterAsset[],
+  manifest: PosterManifest | undefined,
+  budgets: Budgets["posters"],
+  rig: string | undefined,
+): PosterReport {
   const problems: string[] = [];
   if (budgets === undefined) problems.push("posters: no budget in assets/budgets.json");
   if (rig === undefined) problems.push(`posters: no rig version (RIG_VERSION in ${rigSource})`);
-  if (manifest === undefined) problems.push(`posters: no manifest (${manifestPath}); run \`bun run --filter tool-assets posters\``);
+  if (manifest === undefined)
+    problems.push(`posters: no manifest (${manifestPath}); run \`bun run --filter tool-assets posters\``);
   let totalBytes = 0;
   let count = 0;
   let largest: PosterReport["largest"];
@@ -150,15 +171,24 @@ export function checkPosters(root: string, assets: readonly PosterAsset[], manif
     count += 1;
     totalBytes += bytes;
     if (largest === undefined || bytes > largest.bytes) largest = { id: meta.id, bytes };
-    if (budgets !== undefined && bytes > budgets.perPosterBytes) problems.push(`${meta.id}: poster is ${String(bytes)} bytes, over the ${String(budgets.perPosterBytes)} limit`);
+    if (budgets !== undefined && bytes > budgets.perPosterBytes)
+      problems.push(`${meta.id}: poster is ${String(bytes)} bytes, over the ${String(budgets.perPosterBytes)} limit`);
     const size = webpSize(readFileSync(file));
     if (size === undefined) problems.push(`${meta.id}: ${entry.path} is not a WebP`);
-    else if (size.width !== posterEdge || size.height !== posterEdge || entry.size !== posterEdge) problems.push(`${meta.id}: poster is ${String(size.width)}x${String(size.height)} (manifest ${String(entry.size)}), expected ${String(posterEdge)}x${String(posterEdge)}`);
-    if (rig !== undefined && entry.hash !== posterInputHash({ id: meta.id, defaults, rig })) problems.push(`${meta.id}: poster is stale (the asset, its defaults, the look or the rig changed); make it again`);
+    else if (size.width !== posterEdge || size.height !== posterEdge || entry.size !== posterEdge)
+      problems.push(
+        `${meta.id}: poster is ${String(size.width)}x${String(size.height)} (manifest ${String(entry.size)}), expected ${String(posterEdge)}x${String(posterEdge)}`,
+      );
+    if (rig !== undefined && entry.hash !== posterInputHash({ id: meta.id, defaults, rig }))
+      problems.push(
+        `${meta.id}: poster is stale (the asset, its defaults, the look or the rig changed); make it again`,
+      );
   }
   if (manifest !== undefined) {
-    for (const id of Object.keys(manifest)) if (!wanted.has(id)) problems.push(`${id}: a poster in the manifest for an asset that has none`);
+    for (const id of Object.keys(manifest))
+      if (!wanted.has(id)) problems.push(`${id}: a poster in the manifest for an asset that has none`);
   }
-  if (budgets !== undefined && totalBytes > budgets.totalBytes) problems.push(`posters: ${String(totalBytes)} bytes in all, over the ${String(budgets.totalBytes)} limit`);
+  if (budgets !== undefined && totalBytes > budgets.totalBytes)
+    problems.push(`posters: ${String(totalBytes)} bytes in all, over the ${String(budgets.totalBytes)} limit`);
   return { problems, count, totalBytes, largest };
 }

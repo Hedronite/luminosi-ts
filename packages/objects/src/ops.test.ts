@@ -7,7 +7,15 @@ import { createObjectFromSpec, usesOps } from "./fromSpec.js";
 import { simplexGlyphs } from "./generated/glyphs.js";
 import { simplexMaxima } from "./generated/glyphMaxima.js";
 import { decodeGlyph, specOps } from "./ops.js";
-import { MAX_PART_TRIANGLES, PRIMITIVE_TRIANGLES, capTriangles, parseObjectSpec, shapeTriangles, type ObjectShape, type ObjectSpec } from "./spec.js";
+import {
+  MAX_PART_TRIANGLES,
+  PRIMITIVE_TRIANGLES,
+  capTriangles,
+  parseObjectSpec,
+  shapeTriangles,
+  type ObjectShape,
+  type ObjectSpec,
+} from "./spec.js";
 
 type Raw = Record<string, unknown>;
 type Point2 = readonly [number, number];
@@ -30,10 +38,18 @@ const boundsOf = (geometry: BufferGeometry): Box3 => {
   return geometry.boundingBox.clone();
 };
 
-const triangles = (geometry: BufferGeometry): number => (geometry.index?.count ?? geometry.getAttribute("position").count) / 3;
+const triangles = (geometry: BufferGeometry): number =>
+  (geometry.index?.count ?? geometry.getAttribute("position").count) / 3;
 
 const specOf = (parts: readonly Raw[], materials: Raw = { body: { preset: "matte" } }): ObjectSpec =>
-  parseObjectSpec({ format: "lts-object-spec", version: 2, id: "your-thing", name: "Your thing", materials, parts: parts.map((part, i) => ({ id: `part-${String(i)}`, material: "body", ...part })) });
+  parseObjectSpec({
+    format: "lts-object-spec",
+    version: 2,
+    id: "your-thing",
+    name: "Your thing",
+    materials,
+    parts: parts.map((part, i) => ({ id: `part-${String(i)}`, material: "body", ...part })),
+  });
 
 /** The one shape of a one-part spec, parsed (defaults filled in). */
 const shapeOf = (raw: Raw): ObjectShape => {
@@ -43,7 +59,10 @@ const shapeOf = (raw: Raw): ObjectShape => {
 };
 
 const ring = (count: number, radius: number, [cx, cy]: Point2 = [0, 0]): Point2[] =>
-  Array.from({ length: count }, (_, i): Point2 => [cx + radius * Math.cos((2 * Math.PI * i) / count), cy + radius * Math.sin((2 * Math.PI * i) / count)]);
+  Array.from({ length: count }, (_, i): Point2 => [
+    cx + radius * Math.cos((2 * Math.PI * i) / count),
+    cy + radius * Math.sin((2 * Math.PI * i) / count),
+  ]);
 
 const corner = [
   [0, 0, 0],
@@ -53,12 +72,58 @@ const corner = [
 
 const cases: readonly (readonly [string, Raw])[] = [
   ["a plain extrude", { type: "extrude", profile: ring(6, 1), depth: 0.5 }],
-  ["an extrude with holes and a bevel", { type: "extrude", profile: ring(6, 1), holes: [ring(5, 0.3), ring(3, 0.2, [0.5, 0])], depth: 0.5, bevel: { thickness: 0.05, size: 0.04, segments: 3 } }],
+  [
+    "an extrude with holes and a bevel",
+    {
+      type: "extrude",
+      profile: ring(6, 1),
+      holes: [ring(5, 0.3), ring(3, 0.2, [0.5, 0])],
+      depth: 0.5,
+      bevel: { thickness: 0.05, size: 0.04, segments: 3 },
+    },
+  ],
   ["a sweep along a polyline", { type: "sweep", profile: ring(5, 0.1), path: { kind: "polyline", points: corner } }],
-  ["a sweep along a spline", { type: "sweep", profile: ring(7, 0.1), path: { kind: "catmull-rom", points: [[0, 0, 0], [1, 1, 0], [2, 0, 1]], segments: 20 } }],
-  ["a tube along a polyline", { type: "tube", path: { kind: "polyline", points: corner }, radius: 0.1, radialSegments: 8 }],
-  ["a tube along a closed polyline", { type: "tube", path: { kind: "polyline", points: corner, closed: true }, radius: 0.1, radialSegments: 8 }],
-  ["a tube along a closed spline", { type: "tube", path: { kind: "catmull-rom", points: [[0, 0, 0], [1, 1, 0], [2, 0, 1]], closed: true, segments: 30 }, radius: 0.1 }],
+  [
+    "a sweep along a spline",
+    {
+      type: "sweep",
+      profile: ring(7, 0.1),
+      path: {
+        kind: "catmull-rom",
+        points: [
+          [0, 0, 0],
+          [1, 1, 0],
+          [2, 0, 1],
+        ],
+        segments: 20,
+      },
+    },
+  ],
+  [
+    "a tube along a polyline",
+    { type: "tube", path: { kind: "polyline", points: corner }, radius: 0.1, radialSegments: 8 },
+  ],
+  [
+    "a tube along a closed polyline",
+    { type: "tube", path: { kind: "polyline", points: corner, closed: true }, radius: 0.1, radialSegments: 8 },
+  ],
+  [
+    "a tube along a closed spline",
+    {
+      type: "tube",
+      path: {
+        kind: "catmull-rom",
+        points: [
+          [0, 0, 0],
+          [1, 1, 0],
+          [2, 0, 1],
+        ],
+        closed: true,
+        segments: 30,
+      },
+      radius: 0.1,
+    },
+  ],
 ];
 
 const build = (shape: ObjectShape): BufferGeometry => {
@@ -70,7 +135,9 @@ const build = (shape: ObjectShape): BufferGeometry => {
 };
 
 const finite = (geometry: BufferGeometry): boolean =>
-  ["position", "normal"].every((name) => Array.from(geometry.getAttribute(name).array).every((value) => Number.isFinite(value)));
+  ["position", "normal"].every((name) =>
+    Array.from(geometry.getAttribute(name).array).every((value) => Number.isFinite(value)),
+  );
 
 describe("the geometry operations", () => {
   it.each(cases)("build %s into finite geometry with exactly the triangles the schema bounds", (_, raw) => {
@@ -87,7 +154,9 @@ describe("the geometry operations", () => {
     expect(box.min.z).toBeCloseTo(0, 6);
     expect(box.max.z).toBeCloseTo(0.5, 6);
     expect(box.max.x).toBeCloseTo(1, 6);
-    const bevelled = build(shapeOf({ type: "extrude", profile: ring(4, 1), depth: 0.5, bevel: { thickness: 0.1, size: 0.05, segments: 2 } }));
+    const bevelled = build(
+      shapeOf({ type: "extrude", profile: ring(4, 1), depth: 0.5, bevel: { thickness: 0.1, size: 0.05, segments: 2 } }),
+    );
     const grown = boundsOf(bevelled);
     expect(grown.min.z).toBeCloseTo(-0.1, 6);
     expect(grown.max.z).toBeCloseTo(0.6, 6);
@@ -100,15 +169,31 @@ describe("the geometry operations", () => {
 
   it("puts every ring of a tube at its radius around a centre on the path", () => {
     const radial = 8;
-    for (const path of [{ kind: "polyline", points: corner }, { kind: "catmull-rom", points: [[0, 0, 0], [1, 1, 0], [2, 0, 1]], segments: 30 }]) {
+    for (const path of [
+      { kind: "polyline", points: corner },
+      {
+        kind: "catmull-rom",
+        points: [
+          [0, 0, 0],
+          [1, 1, 0],
+          [2, 0, 1],
+        ],
+        segments: 30,
+      },
+    ]) {
       const geometry = build(shapeOf({ type: "tube", path, radius: 0.1, radialSegments: radial }));
       const position = geometry.getAttribute("position");
       const rings = position.count / (radial + 1);
       for (let r = 0; r < rings; r += 1) {
         const centre = new Vector3();
-        for (let k = 0; k < radial; k += 1) centre.add(new Vector3().fromBufferAttribute(position, r * (radial + 1) + k));
+        for (let k = 0; k < radial; k += 1)
+          centre.add(new Vector3().fromBufferAttribute(position, r * (radial + 1) + k));
         centre.divideScalar(radial);
-        for (let k = 0; k <= radial; k += 1) expect(new Vector3().fromBufferAttribute(position, r * (radial + 1) + k).distanceTo(centre)).toBeCloseTo(0.1, 5);
+        for (let k = 0; k <= radial; k += 1)
+          expect(new Vector3().fromBufferAttribute(position, r * (radial + 1) + k).distanceTo(centre)).toBeCloseTo(
+            0.1,
+            5,
+          );
       }
       geometry.dispose();
     }
@@ -116,7 +201,9 @@ describe("the geometry operations", () => {
 
   it("samples a polyline at its vertices, so a corner stays sharp even where the edges differ in length", () => {
     const radial = 8;
-    const geometry = build(shapeOf({ type: "tube", path: { kind: "polyline", points: corner }, radius: 0.1, radialSegments: radial }));
+    const geometry = build(
+      shapeOf({ type: "tube", path: { kind: "polyline", points: corner }, radius: 0.1, radialSegments: radial }),
+    );
     const position = geometry.getAttribute("position");
     const centres = Array.from({ length: 3 }, (_, r) => {
       const centre = new Vector3();
@@ -132,11 +219,17 @@ describe("the geometry operations", () => {
   });
 
   it("keeps a sweep within its path's reach: the profile's radius, mitred at a corner", () => {
-    const geometry = build(shapeOf({ type: "sweep", profile: ring(5, 0.1), path: { kind: "polyline", points: corner } }));
+    const geometry = build(
+      shapeOf({ type: "sweep", profile: ring(5, 0.1), path: { kind: "polyline", points: corner } }),
+    );
     const box = boundsOf(geometry);
     const reach = 0.1 * Math.SQRT2 + 1e-6;
-    expect(box.min.toArray().every((value, i) => value >= Math.min(...corner.map((point) => point[i] ?? 0)) - reach)).toBe(true);
-    expect(box.max.toArray().every((value, i) => value <= Math.max(...corner.map((point) => point[i] ?? 0)) + reach)).toBe(true);
+    expect(
+      box.min.toArray().every((value, i) => value >= Math.min(...corner.map((point) => point[i] ?? 0)) - reach),
+    ).toBe(true);
+    expect(
+      box.max.toArray().every((value, i) => value <= Math.max(...corner.map((point) => point[i] ?? 0)) + reach),
+    ).toBe(true);
     geometry.dispose();
   });
 
@@ -149,7 +242,21 @@ describe("the geometry operations", () => {
   });
 
   it(`builds a part at the triangle ceiling (${String(MAX_PART_TRIANGLES)}) to exactly that`, () => {
-    const shape = shapeOf({ type: "tube", path: { kind: "catmull-rom", points: [[0, 0, 0], [1, 0, 0], [2, 1, 0], [3, 1, 1]], segments: 1024 }, radius: 0.1, radialSegments: 64 });
+    const shape = shapeOf({
+      type: "tube",
+      path: {
+        kind: "catmull-rom",
+        points: [
+          [0, 0, 0],
+          [1, 0, 0],
+          [2, 1, 0],
+          [3, 1, 1],
+        ],
+        segments: 1024,
+      },
+      radius: 0.1,
+      radialSegments: 64,
+    });
     const geometry = build(shape);
     expect(triangles(geometry)).toBe(MAX_PART_TRIANGLES);
     expect(finite(geometry)).toBe(true);
@@ -163,7 +270,9 @@ describe("createObjectFromSpec with operations and repeats", () => {
 
   it("says when a spec needs the operations, and refuses to build one without them", () => {
     const withOps = specOf([{ shape: extrude }]);
-    const without = specOf([{ shape: { type: "box", size: [1, 1, 1] }, repeat: { kind: "linear", count: 2, offset: [1, 0, 0] } }]);
+    const without = specOf([
+      { shape: { type: "box", size: [1, 1, 1] }, repeat: { kind: "linear", count: 2, offset: [1, 0, 0] } },
+    ]);
     expect(usesOps(withOps)).toBe(true);
     expect(usesOps(without)).toBe(false);
     expect(() => createObjectFromSpec(withOps)).toThrow(/extrude shape needs the geometry operations/);
@@ -173,9 +282,23 @@ describe("createObjectFromSpec with operations and repeats", () => {
   });
 
   it("places linear copies a further offset along each, named after the part", () => {
-    const built = createObjectFromSpec(specOf([{ shape: { type: "box", size: [0.1, 0.1, 0.1] }, shapePosition: [0, 1, 0], repeat: { kind: "linear", count: 3, offset: [0.5, 0, 0] } }]), { ops: specOps });
+    const built = createObjectFromSpec(
+      specOf([
+        {
+          shape: { type: "box", size: [0.1, 0.1, 0.1] },
+          shapePosition: [0, 1, 0],
+          repeat: { kind: "linear", count: 3, offset: [0.5, 0, 0] },
+        },
+      ]),
+      { ops: specOps },
+    );
     expect(meshes(built).map((mesh) => mesh.name)).toEqual(["part-0", "part-0#1", "part-0#2"]);
-    const at = meshes(built).map((mesh) => mesh.getWorldPosition(new Vector3()).toArray().map((value) => Math.round(value * 1e6) / 1e6));
+    const at = meshes(built).map((mesh) =>
+      mesh
+        .getWorldPosition(new Vector3())
+        .toArray()
+        .map((value) => Math.round(value * 1e6) / 1e6),
+    );
     expect(at).toEqual([
       [0, 1, 0],
       [0.5, 1, 0],
@@ -185,8 +308,21 @@ describe("createObjectFromSpec with operations and repeats", () => {
   });
 
   it("turns radial copies about the pivot's axis, the arc shared evenly", () => {
-    const built = createObjectFromSpec(specOf([{ shape: { type: "box", size: [0.1, 0.1, 0.1] }, shapePosition: [1, 0, 0], repeat: { kind: "radial", count: 4, axis: "y" } }]));
-    const at = meshes(built).map((mesh) => mesh.getWorldPosition(new Vector3()).toArray().map((value) => Math.round(value * 1e6) / 1e6 + 0));
+    const built = createObjectFromSpec(
+      specOf([
+        {
+          shape: { type: "box", size: [0.1, 0.1, 0.1] },
+          shapePosition: [1, 0, 0],
+          repeat: { kind: "radial", count: 4, axis: "y" },
+        },
+      ]),
+    );
+    const at = meshes(built).map((mesh) =>
+      mesh
+        .getWorldPosition(new Vector3())
+        .toArray()
+        .map((value) => Math.round(value * 1e6) / 1e6 + 0),
+    );
     expect(at).toEqual([
       [1, 0, 0],
       [0, 0, -1],
@@ -197,7 +333,9 @@ describe("createObjectFromSpec with operations and repeats", () => {
   });
 
   it("shares one geometry among a part's copies", () => {
-    const built = createObjectFromSpec(specOf([{ shape: extrude, repeat: { kind: "radial", count: 5, axis: "z" } }]), { ops: specOps });
+    const built = createObjectFromSpec(specOf([{ shape: extrude, repeat: { kind: "radial", count: 5, axis: "z" } }]), {
+      ops: specOps,
+    });
     expect(new Set(meshes(built).map((mesh) => mesh.geometry)).size).toBe(1);
     disposeObject(built);
   });
@@ -207,8 +345,29 @@ describe("createObjectFromSpec with operations and repeats", () => {
       [
         { shape: extrude, material: "body", repeat: { kind: "radial", count: 6, axis: "z" } },
         { shape: tube, material: "trim", repeat: { kind: "linear", count: 3, offset: [0, 0, 0.3] } },
-        { shape: { type: "sweep", profile: ring(4, 0.05), path: { kind: "catmull-rom", points: [[0, 0, 0], [1, 1, 0], [2, 0, 0]], segments: 16 } }, material: "trim", parent: "part-0", position: [0, 0, 1] },
-        { shape: { type: "box", size: [0.2, 0.2, 0.2] }, material: "body", repeat: { kind: "linear", count: 4, offset: [0.3, 0, 0] } },
+        {
+          shape: {
+            type: "sweep",
+            profile: ring(4, 0.05),
+            path: {
+              kind: "catmull-rom",
+              points: [
+                [0, 0, 0],
+                [1, 1, 0],
+                [2, 0, 0],
+              ],
+              segments: 16,
+            },
+          },
+          material: "trim",
+          parent: "part-0",
+          position: [0, 0, 1],
+        },
+        {
+          shape: { type: "box", size: [0.2, 0.2, 0.2] },
+          material: "body",
+          repeat: { kind: "linear", count: 4, offset: [0.3, 0, 0] },
+        },
       ],
       { body: { preset: "matte" }, trim: { preset: "metal" } },
     );
@@ -229,7 +388,11 @@ describe("createObjectFromSpec with operations and repeats", () => {
 
   it("is fully freed by disposeObject, each geometry and material once, merged or not", () => {
     for (const merge of [undefined, "material"] as const) {
-      const spec = specOf([{ shape: extrude, repeat: { kind: "radial", count: 3, axis: "z" } }, { shape: tube }, { shape: { type: "sweep", profile: ring(4, 0.05), path: { kind: "polyline", points: corner } } }]);
+      const spec = specOf([
+        { shape: extrude, repeat: { kind: "radial", count: 3, axis: "z" } },
+        { shape: tube },
+        { shape: { type: "sweep", profile: ring(4, 0.05), path: { kind: "polyline", points: corner } } },
+      ]);
       const built = createObjectFromSpec(spec, { ops: specOps, ...(merge === undefined ? {} : { merge }) });
       const resources = new Set<BufferGeometry | Material>();
       for (const mesh of meshes(built)) {
@@ -263,7 +426,18 @@ describe("text", () => {
   const turnsOf = (char: string): number =>
     glyphOf(char).strokes.reduce((total, stroke) => {
       const points = stroke.map(([x, y]) => new Vector3(x, y, 0));
-      return total + points.filter((point, i) => i > 0 && i < points.length - 1 && new Vector3().subVectors(point, points[i - 1] ?? point).angleTo(new Vector3().subVectors(points[i + 1] ?? point, point)) > (simplexMaxima.sharpTurnDegrees * Math.PI) / 180).length;
+      return (
+        total +
+        points.filter(
+          (point, i) =>
+            i > 0 &&
+            i < points.length - 1 &&
+            new Vector3()
+              .subVectors(point, points[i - 1] ?? point)
+              .angleTo(new Vector3().subVectors(points[i + 1] ?? point, point)) >
+              (simplexMaxima.sharpTurnDegrees * Math.PI) / 180,
+        ).length
+      );
     }, 0);
   /** What one character draws: a tube along each segment, a round at each stroke end and at each sharp turn. */
   const expected = (char: string, radial: number): number => {
@@ -299,7 +473,9 @@ describe("text", () => {
   it("holds maxima that are the glyphs' own: the most strokes, segments and sharp turns of any one", () => {
     const chars = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i));
     expect(Math.max(...chars.map((char) => glyphOf(char).strokes.length))).toBe(simplexMaxima.strokes);
-    expect(Math.max(...chars.map((char) => glyphOf(char).strokes.reduce((total, stroke) => total + stroke.length - 1, 0)))).toBe(simplexMaxima.segments);
+    expect(
+      Math.max(...chars.map((char) => glyphOf(char).strokes.reduce((total, stroke) => total + stroke.length - 1, 0))),
+    ).toBe(simplexMaxima.segments);
     expect(Math.max(...chars.map(turnsOf))).toBe(simplexMaxima.joins);
   });
 
@@ -311,7 +487,8 @@ describe("text", () => {
         const shape = textShape({ text: char, radialSegments });
         const geometry = build(shape);
         const drawn = triangles(geometry);
-        if (!finite(geometry) || drawn !== expected(char, radialSegments) || drawn > shapeTriangles(shape)) wrong.push(`${char} at ${String(radialSegments)} sides: ${String(drawn)}`);
+        if (!finite(geometry) || drawn !== expected(char, radialSegments) || drawn > shapeTriangles(shape))
+          wrong.push(`${char} at ${String(radialSegments)} sides: ${String(drawn)}`);
         geometry.dispose();
       }
     }

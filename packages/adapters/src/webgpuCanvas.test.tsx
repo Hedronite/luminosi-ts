@@ -24,7 +24,12 @@ vi.mock("@react-three/fiber", () => ({
   useFrame: () => undefined,
   useThree: () => undefined,
 }));
-vi.mock("@hedronite/lts-postfx/three", () => ({ ScreenEffects: vi.fn(), applyPalette: () => undefined, stackStructure: () => "", stackValues: () => ({}) }));
+vi.mock("@hedronite/lts-postfx/three", () => ({
+  ScreenEffects: vi.fn(),
+  applyPalette: () => undefined,
+  stackStructure: () => "",
+  stackValues: () => ({}),
+}));
 
 class FakeCanvas {
   readonly attributes = new Map<string, string>();

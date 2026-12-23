@@ -2,9 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": [
-        "e2e/**/*.spec.ts"
-      ],
+      "entry": ["e2e/**/*.spec.ts"],
       "ignoreDependencies": [
         "@arethetypeswrong/cli",
         "@hedronite/web-tops",
@@ -22,42 +20,22 @@
       ]
     },
     "packages/*": {
-      "entry": [
-        "src/react/index.ts",
-        "src/manifest.ts",
-        "scripts/*.ts"
-      ],
-      "project": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "entry": ["src/react/index.ts", "src/manifest.ts", "scripts/*.ts"],
+      "project": ["src/**/*.{ts,tsx}"]
     },
     "apps/catalog": {
-      "project": [
-        "src/**/*.{ts,tsx}"
-      ]
+      "project": ["src/**/*.{ts,tsx}"]
     },
     "tools/*": {
-      "project": [
-        "src/**/*.ts"
-      ]
+      "project": ["src/**/*.ts"]
     },
     "tools/lumin": {
-      "entry": [
-        "src/cli.ts",
-        "src/bin.ts"
-      ],
-      "project": [
-        "src/**/*.ts"
-      ]
+      "entry": ["src/cli.ts", "src/bin.ts"],
+      "project": ["src/**/*.ts"]
     },
     "tools/release": {
-      "entry": [
-        "src/consumer/inside.ts",
-        "src/deploy/verify.ts"
-      ],
-      "project": [
-        "src/**/*.ts"
-      ],
+      "entry": ["src/consumer/inside.ts", "src/deploy/verify.ts"],
+      "project": ["src/**/*.ts"],
       "ignoreDependencies": [
         "@hedronite/lts-adapters",
         "@hedronite/lts-icon-packs",
@@ -79,12 +57,8 @@
       ]
     },
     "tools/scene-emit": {
-      "entry": [
-        "test/*.test.ts"
-      ],
-      "project": [
-        "test/**/*.ts"
-      ],
+      "entry": ["test/*.test.ts"],
+      "project": ["test/**/*.ts"],
       "ignoreDependencies": [
         "@hedronite/lts-adapters",
         "@hedronite/lts-materials",
@@ -96,29 +70,14 @@
       ]
     },
     "tools/vitest": {
-      "project": [
-        "*.ts"
-      ]
+      "project": ["*.ts"]
     },
     "apps/site": {
-      "entry": [
-        "src/**/*.astro",
-        "src/**/*.ts"
-      ],
-      "project": [
-        "src/**/*.{astro,ts}"
-      ],
-      "ignoreDependencies": [
-        "@hedronite/lts-tokens",
-        "tailwindcss"
-      ]
+      "entry": ["src/**/*.astro", "src/**/*.ts"],
+      "project": ["src/**/*.{astro,ts}"],
+      "ignoreDependencies": ["@hedronite/lts-tokens", "tailwindcss"]
     }
   },
-  "ignoreBinaries": [
-    "nu"
-  ],
-  "ignore": [
-    "assets/vendor/**",
-    "e2e/scenes/generated/**"
-  ]
+  "ignoreBinaries": ["nu"],
+  "ignore": ["assets/vendor/**", "e2e/scenes/generated/**"]
 }

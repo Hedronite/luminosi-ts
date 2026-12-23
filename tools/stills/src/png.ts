@@ -29,7 +29,7 @@ export function decodePng(bytes: Uint8Array): Picture {
   let height = 0;
   let channels = 0;
   const data: Uint8Array[] = [];
-  for (let at = SIGNATURE.length; at + 8 <= bytes.length; ) {
+  for (let at = SIGNATURE.length; at + 8 <= bytes.length;) {
     const length = view.getUint32(at);
     const type = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
     const body = bytes.subarray(at + 8, at + 8 + length);
@@ -40,7 +40,10 @@ export function decodePng(bytes: Uint8Array): Picture {
       const depth = body[8];
       const color = body[9];
       const interlace = body[12];
-      if (depth !== 8 || interlace !== 0 || (color !== 2 && color !== 6)) throw new Error(`unsupported PNG: depth ${String(depth)}, color type ${String(color)}, interlace ${String(interlace)}`);
+      if (depth !== 8 || interlace !== 0 || (color !== 2 && color !== 6))
+        throw new Error(
+          `unsupported PNG: depth ${String(depth)}, color type ${String(color)}, interlace ${String(interlace)}`,
+        );
       channels = color === 6 ? 4 : 3;
     } else if (type === "IDAT") {
       data.push(body);

@@ -9,8 +9,13 @@ import { planted, plantNames } from "./plants.js";
 
 for (const name of roundTrip) {
   test(`the generated module of ${name} is what the emitter writes`, () => {
-    expect(existsSync(generatedPath(name)), `no generated module for ${name}: bun run scenes:generate writes it`).toBe(true);
-    expect(isCurrent(name, readFileSync(generatedPath(name), "utf8")), `${name}: the generated module is stale or edited by hand: bun run scenes:generate`).toBe(true);
+    expect(existsSync(generatedPath(name)), `no generated module for ${name}: bun run scenes:generate writes it`).toBe(
+      true,
+    );
+    expect(
+      isCurrent(name, readFileSync(generatedPath(name), "utf8")),
+      `${name}: the generated module is stale or edited by hand: bun run scenes:generate`,
+    ).toBe(true);
   });
 }
 
@@ -24,7 +29,12 @@ test("a module edited by hand, or left behind by a change to the document, is ca
   const current = emit(fixture(name));
   expect(isCurrent(name, current)).toBe(true);
   expect(isCurrent(name, `${current}// edited\n`)).toBe(false);
-  expect(isCurrent(name, current.replace(/[0-9]/, (digit) => String((Number(digit) + 1) % 10)))).toBe(false);
+  expect(
+    isCurrent(
+      name,
+      current.replace(/[0-9]/, (digit) => String((Number(digit) + 1) % 10)),
+    ),
+  ).toBe(false);
   const moved = planted(fixture(name), "moved-node");
   expect(moved === undefined ? true : isCurrent(name, emit(moved))).toBe(false);
 });

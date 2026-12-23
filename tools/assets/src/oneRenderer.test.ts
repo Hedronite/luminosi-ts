@@ -33,7 +33,8 @@ const scanRoots = (): readonly string[] => {
 /** Generated code: the icons' generated module, and anything under a `generated` folder. */
 const GENERATED = /(?:^|[\\/])generated[\\/]|generated\.tsx$/;
 
-const isTestFile = (file: string): boolean => /\.(?:test|spec)\.(?:ts|tsx)$/.test(file) || file.includes(`${sep}__tests__${sep}`);
+const isTestFile = (file: string): boolean =>
+  /\.(?:test|spec)\.(?:ts|tsx)$/.test(file) || file.includes(`${sep}__tests__${sep}`);
 
 /** The one file allowed to render a `Canvas`: it always passes three's WebGPU renderer as `gl`. */
 const CANVAS_ALLOW = join(ROOT, "packages", "adapters", "src", "postfx.tsx");
@@ -48,11 +49,11 @@ const stripComments = (text: string): string => {
   // what follows it readable — a `new WebGLRenderer()` after a quoted "/*" is still a violation.
   let out = "";
   let quote: string | undefined;
-  for (let at = 0; at < text.length; ) {
+  for (let at = 0; at < text.length;) {
     const character = text[at] ?? "";
     const next = text[at + 1] ?? "";
     if (quote === undefined) {
-      if (character === "\"" || character === "'" || character === "`") {
+      if (character === '"' || character === "'" || character === "`") {
         quote = character;
         out += character;
         at += 1;
@@ -97,7 +98,8 @@ const where = (file: string): string => relative(ROOT, file);
 const violationOf = (line: string, file: string): string | undefined => {
   if (/\bnew\s+WebGLRenderer\b/.test(line)) return "constructing three's WebGL renderer";
   if (/\bWebGLRenderer\b/.test(line)) return "the WebGL renderer's name (a type-only import is a violation too)";
-  if (/<Canvas\b/.test(line) && file !== CANVAS_ALLOW) return "a plain React Three Fiber <Canvas> (the WebGPU canvas is in packages/adapters/src/postfx.tsx)";
+  if (/<Canvas\b/.test(line) && file !== CANVAS_ALLOW)
+    return "a plain React Three Fiber <Canvas> (the WebGPU canvas is in packages/adapters/src/postfx.tsx)";
   return undefined;
 };
 
@@ -106,7 +108,9 @@ const violationOf = (line: string, file: string): string | undefined => {
  * tripwire guards (not a test, not generated code); its comments are stripped before matching, so a comment
  * naming the renderer is not a violation while a type-only import is.
  */
-const scan = (roots: readonly string[]): { readonly files: readonly string[]; readonly violations: readonly string[] } => {
+const scan = (
+  roots: readonly string[],
+): { readonly files: readonly string[]; readonly violations: readonly string[] } => {
   const files: string[] = [];
   const violations: string[] = [];
   const walk = (dir: string): void => {
@@ -166,27 +170,48 @@ describe("one renderer", () => {
         join(root, "packages", "demo", "src", "typed.ts"),
         'import type { WebGLRenderer } from "three";\nexport type R = WebGLRenderer;\n',
       );
-      writeFileSync(join(root, "packages", "demo", "src", "commented.ts"), '// a WebGLRenderer used to live here\nexport const ok = 1;\n');
+      writeFileSync(
+        join(root, "packages", "demo", "src", "commented.ts"),
+        "// a WebGLRenderer used to live here\nexport const ok = 1;\n",
+      );
       writeFileSync(
         join(root, "packages", "demo", "src", "quoted.ts"),
         'const hint = "/* not a comment";\nexport const renderer = new WebGLRenderer();\n',
       );
-      writeFileSync(join(root, "apps", "demo", "src", "stage.tsx"), 'import { Canvas } from "@react-three/fiber";\nexport const Stage = () => <Canvas />;\n');
+      writeFileSync(
+        join(root, "apps", "demo", "src", "stage.tsx"),
+        'import { Canvas } from "@react-three/fiber";\nexport const Stage = () => <Canvas />;\n',
+      );
       // The walk itself, over the planted tree: a construction, a type-only import, a plain canvas and a
       // `new WebGLRenderer` after a quoted "/*" each trip; a comment naming the renderer does not.
       const found = scan([join(root, "apps", "demo", "src"), join(root, "packages", "demo", "src")]);
       expect(found.files.length, "the walk reached the planted tree").toBeGreaterThanOrEqual(5);
-      for (const name of ["classic.ts", "typed.ts", "stage.tsx", "quoted.ts"]) expect(found.violations.some((one) => one.includes(name)), `${name} must trip the tripwire`).toBe(true);
-      expect(found.violations.some((one) => one.includes("commented.ts")), "commented.ts must stay clean").toBe(false);
+      for (const name of ["classic.ts", "typed.ts", "stage.tsx", "quoted.ts"])
+        expect(
+          found.violations.some((one) => one.includes(name)),
+          `${name} must trip the tripwire`,
+        ).toBe(true);
+      expect(
+        found.violations.some((one) => one.includes("commented.ts")),
+        "commented.ts must stay clean",
+      ).toBe(false);
       // One line, one rule: the same matchers the walk applies, asked directly.
-      expect(violationOf('export const renderer = new WebGLRenderer();', "x.ts")).toBe("constructing three's WebGL renderer");
-      expect(violationOf('import type { WebGLRenderer } from "three";', "x.ts")).toBe("the WebGL renderer's name (a type-only import is a violation too)");
-      expect(violationOf('export const Stage = () => <Canvas />;', "x.tsx")).toBe("a plain React Three Fiber <Canvas> (the WebGPU canvas is in packages/adapters/src/postfx.tsx)");
+      expect(violationOf("export const renderer = new WebGLRenderer();", "x.ts")).toBe(
+        "constructing three's WebGL renderer",
+      );
+      expect(violationOf('import type { WebGLRenderer } from "three";', "x.ts")).toBe(
+        "the WebGL renderer's name (a type-only import is a violation too)",
+      );
+      expect(violationOf("export const Stage = () => <Canvas />;", "x.tsx")).toBe(
+        "a plain React Three Fiber <Canvas> (the WebGPU canvas is in packages/adapters/src/postfx.tsx)",
+      );
       // The allowlist exempts the <Canvas> rule only on that file; the renderer-name rules still bite there.
-      expect(violationOf('export const Stage = () => <Canvas />;', CANVAS_ALLOW)).toBeUndefined();
-      expect(violationOf('const renderer = new WebGLRenderer();', CANVAS_ALLOW)).toBe("constructing three's WebGL renderer");
-      expect(violationOf(stripComments('// a WebGLRenderer used to live here'), "x.ts")).toBeUndefined();
-      expect(violationOf('export const ok = 1;', "x.ts")).toBeUndefined();
+      expect(violationOf("export const Stage = () => <Canvas />;", CANVAS_ALLOW)).toBeUndefined();
+      expect(violationOf("const renderer = new WebGLRenderer();", CANVAS_ALLOW)).toBe(
+        "constructing three's WebGL renderer",
+      );
+      expect(violationOf(stripComments("// a WebGLRenderer used to live here"), "x.ts")).toBeUndefined();
+      expect(violationOf("export const ok = 1;", "x.ts")).toBeUndefined();
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

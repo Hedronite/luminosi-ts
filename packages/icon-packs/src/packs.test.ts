@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { iconPacks, loadIconPack } from "./index.js";
 
 const viewBox = /^-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+$/;
-const pathData =/^[Mm][\d\s.,eE+\-MmLlHhVvCcSsQqTtAaZz]*$/;
+const pathData = /^[Mm][\d\s.,eE+\-MmLlHhVvCcSsQqTtAaZz]*$/;
 const colors = /^(currentColor|none|#[0-9a-fA-F]{3,8})$/;
 
 describe("icon packs", () => {
@@ -29,27 +29,31 @@ describe("icon packs", () => {
     expect(wrong.flat()).toEqual([]);
   });
 
-  it.each(iconPacks.map((p) => [p.id]))("%s: every icon has a valid grid, path data and paint, and ids and names are unique", async (id) => {
-    const load = loadIconPack[id];
-    if (load === undefined) throw new Error(`no loader for ${id}`);
-    const { pack, icons } = await load();
-    expect(icons).toHaveLength(pack.count);
-    expect(new Set(icons.map((i) => i.id)).size).toBe(icons.length);
-    expect(new Set(icons.map((i) => i.importName)).size).toBe(icons.length);
-    // A pack holds thousands of icons and each has a handful of checks, so the checks are plain tests and one `expect` reads what they found:
-    // an `expect` call per check costs more than the check. A failure still names the icon and what is wrong with it.
-    const problems: string[] = [];
-    for (const icon of icons) {
-      if (!viewBox.test(icon.viewBox)) problems.push(`${icon.id}: viewBox "${icon.viewBox}"`);
-      if (icon.paths.length === 0) problems.push(`${icon.id}: no paths`);
-      for (const paint of [icon.paint, ...icon.paths]) {
-        for (const key of ["fill", "stroke"] as const) {
-          const value = paint[key];
-          if (value !== undefined && !colors.test(value)) problems.push(`${icon.id}: ${key}=${value}`);
+  it.each(iconPacks.map((p) => [p.id]))(
+    "%s: every icon has a valid grid, path data and paint, and ids and names are unique",
+    async (id) => {
+      const load = loadIconPack[id];
+      if (load === undefined) throw new Error(`no loader for ${id}`);
+      const { pack, icons } = await load();
+      expect(icons).toHaveLength(pack.count);
+      expect(new Set(icons.map((i) => i.id)).size).toBe(icons.length);
+      expect(new Set(icons.map((i) => i.importName)).size).toBe(icons.length);
+      // A pack holds thousands of icons and each has a handful of checks, so the checks are plain tests and one `expect` reads what they found:
+      // an `expect` call per check costs more than the check. A failure still names the icon and what is wrong with it.
+      const problems: string[] = [];
+      for (const icon of icons) {
+        if (!viewBox.test(icon.viewBox)) problems.push(`${icon.id}: viewBox "${icon.viewBox}"`);
+        if (icon.paths.length === 0) problems.push(`${icon.id}: no paths`);
+        for (const paint of [icon.paint, ...icon.paths]) {
+          for (const key of ["fill", "stroke"] as const) {
+            const value = paint[key];
+            if (value !== undefined && !colors.test(value)) problems.push(`${icon.id}: ${key}=${value}`);
+          }
         }
+        for (const path of icon.paths)
+          if (!pathData.test(path.d)) problems.push(`${icon.id}: path data "${path.d.slice(0, 40)}"`);
       }
-      for (const path of icon.paths) if (!pathData.test(path.d)) problems.push(`${icon.id}: path data "${path.d.slice(0, 40)}"`);
-    }
-    expect(problems).toEqual([]);
-  });
+      expect(problems).toEqual([]);
+    },
+  );
 });

@@ -17,4 +17,5 @@ const linear: Easing = (t) => t;
 export const easings: Readonly<Record<string, Easing>> = { enter, exit, settle, standard, linear };
 
 /** The curve a token names, or `standard` when a document names none. */
-export const easingOf = (token: string | undefined): Easing => (token === undefined ? standard : (easings[token] ?? standard));
+export const easingOf = (token: string | undefined): Easing =>
+  token === undefined ? standard : (easings[token] ?? standard);

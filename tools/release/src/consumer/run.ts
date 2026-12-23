@@ -21,11 +21,16 @@ import { lockedIn, overridesFor, pinsDigest, pinsLock } from "./lock.js";
 import { cacheDir, marker, pinsDir } from "./paths.js";
 
 if (!existsSync(marker) || readFileSync(marker, "utf8") !== pinsDigest()) {
-  console.error("consumer: no cache primed from these pins. Run `bun run consumer:prime` (it needs the network; the test does not).");
+  console.error(
+    "consumer: no cache primed from these pins. Run `bun run consumer:prime` (it needs the network; the test does not).",
+  );
   process.exit(1);
 }
 
-const isolation = chooseIsolation(isolationsFor(process.platform, { uid: process.getuid?.() ?? 0, gid: process.getgid?.() ?? 0 }), ([command = "", ...args]) => spawnSync(command, args, { stdio: "ignore", timeout: 30_000 }).status === 0);
+const isolation = chooseIsolation(
+  isolationsFor(process.platform, { uid: process.getuid?.() ?? 0, gid: process.getgid?.() ?? 0 }),
+  ([command = "", ...args]) => spawnSync(command, args, { stdio: "ignore", timeout: 30_000 }).status === 0,
+);
 console.log(`consumer: isolation: ${isolation.name}`);
 
 const work = mkdtempSync(join(tmpdir(), "lts-consumer-"));
@@ -40,10 +45,17 @@ const listener = createServer((socket) => {
 const taken = (): number => connections;
 
 /** Runs a command without blocking, so the listener can count while it runs. */
-const finished = (command: readonly string[], options: { readonly cwd?: string; readonly env?: Readonly<Record<string, string>>; readonly quiet?: boolean } = {}): Promise<number> =>
+const finished = (
+  command: readonly string[],
+  options: { readonly cwd?: string; readonly env?: Readonly<Record<string, string>>; readonly quiet?: boolean } = {},
+): Promise<number> =>
   new Promise((resolve, reject) => {
     const [program = "", ...args] = command;
-    const child = spawn(program, args, { cwd: options.cwd ?? root, stdio: options.quiet === true ? "ignore" : "inherit", env: { ...process.env, ...options.env } });
+    const child = spawn(program, args, {
+      cwd: options.cwd ?? root,
+      stdio: options.quiet === true ? "ignore" : "inherit",
+      env: { ...process.env, ...options.env },
+    });
     child.on("error", reject);
     child.on("exit", (code) => {
       resolve(code ?? 1);
@@ -66,11 +78,16 @@ try {
     }),
   );
   dispose();
-  const third = z.looseObject({ dependencies: z.record(z.string(), z.string()) }).parse(JSON.parse(readFileSync(join(pinsDir, "package.json"), "utf8"))).dependencies;
+  const third = z
+    .looseObject({ dependencies: z.record(z.string(), z.string()) })
+    .parse(JSON.parse(readFileSync(join(pinsDir, "package.json"), "utf8"))).dependencies;
   const asFiles = Object.fromEntries(Object.entries(ours).map(([name, tarball]) => [name, `file:${tarball}`]));
   // The overrides make a package's own dependency on another of ours resolve to that tarball, never to a registry, and
   // hold every third-party package at the version the cache was primed with.
-  writeFileSync(join(app, "package.json"), `${JSON.stringify({ name: "lts-consumer", private: true, type: "module", dependencies: { ...asFiles, ...third }, overrides: { ...overridesFor(lockedIn(pinsLock())), ...asFiles } }, null, 2)}\n`);
+  writeFileSync(
+    join(app, "package.json"),
+    `${JSON.stringify({ name: "lts-consumer", private: true, type: "module", dependencies: { ...asFiles, ...third }, overrides: { ...overridesFor(lockedIn(pinsLock())), ...asFiles } }, null, 2)}\n`,
+  );
   console.log(`consumer: packed ${String(packed.length)} packages`);
 
   await new Promise<void>((resolve) => {
@@ -79,32 +96,71 @@ try {
   const address = z.object({ port: z.number() }).parse(listener.address());
   // Everything that goes over HTTP is sent to the listener, which hangs up: nothing leaves the machine.
   const proxy = `http://127.0.0.1:${String(address.port)}`;
-  const proxied = { HTTP_PROXY: proxy, HTTPS_PROXY: proxy, http_proxy: proxy, https_proxy: proxy, NO_PROXY: "", no_proxy: "" };
+  const proxied = {
+    HTTP_PROXY: proxy,
+    HTTPS_PROXY: proxy,
+    http_proxy: proxy,
+    https_proxy: proxy,
+    NO_PROXY: "",
+    no_proxy: "",
+  };
 
-  const control = await finished(["node", "-e", `require("net").connect(${String(address.port)}, "127.0.0.1").on("connect", function () { this.end(); }).on("error", () => process.exit(1))`]);
-  if (control !== 0 || taken() !== 1) throw new Error(`the control did not reach the listener (exit ${String(control)}, ${String(taken())} connections): the isolation cannot be proved`);
+  const control = await finished([
+    "node",
+    "-e",
+    `require("net").connect(${String(address.port)}, "127.0.0.1").on("connect", function () { this.end(); }).on("error", () => process.exit(1))`,
+  ]);
+  if (control !== 0 || taken() !== 1)
+    throw new Error(
+      `the control did not reach the listener (exit ${String(control)}, ${String(taken())} connections): the isolation cannot be proved`,
+    );
 
   const probe = join(work, "control");
   mkdirSync(probe);
-  writeFileSync(join(probe, "package.json"), `${JSON.stringify({ name: "control", private: true, dependencies: { "left-pad": "1.3.0" } })}\n`);
-  const asked = await finished(["bun", "install", "--ignore-scripts"], { cwd: probe, env: { ...proxied, BUN_INSTALL_CACHE_DIR: join(probe, "cache") }, quiet: true });
+  writeFileSync(
+    join(probe, "package.json"),
+    `${JSON.stringify({ name: "control", private: true, dependencies: { "left-pad": "1.3.0" } })}\n`,
+  );
+  const asked = await finished(["bun", "install", "--ignore-scripts"], {
+    cwd: probe,
+    env: { ...proxied, BUN_INSTALL_CACHE_DIR: join(probe, "cache") },
+    quiet: true,
+  });
   const counted = taken();
-  if (asked === 0 || counted <= 1) throw new Error(`bun's registry traffic did not reach the listener (exit ${String(asked)}, ${String(counted - 1)} connections): a registry hit would not be seen`);
-  console.log(`consumer: control: the listener is reachable, and a registry request arrives there (${String(counted - 1)} connections)`);
+  if (asked === 0 || counted <= 1)
+    throw new Error(
+      `bun's registry traffic did not reach the listener (exit ${String(asked)}, ${String(counted - 1)} connections): a registry hit would not be seen`,
+    );
+  console.log(
+    `consumer: control: the listener is reachable, and a registry request arrives there (${String(counted - 1)} connections)`,
+  );
 
   const rehearsal = join(work, "rehearsal");
   mkdirSync(rehearsal);
   copyFileSync(join(app, "package.json"), join(rehearsal, "package.json"));
-  const rehearsed = await finished(["bun", "install", "--offline", "--ignore-scripts"], { cwd: rehearsal, env: { ...proxied, BUN_INSTALL_CACHE_DIR: cacheDir } });
+  const rehearsed = await finished(["bun", "install", "--offline", "--ignore-scripts"], {
+    cwd: rehearsal,
+    env: { ...proxied, BUN_INSTALL_CACHE_DIR: cacheDir },
+  });
   if (rehearsed !== 0) throw new Error(`the offline install failed (exit ${String(rehearsed)})`);
-  if (taken() !== counted) throw new Error(`the registry was contacted: the offline install made ${String(taken() - counted)} connections`);
+  if (taken() !== counted)
+    throw new Error(`the registry was contacted: the offline install made ${String(taken() - counted)} connections`);
 
-  const env = { PATH: process.env["PATH"] ?? "", HOME: process.env["HOME"] ?? "", CI: "1", BUN_INSTALL_CACHE_DIR: cacheDir, ...proxied };
+  const env = {
+    PATH: process.env["PATH"] ?? "",
+    HOME: process.env["HOME"] ?? "",
+    CI: "1",
+    BUN_INSTALL_CACHE_DIR: cacheDir,
+    ...proxied,
+  };
   const inside = ["bun", join(import.meta.dirname, "inside.ts"), JSON.stringify({ app, port: address.port, ours })];
   const code = await finished(isolation.wrap(inside, env));
   if (code !== 0) throw new Error(`the isolated consumer failed (exit ${String(code)})`);
-  if (taken() !== counted) throw new Error(`something reached the listener from inside the cut (${String(taken() - counted)} connections)`);
-  console.log("consumer: no registry hit: the offline install sent nothing to the listener, and nothing reached it from inside the cut");
+  if (taken() !== counted)
+    throw new Error(`something reached the listener from inside the cut (${String(taken() - counted)} connections)`);
+  console.log(
+    "consumer: no registry hit: the offline install sent nothing to the listener, and nothing reached it from inside the cut",
+  );
   console.log(`consumer: PASS in ${String(Math.round((Date.now() - started) / 1000))} s`);
   status = 0;
 } catch (error: unknown) {

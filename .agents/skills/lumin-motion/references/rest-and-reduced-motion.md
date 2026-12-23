@@ -25,17 +25,17 @@ and it is the scene's complete state.
 6. **The decision is live.** A visitor who switches the setting mid-session sees the rest pose on the next frame; a stage
    does not keep moving because it started before the change.
 
-What is *not* acceptable under reduced motion: shortening the duration and playing it anyway; replacing an entrance with a
+What is _not_ acceptable under reduced motion: shortening the duration and playing it anyway; replacing an entrance with a
 cross-fade that still animates; a scroll story that keeps the visitor pinned.
 
 ## Pausing, off-screen and hidden
 
-| Situation | What the stage does |
-|---|---|
-| The visitor paused it | holds the last frame, the clock stops |
-| The stage is out of the viewport | renders **zero** frames; an intersection observer stops it |
-| The document is hidden | renders zero frames; a hidden tab does not fast-forward on return |
-| The stage is scrolled back into view | resumes from the injected clock, from the frame it showed |
+| Situation                            | What the stage does                                               |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| The visitor paused it                | holds the last frame, the clock stops                             |
+| The stage is out of the viewport     | renders **zero** frames; an intersection observer stops it        |
+| The document is hidden               | renders zero frames; a hidden tab does not fast-forward on return |
+| The stage is scrolled back into view | resumes from the injected clock, from the frame it showed         |
 
 The frame counter is the proof: a test asserts it flat while a stage is off-screen, and rising again on return.
 

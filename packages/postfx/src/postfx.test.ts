@@ -4,13 +4,44 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { orderStack, screenEffectIds, screenEffectInfo, screenEffectSchemas } from "./effects.js";
 import { texture, viewportOpaqueMipTexture } from "three/tsl";
-import { PerspectiveCamera, RenderTarget, Scene, Texture, TextureNode, Vector2, ViewportTextureNode, WebGPURenderer } from "three/webgpu";
-import { bloomMips, bloomNode, crtNode, dofField, dofNode, floatUniform as uniform, grainNode, inkUniforms, printNode, smokeField, smokeNode, vec2Uniform, writeInks, type PrintUniforms } from "./nodes.js";
+import {
+  PerspectiveCamera,
+  RenderTarget,
+  Scene,
+  Texture,
+  TextureNode,
+  Vector2,
+  ViewportTextureNode,
+  WebGPURenderer,
+} from "three/webgpu";
+import {
+  bloomMips,
+  bloomNode,
+  crtNode,
+  dofField,
+  dofNode,
+  floatUniform as uniform,
+  grainNode,
+  inkUniforms,
+  printNode,
+  smokeField,
+  smokeNode,
+  vec2Uniform,
+  writeInks,
+  type PrintUniforms,
+} from "./nodes.js";
 import { resolveStagePostfx } from "./stage.js";
 import { inksFor, mixHex } from "./inks.js";
 import { manifest } from "./manifest.js";
 import { mergePrintSettings, printGroups, printSettings, resolveValues } from "./settings.js";
-import { applyPalette, applyToneMapping, ScreenEffects, stackStructure, stackValues, type ScreenEffectsOptions } from "./three.js";
+import {
+  applyPalette,
+  applyToneMapping,
+  ScreenEffects,
+  stackStructure,
+  stackValues,
+  type ScreenEffectsOptions,
+} from "./three.js";
 
 describe("inks", () => {
   it("gives the Hedronite look hedronite.com's lapis and copper", () => {
@@ -40,7 +71,13 @@ describe("inks", () => {
 
 describe("stacks", () => {
   it("run smoke behind, prints in the middle and grain on top, each once", () => {
-    const ordered = orderStack([{ id: "grain" }, { id: "lens" }, { id: "smoke" }, { id: "dither", params: { cell: 4 } }, { id: "dither" }]);
+    const ordered = orderStack([
+      { id: "grain" },
+      { id: "lens" },
+      { id: "smoke" },
+      { id: "dither", params: { cell: 4 } },
+      { id: "dither" },
+    ]);
     expect(ordered.map((e) => e.id)).toEqual(["smoke", "dither", "lens", "grain"]);
     expect(ordered[1]).toEqual({ id: "dither", params: { cell: 4 } });
   });
@@ -53,7 +90,10 @@ describe("stacks", () => {
 
 describe("print settings", () => {
   it("prints dither or ASCII everywhere", () => {
-    expect(printSettings({ id: "dither", params: { cell: 5 } }, false).values).toMatchObject({ uBase: 1, uDitherPx: 5 });
+    expect(printSettings({ id: "dither", params: { cell: 5 } }, false).values).toMatchObject({
+      uBase: 1,
+      uDitherPx: 5,
+    });
     const ascii = printSettings({ id: "ascii", params: { ramp: " .oO@" } }, false);
     expect([ascii.values.uBase, ascii.ramp]).toEqual([2, " .oO@"]);
   });
@@ -71,7 +111,10 @@ describe("print settings", () => {
   });
 
   it("follows the pointer only for the lens", () => {
-    expect(printSettings({ id: "lens", params: { radius: 80 } }, false)).toMatchObject({ lens: true, values: { uLensRadius: 80 } });
+    expect(printSettings({ id: "lens", params: { radius: 80 } }, false)).toMatchObject({
+      lens: true,
+      values: { uLensRadius: 80 },
+    });
     expect(printSettings({ id: "dither" }, false).lens).toBe(false);
     expect(() => printSettings({ id: "grain" }, false)).toThrow();
   });
@@ -104,9 +147,19 @@ describe("node graphs", () => {
 
   it("build for the print, grain, smoke and CRT passes without a GPU", () => {
     const inks = inkUniforms(inksFor(hedronite.scene));
-    const crt = crtNode(input, uniform(0), uniform(2), inks, { curvature: uniform(1), pitch: uniform(2), aberration: uniform(1), motion: uniform(1) });
+    const crt = crtNode(input, uniform(0), uniform(2), inks, {
+      curvature: uniform(1),
+      pitch: uniform(2),
+      aberration: uniform(1),
+      motion: uniform(1),
+    });
     const field = smokeField(uniform(0), inks, uniform(1));
-    for (const node of [printNode(input, u, inks, new Texture(), 14), grainNode(input, uniform(0), uniform(0.06)), smokeNode(input, field), crt]) {
+    for (const node of [
+      printNode(input, u, inks, new Texture(), 14),
+      grainNode(input, uniform(0), uniform(0.06)),
+      smokeNode(input, field),
+      crt,
+    ]) {
       expect(node.isNode).toBe(true);
     }
   });
@@ -134,7 +187,9 @@ describe("one print pass", () => {
   };
 
   it("takes every print effect in one pass, in the order they run", () => {
-    expect(groups([{ id: "lens" }, { id: "scan" }, { id: "crystallize" }, { id: "crt" }])).toEqual([["crystallize", "scan", "lens"]]);
+    expect(groups([{ id: "lens" }, { id: "scan" }, { id: "crystallize" }, { id: "crt" }])).toEqual([
+      ["crystallize", "scan", "lens"],
+    ]);
     expect(groups([{ id: "smoke" }, { id: "grain" }])).toEqual([]);
   });
 
@@ -148,12 +203,32 @@ describe("one print pass", () => {
   });
 
   it("merges each setting from the effect that owns it, and prints the highest level asked for", () => {
-    const merged = merge([{ id: "crystallize" }, { id: "dither", params: { cell: 5, grain: 0.2 } }, { id: "scan", params: { period: 4, depth: 1 } }, { id: "lens", params: { radius: 80, depth: 2 } }]);
-    expect(merged.values).toMatchObject({ uBase: 1, uIntro: 0, uAppear: 0, uDitherPx: 5, uGrain: 0.2, uScanDepth: 1, uLensRadius: 80, uLensDepth: 2 });
+    const merged = merge([
+      { id: "crystallize" },
+      { id: "dither", params: { cell: 5, grain: 0.2 } },
+      { id: "scan", params: { period: 4, depth: 1 } },
+      { id: "lens", params: { radius: 80, depth: 2 } },
+    ]);
+    expect(merged.values).toMatchObject({
+      uBase: 1,
+      uIntro: 0,
+      uAppear: 0,
+      uDitherPx: 5,
+      uGrain: 0.2,
+      uScanDepth: 1,
+      uLensRadius: 80,
+      uLensDepth: 2,
+    });
     // The scan's own timing wins over the crystallize's, and the intro is the crystallize's.
     expect([merged.intro, merged.scan, merged.lens]).toEqual([3.5, { period: 4, sweep: 1.8 }, true]);
     const ascii = merge([{ id: "ascii", params: { cell: 9, ramp: " .oO@", grain: 0.1 } }, { id: "lens" }]);
-    expect([ascii.values.uBase, ascii.values.uAsciiPx, ascii.values.uGrain, ascii.ramp, ascii.lens]).toEqual([2, 9, 0.1, " .oO@", true]);
+    expect([ascii.values.uBase, ascii.values.uAsciiPx, ascii.values.uGrain, ascii.ramp, ascii.lens]).toEqual([
+      2,
+      9,
+      0.1,
+      " .oO@",
+      true,
+    ]);
   });
 
   it("keeps the sweep of crystallize when no scan is stacked, and none under reduced motion", () => {
@@ -171,7 +246,8 @@ describe("screen effects", () => {
     stub.getPixelRatio = () => 2;
     return stub;
   })();
-  const build = (stack: Parameters<typeof orderStack>[0], options: ScreenEffectsOptions = {}) => new ScreenEffects(renderer, new Scene(), new PerspectiveCamera(), stack, options);
+  const build = (stack: Parameters<typeof orderStack>[0], options: ScreenEffectsOptions = {}) =>
+    new ScreenEffects(renderer, new Scene(), new PerspectiveCamera(), stack, options);
 
   it("runs scan, lens and crystallize as one print pass", () => {
     const stack = [{ id: "scan" }, { id: "lens" }, { id: "crystallize" }] as const;
@@ -183,7 +259,14 @@ describe("screen effects", () => {
   });
 
   it("gives smoke a half-size target of its own and the rest of the stack the targets between its passes", () => {
-    const runner = build([{ id: "smoke" }, { id: "dither" }, { id: "ascii" }, { id: "scan" }, { id: "crt" }, { id: "grain" }]);
+    const runner = build([
+      { id: "smoke" },
+      { id: "dither" },
+      { id: "ascii" },
+      { id: "scan" },
+      { id: "crt" },
+      { id: "grain" },
+    ]);
     expect(runner.passes).toEqual(["smoke", "print", "print", "crt", "grain"]);
     // The smoke field, plus the output of the passes that something reads: smoke, both prints, the tube.
     expect(runner["targets"]).toHaveLength(5);
@@ -228,16 +311,32 @@ describe("screen effects", () => {
   });
 
   it("writes parameters into the uniforms without rebuilding the pipeline", () => {
-    const runner = build([{ id: "scan" }, { id: "lens" }, { id: "dither" }, { id: "smoke" }, { id: "crt" }, { id: "grain" }]);
+    const runner = build([
+      { id: "scan" },
+      { id: "lens" },
+      { id: "dither" },
+      { id: "smoke" },
+      { id: "crt" },
+      { id: "grain" },
+    ]);
     const pipeline = runner.pipeline;
     // A new graph would ask the pipeline to compile again.
     const flag = pipeline.needsUpdate;
     const u = runner["prints"][0]?.uniforms;
     if (u === undefined) throw new Error("no print pass");
     expect([u.lensRadius.value, u.ditherPx.value, u.scanDepth.value]).toEqual([118, 3, 2]);
-    runner.setParams({ lens: { radius: 60 }, dither: { cell: 6 }, scan: { depth: 1 }, smoke: { intensity: 2 }, crt: { curvature: 0.5 }, grain: { amount: 0.2 } });
+    runner.setParams({
+      lens: { radius: 60 },
+      dither: { cell: 6 },
+      scan: { depth: 1 },
+      smoke: { intensity: 2 },
+      crt: { curvature: 0.5 },
+      grain: { amount: 0.2 },
+    });
     expect([u.lensRadius.value, u.ditherPx.value, u.scanDepth.value]).toEqual([60, 6, 1]);
-    expect([runner["smokeIntensity"].value, runner["crt"].curvature.value, runner["grainAmount"].value]).toEqual([2, 0.5, 0.2]);
+    expect([runner["smokeIntensity"].value, runner["crt"].curvature.value, runner["grainAmount"].value]).toEqual([
+      2, 0.5, 0.2,
+    ]);
     // A parameter left out keeps its value, and a later partial update does not undo an earlier one.
     runner.setParams({ lens: { depth: 2 } });
     expect([u.lensRadius.value, u.lensDepth.value]).toEqual([60, 2]);
@@ -305,7 +404,11 @@ describe("screen effects", () => {
 
 describe("stack structure", () => {
   it("is the same for the same effects and ramps, whatever their values, order or repeats", () => {
-    const a = stackStructure([{ id: "lens", params: { radius: 50 } }, { id: "scan" }, { id: "dither", params: { cell: 4 } }]);
+    const a = stackStructure([
+      { id: "lens", params: { radius: 50 } },
+      { id: "scan" },
+      { id: "dither", params: { cell: 4 } },
+    ]);
     const b = stackStructure([{ id: "dither" }, { id: "scan", params: { period: 3 } }, { id: "lens" }, { id: "lens" }]);
     expect(b).toBe(a);
   });
@@ -319,14 +422,21 @@ describe("stack structure", () => {
   });
 
   it("gives every parameter of every effect, defaults filled in", () => {
-    expect(stackValues([{ id: "lens", params: { radius: 50 } }, { id: "grain" }])).toEqual({ lens: { radius: 50, depth: 1 }, grain: { amount: 0.06 } });
+    expect(stackValues([{ id: "lens", params: { radius: 50 } }, { id: "grain" }])).toEqual({
+      lens: { radius: 50, depth: 1 },
+      grain: { amount: 0.06 },
+    });
   });
 });
 
 it("credits the CRT tube to the ThreeUI shader it was ported from", () => {
   const registry = createRegistry();
   registerManifest(registry, manifest);
-  expect(registry.get("crt")?.origin).toMatchObject({ vendor: "threeui", relation: "ported", path: "src/shaders/crt/crtShaders.ts" });
+  expect(registry.get("crt")?.origin).toMatchObject({
+    vendor: "threeui",
+    relation: "ported",
+    path: "src/shaders/crt/crtShaders.ts",
+  });
   expect(registry.get("dither")?.origin).toBeUndefined();
   expect(() => screenEffectSchemas.crt.parse({ pitch: 0.5 })).toThrow();
 });
@@ -364,7 +474,11 @@ describe("stage quality passes", () => {
     expect(mips).toHaveLength(3);
     const bloom = bloomNode(input, mips, uniform(0.22));
     const field = dofField(input, uniform(1));
-    const dof = dofNode(input, field, uniform(-5), { focus: uniform(5.5), aperture: uniform(1), focalLength: uniform(2.5) });
+    const dof = dofNode(input, field, uniform(-5), {
+      focus: uniform(5.5),
+      aperture: uniform(1),
+      focalLength: uniform(2.5),
+    });
     expect([bloom.isNode, field.isNode, dof.isNode]).toEqual([true, true, true]);
   });
 
@@ -382,14 +496,22 @@ describe("stage quality passes", () => {
         rt.addEventListener("dispose", () => freed.push("t"));
       }
     }
-    runner.setStage({ quality: "full", bloom: { enabled: true, threshold: 2, gain: 0.5, radius: 0.6 }, dof: { enabled: true, focus: 8, aperture: 1.5, focalLength: 3 } });
+    runner.setStage({
+      quality: "full",
+      bloom: { enabled: true, threshold: 2, gain: 0.5, radius: 0.6 },
+      dof: { enabled: true, focus: 8, aperture: 1.5, focalLength: 3 },
+    });
     expect(runner.pipeline).toBe(pipeline);
     expect(runner.targetIds).toEqual(held);
     expect(runner["bloom"].threshold.value).toBe(2);
     expect(runner["bloom"].gain.value).toBe(0.5);
     expect(runner["dof"].focus.value).toBe(8);
-    expect(stackStructure([], false, stage)).not.toBe(stackStructure([], false, { quality: "lite", bloom: { enabled: true }, dof: { enabled: true } }));
-    expect(stackStructure([{ id: "grain" }], false)).toBe(stackStructure([{ id: "grain" }], false, { quality: "lite", bloom: { enabled: true } }));
+    expect(stackStructure([], false, stage)).not.toBe(
+      stackStructure([], false, { quality: "lite", bloom: { enabled: true }, dof: { enabled: true } }),
+    );
+    expect(stackStructure([{ id: "grain" }], false)).toBe(
+      stackStructure([{ id: "grain" }], false, { quality: "lite", bloom: { enabled: true } }),
+    );
     runner.dispose();
     expect(freed.length).toBeGreaterThanOrEqual(5);
   });

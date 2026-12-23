@@ -36,11 +36,16 @@ const MAX_FILES = 200_000;
 export const downloadArchive: Download = async (url) => {
   let response: Response;
   try {
-    response = await fetch(url, { redirect: "follow", headers: { "user-agent": "lumin-vendor-fetch" }, signal: AbortSignal.timeout(15 * 60_000) });
+    response = await fetch(url, {
+      redirect: "follow",
+      headers: { "user-agent": "lumin-vendor-fetch" },
+      signal: AbortSignal.timeout(15 * 60_000),
+    });
   } catch (error: unknown) {
     throw new FetchError("network", `${url}: ${error instanceof Error ? error.message : String(error)}`);
   }
-  if (!response.ok || response.body === null) throw new FetchError("network", `${url}: the server answered ${String(response.status)}`);
+  if (!response.ok || response.body === null)
+    throw new FetchError("network", `${url}: the server answered ${String(response.status)}`);
   return response.body.pipeThrough(new DecompressionStream("gzip"));
 };
 
@@ -80,7 +85,8 @@ class Reader {
   async take(count: number): Promise<Buffer> {
     while (this.#length < count) {
       // eslint-disable-next-line no-await-in-loop -- reads the stream until it has the bytes
-      if (!(await this.#more())) throw new FetchError("bad_archive", "the archive ends in the middle of an entry (a truncated download)");
+      if (!(await this.#more()))
+        throw new FetchError("bad_archive", "the archive ends in the middle of an entry (a truncated download)");
     }
     const all = this.#chunks.length === 1 ? (this.#chunks[0] ?? Buffer.alloc(0)) : Buffer.concat(this.#chunks);
     this.#chunks = [all.subarray(count)];
@@ -93,7 +99,8 @@ class Reader {
     let left = count;
     while (left > 0) {
       // eslint-disable-next-line no-await-in-loop -- reads the stream until the bytes are past
-      if (this.#length === 0 && !(await this.#more())) throw new FetchError("bad_archive", "the archive ends in the middle of an entry (a truncated download)");
+      if (this.#length === 0 && !(await this.#more()))
+        throw new FetchError("bad_archive", "the archive ends in the middle of an entry (a truncated download)");
       const first = this.#chunks[0];
       if (first === undefined) continue;
       const drop = Math.min(left, first.length);
@@ -169,7 +176,8 @@ function paxRecords(body: Buffer): ReadonlyMap<string, string> {
   while (at < body.length) {
     const space = body.indexOf(0x20, at);
     const length = space === -1 ? Number.NaN : Number.parseInt(body.toString("utf8", at, space), 10);
-    if (!Number.isInteger(length) || length < 1 || at + length > body.length) throw new FetchError("bad_archive", "a pax header is not well formed");
+    if (!Number.isInteger(length) || length < 1 || at + length > body.length)
+      throw new FetchError("bad_archive", "a pax header is not well formed");
     const record = body.toString("utf8", space + 1, at + length - 1);
     const equals = record.indexOf("=");
     if (equals > 0) records.set(record.slice(0, equals), record.slice(equals + 1));
@@ -186,7 +194,10 @@ export interface TarFacts {
 /** Reads a tar stream. `select` decides, from an entry's header, whether its bytes are wanted; `accept` is given the bytes of those that are. */
 export async function readTar(
   source: AsyncIterable<Uint8Array>,
-  handlers: { readonly select: (entry: TarEntry) => boolean; readonly accept: (entry: TarEntry, data: Buffer) => Promise<void> },
+  handlers: {
+    readonly select: (entry: TarEntry) => boolean;
+    readonly accept: (entry: TarEntry, data: Buffer) => Promise<void>;
+  },
 ): Promise<TarFacts> {
   const reader = new Reader(source);
   let comment: string | undefined;
@@ -206,7 +217,8 @@ export async function readTar(
     zeros = 0;
     let sum = 0;
     for (let at = 0; at < BLOCK; at += 1) sum += at >= 148 && at < 156 ? 0x20 : (header[at] ?? 0);
-    if (sum !== numberIn(header, 148, 156)) throw new FetchError("bad_archive", "a header's checksum does not match: the archive is damaged");
+    if (sum !== numberIn(header, 148, 156))
+      throw new FetchError("bad_archive", "a header's checksum does not match: the archive is damaged");
     const flag = text(header, 156, 157);
     const declared = numberIn(header, 124, 136);
     const size = nextSize ?? declared;
@@ -240,7 +252,8 @@ export async function readTar(
     const body = entry.type === "file" ? size : 0;
     const trailing = (BLOCK - (body % BLOCK)) % BLOCK;
     if (entry.type === "file" && handlers.select(entry)) {
-      if (size > MAX_FILE_BYTES) throw new FetchError("bad_archive", `${path} is ${String(size)} bytes: more than a vendored file may be`);
+      if (size > MAX_FILE_BYTES)
+        throw new FetchError("bad_archive", `${path} is ${String(size)} bytes: more than a vendored file may be`);
       // eslint-disable-next-line no-await-in-loop -- a tar is read in order
       const data = await reader.take(size);
       // eslint-disable-next-line no-await-in-loop -- a tar is read in order
@@ -273,8 +286,16 @@ function inRepository(path: string, top: string): string | undefined {
 /** A path that may be written: no empty part, no `.` or `..`, no backslash, NUL or drive. Anything else is an error, named. */
 function checkSafe(path: string): void {
   const parts = path.split("/");
-  if (parts.some((part) => part === "" || part === "." || part === "..") || path.includes("\\") || path.includes("\0") || /^[A-Za-z]:/.test(path)) {
-    throw new FetchError("unsafe_path", `${path} would be written outside the folder, or by a name that is not a plain relative path`);
+  if (
+    parts.some((part) => part === "" || part === "." || part === "..") ||
+    path.includes("\\") ||
+    path.includes("\0") ||
+    /^[A-Za-z]:/.test(path)
+  ) {
+    throw new FetchError(
+      "unsafe_path",
+      `${path} would be written outside the folder, or by a name that is not a plain relative path`,
+    );
   }
 }
 
@@ -292,7 +313,10 @@ async function extract(source: PinSource, dest: string, download: Download, tall
   const topOf = (path: string): string => {
     const top = path.split("/")[0] ?? "";
     if (!top.toLowerCase().startsWith(`${repository.toLowerCase()}-`) || !top.endsWith(`-${source.commit}`)) {
-      throw new FetchError("bad_archive", `${path} is not in the archive's own folder (${repository}-${source.commit}): this is not the archive of ${source.commit}`);
+      throw new FetchError(
+        "bad_archive",
+        `${path} is not in the archive's own folder (${repository}-${source.commit}): this is not the archive of ${source.commit}`,
+      );
     }
     return top;
   };
@@ -305,11 +329,16 @@ async function extract(source: PinSource, dest: string, download: Download, tall
       const path = inRepository(entry.path, topOf(entry.path)) ?? "";
       checkSafe(path);
       const key = path.normalize("NFC").toLowerCase();
-      if (seen.has(key)) throw new FetchError("unsafe_path", `${path} appears twice (or differs from another path only in case)`);
+      if (seen.has(key))
+        throw new FetchError("unsafe_path", `${path} appears twice (or differs from another path only in case)`);
       seen.add(key);
       tally.files += 1;
       tally.bytes += data.length;
-      if (tally.files > MAX_FILES || tally.bytes > MAX_TOTAL_BYTES) throw new FetchError("bad_archive", `the archive holds more than a vendored folder may (${String(MAX_FILES)} files, ${String(MAX_TOTAL_BYTES)} bytes)`);
+      if (tally.files > MAX_FILES || tally.bytes > MAX_TOTAL_BYTES)
+        throw new FetchError(
+          "bad_archive",
+          `the archive holds more than a vendored folder may (${String(MAX_FILES)} files, ${String(MAX_TOTAL_BYTES)} bytes)`,
+        );
       const to = join(dest, source.into ?? "", path);
       await mkdir(dirname(to), { recursive: true });
       await writeFile(to, data, { flag: "wx" });
@@ -342,7 +371,11 @@ async function copyOverlay(vendorDir: string, folder: string, overlay: readonly 
   for (const path of overlay) {
     checkSafe(path);
     const from = join(vendorDir, folder, path);
-    if (!existsSync(from) || !statSync(from).isFile()) throw new FetchError("bad_pin", `assets/vendor/${folder}/vendor.json: the overlay ${path} is not a file in the repository`);
+    if (!existsSync(from) || !statSync(from).isFile())
+      throw new FetchError(
+        "bad_pin",
+        `assets/vendor/${folder}/vendor.json: the overlay ${path} is not a file in the repository`,
+      );
     // eslint-disable-next-line no-await-in-loop -- a few files, one at a time
     await mkdir(dirname(join(dest, path)), { recursive: true });
     // eslint-disable-next-line no-await-in-loop -- a few files, one at a time
@@ -373,7 +406,11 @@ export async function fetchFolder(folder: string, pin: FetchablePin, context: Fe
     await copyOverlay(context.vendorDir, folder, pin.overlay ?? [], temp);
     const actual = digestOf(temp, false).hash;
     if (actual !== pin.contentHash) {
-      throw new FetchError("hash_mismatch", `assets/vendor/${folder}: the fetched files hash to ${actual}, the pin says ${pin.contentHash}; nothing was written to the cache`, { folder, expected: pin.contentHash, actual });
+      throw new FetchError(
+        "hash_mismatch",
+        `assets/vendor/${folder}: the fetched files hash to ${actual}, the pin says ${pin.contentHash}; nothing was written to the cache`,
+        { folder, expected: pin.contentHash, actual },
+      );
     }
     const held = tallyOf(temp);
     const target = join(context.cacheDir, folder);
@@ -403,15 +440,23 @@ export interface Verified {
 
 /** Whether a cached folder still matches its pin, offline: its hash recomputed, and the repository's license-bearing files compared with the cache's (R12). */
 export function verifyFolder(folder: string, pin: FetchablePin, vendorDir: string, cacheDir: string): Verified {
-  if (readMarker(cacheDir, folder) === undefined) throw new FetchError("bad_pin", `${folder} has no fetch marker in the cache: fetch it again`);
+  if (readMarker(cacheDir, folder) === undefined)
+    throw new FetchError("bad_pin", `${folder} has no fetch marker in the cache: fetch it again`);
   const cached = join(cacheDir, folder);
   const digest = digestOf(cached, false);
   if (digest.hash !== pin.contentHash) {
-    throw new FetchError("hash_mismatch", `assets/vendor/${folder}: the cached files hash to ${digest.hash}, the pin says ${pin.contentHash}`, { folder, expected: pin.contentHash, actual: digest.hash });
+    throw new FetchError(
+      "hash_mismatch",
+      `assets/vendor/${folder}: the cached files hash to ${digest.hash}, the pin says ${pin.contentHash}`,
+      { folder, expected: pin.contentHash, actual: digest.hash },
+    );
   }
   const own = join(vendorDir, folder);
   const differences = filesUnder(own)
     .filter(isLicenseBearing)
-    .filter((path) => !existsSync(join(cached, path)) || !readFileSync(join(own, path)).equals(readFileSync(join(cached, path))));
+    .filter(
+      (path) =>
+        !existsSync(join(cached, path)) || !readFileSync(join(own, path)).equals(readFileSync(join(cached, path))),
+    );
   return { folder, contentHash: digest.hash, files: digest.files, licenseDifferences: differences };
 }

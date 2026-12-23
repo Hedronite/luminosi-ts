@@ -6,10 +6,34 @@ import type { FinishHandle } from "@hedronite/lts-materials/finished";
 import type * as ObjectsThree from "@hedronite/lts-objects/three";
 import { loadDescriptors } from "@hedronite/lts-registry";
 import { hedronite, neutral, presets, type ScenePalette } from "@hedronite/lts-tokens";
-import { BufferGeometry, Color, DataTexture, Euler, InstancedMesh, Light, Matrix4, Quaternion, Vector3, Mesh, MeshPhysicalMaterial, Texture, type Material, type Object3D, type Scene as ThreeScene } from "three";
+import {
+  BufferGeometry,
+  Color,
+  DataTexture,
+  Euler,
+  InstancedMesh,
+  Light,
+  Matrix4,
+  Quaternion,
+  Vector3,
+  Mesh,
+  MeshPhysicalMaterial,
+  Texture,
+  type Material,
+  type Object3D,
+  type Scene as ThreeScene,
+} from "three";
 import fc from "fast-check";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { checkRefs, parseScene, setEffects, setInk, setTransform, type Scene as SceneDocument, type SceneNode } from "./index.js";
+import {
+  checkRefs,
+  parseScene,
+  setEffects,
+  setInk,
+  setTransform,
+  type Scene as SceneDocument,
+  type SceneNode,
+} from "./index.js";
 import type { WebGPURenderer } from "three/webgpu";
 import type * as WebgpuTypes from "three/webgpu";
 import type * as ThreeEntry from "./three.js";
@@ -86,7 +110,13 @@ const meshesOf = (root: Object3D): Drawn[] => {
 };
 
 /** The uuids of every mesh and material under `root`: what the identity counter reads. */
-const identities = (root: Object3D): Set<string> => new Set(meshesOf(root).flatMap((mesh) => [mesh.uuid, ...(Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material: Material) => material.uuid)]));
+const identities = (root: Object3D): Set<string> =>
+  new Set(
+    meshesOf(root).flatMap((mesh) => [
+      mesh.uuid,
+      ...(Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material: Material) => material.uuid),
+    ]),
+  );
 
 /** Every geometry, material and texture under `root`, once each. */
 const resourcesOf = (root: Object3D): Set<BufferGeometry | Material | Texture> => {
@@ -102,7 +132,9 @@ const resourcesOf = (root: Object3D): Set<BufferGeometry | Material | Texture> =
 };
 
 /** A spy on each resource's `dispose` event, which is what three's renderer listens to when it frees GPU memory. */
-const watch = (resources: Iterable<BufferGeometry | Material | Texture>): Map<BufferGeometry | Material | Texture, ReturnType<typeof vi.fn>> => {
+const watch = (
+  resources: Iterable<BufferGeometry | Material | Texture>,
+): Map<BufferGeometry | Material | Texture, ReturnType<typeof vi.fn>> => {
   const spies = new Map<BufferGeometry | Material | Texture, ReturnType<typeof vi.fn>>();
   for (const resource of resources) {
     const spy = vi.fn();
@@ -113,16 +145,50 @@ const watch = (resources: Iterable<BufferGeometry | Material | Texture>): Map<Bu
 };
 
 const fixtures: readonly (readonly [string, SceneDocument])[] = [
-  ["primitives in materials", scene([node("a", { surface: { material: "metal" } }), node("b", { asset: { kind: "primitive", id: "platonic-icosahedron" }, position: [2, 0, 0] })])],
-  ["a framed solid with a shader", scene([node("f", { asset: { kind: "framed", id: "platonic-dodecahedron", edges: { material: "metal" } }, surface: { shader: "hologram" } })])],
-  ["objects", scene([node("c", { asset: { kind: "object", id: "crystal-cluster", params: { count: 5 } } }), node("l", { asset: { kind: "object", id: "instanced-lattice", params: { size: 3 } }, position: [3, 0, 0] })])],
-  ["a shader on a primitive, under a parent", scene([node("p", { position: [1, 0, 0] }), node("s", { parent: "p", position: [0, 1, 0], asset: { kind: "primitive", id: "platonic-octahedron" }, surface: { shader: "toon", params: { bands: 3 } } })])],
+  [
+    "primitives in materials",
+    scene([
+      node("a", { surface: { material: "metal" } }),
+      node("b", { asset: { kind: "primitive", id: "platonic-icosahedron" }, position: [2, 0, 0] }),
+    ]),
+  ],
+  [
+    "a framed solid with a shader",
+    scene([
+      node("f", {
+        asset: { kind: "framed", id: "platonic-dodecahedron", edges: { material: "metal" } },
+        surface: { shader: "hologram" },
+      }),
+    ]),
+  ],
+  [
+    "objects",
+    scene([
+      node("c", { asset: { kind: "object", id: "crystal-cluster", params: { count: 5 } } }),
+      node("l", { asset: { kind: "object", id: "instanced-lattice", params: { size: 3 } }, position: [3, 0, 0] }),
+    ]),
+  ],
+  [
+    "a shader on a primitive, under a parent",
+    scene([
+      node("p", { position: [1, 0, 0] }),
+      node("s", {
+        parent: "p",
+        position: [0, 1, 0],
+        asset: { kind: "primitive", id: "platonic-octahedron" },
+        surface: { shader: "toon", params: { bands: 3 } },
+      }),
+    ]),
+  ],
 ];
 
 describe("createScene", () => {
   it("builds each node at its transform, under its parent, and the lights", async () => {
     const built = createScene(
-      scene([node("p", { position: [1, 0, 0], scale: [2, 2, 2] }), node("c", { parent: "p", position: [0, 1, 0], rotation: [0, 0.5, 0], surface: { material: "glass" } })]),
+      scene([
+        node("p", { position: [1, 0, 0], scale: [2, 2, 2] }),
+        node("c", { parent: "p", position: [0, 1, 0], rotation: [0, 0.5, 0], surface: { material: "glass" } }),
+      ]),
       { palette: neutral.scene },
     );
     await built.ready;
@@ -213,7 +279,12 @@ describe("createScene", () => {
 describe("setLook", () => {
   it("recolours in place: the same meshes and materials, new colours", async () => {
     const built = createScene(
-      scene([node("m", { surface: { material: "satin" } }), node("e", { asset: { kind: "framed", id: "platonic-cube", edges: { material: "metal" } } }), node("h", { surface: { shader: "hologram" } }), node("o", { asset: { kind: "object", id: "crystal-cluster" } })]),
+      scene([
+        node("m", { surface: { material: "satin" } }),
+        node("e", { asset: { kind: "framed", id: "platonic-cube", edges: { material: "metal" } } }),
+        node("h", { surface: { shader: "hologram" } }),
+        node("o", { asset: { kind: "object", id: "crystal-cluster" } }),
+      ]),
       { palette: neutral.scene },
     );
     await built.ready;
@@ -226,13 +297,19 @@ describe("setLook", () => {
     const edges = meshesOf(built.root.getObjectByName("e") ?? built.root)
       .filter((mesh): mesh is InstancedMesh => mesh instanceof InstancedMesh)
       .map((mesh) => mesh.material)
-      .find((each) => each instanceof MeshPhysicalMaterial && each.color.getHexString() === new Color(hedronite.scene.accent).getHexString());
+      .find(
+        (each) =>
+          each instanceof MeshPhysicalMaterial &&
+          each.color.getHexString() === new Color(hedronite.scene.accent).getHexString(),
+      );
     expect(edges).toBeDefined();
     built.dispose();
   });
 
   it("recolours an object asset through recolorObject, which reaches the parts drawn with a surface shader", async () => {
-    const built = createScene(scene([node("o", { asset: { kind: "object", id: "dress-watch" } })]), { palette: neutral.scene });
+    const built = createScene(scene([node("o", { asset: { kind: "object", id: "dress-watch" } })]), {
+      palette: neutral.scene,
+    });
     await built.ready;
     looks.calls.length = 0;
     built.setLook(hedronite.scene);
@@ -265,7 +342,10 @@ describe("setLook", () => {
 });
 
 describe("set", () => {
-  const doc = scene([node("h", { surface: { shader: "hologram", params: { density: 40 } } }), node("t", { position: [2, 0, 0], surface: { shader: "toon", params: { bands: 3 } } })]);
+  const doc = scene([
+    node("h", { surface: { shader: "hologram", params: { density: 40 } } }),
+    node("t", { position: [2, 0, 0], surface: { shader: "toon", params: { bands: 3 } } }),
+  ]);
 
   it("writes a shader parameter into its uniform and builds nothing", async () => {
     const built = createScene(doc, { palette: neutral.scene });
@@ -290,7 +370,10 @@ describe("set", () => {
   });
 
   it("builds the node again for an asset parameter", async () => {
-    const built = createScene(scene([node("c", { asset: { kind: "object", id: "crystal-cluster", params: { count: 3 } } })]), { palette: neutral.scene });
+    const built = createScene(
+      scene([node("c", { asset: { kind: "object", id: "crystal-cluster", params: { count: 3 } } })]),
+      { palette: neutral.scene },
+    );
     await built.ready;
     const before = identities(built.root);
     expect(await built.set("c", { count: 9 })).toBe(false);
@@ -317,14 +400,23 @@ describe("set", () => {
     await built.ready;
     await built.set("t", { bands: 5 });
     const before = identities(built.root);
-    await built.update(scene([node("h", { surface: { shader: "hologram", params: { density: 40 } } }), node("t", { position: [2, 0, 0], surface: { shader: "toon", params: { bands: 5 } } })]));
+    await built.update(
+      scene([
+        node("h", { surface: { shader: "hologram", params: { density: 40 } } }),
+        node("t", { position: [2, 0, 0], surface: { shader: "toon", params: { bands: 5 } } }),
+      ]),
+    );
     expect(identities(built.root)).toEqual(before);
     built.dispose();
   });
 });
 
 describe("update", () => {
-  const doc = scene([node("a"), node("b", { position: [2, 0, 0], surface: { shader: "hologram" } }), node("c", { position: [4, 0, 0], asset: { kind: "object", id: "crystal-cluster" } })]);
+  const doc = scene([
+    node("a"),
+    node("b", { position: [2, 0, 0], surface: { shader: "hologram" } }),
+    node("c", { position: [4, 0, 0], asset: { kind: "object", id: "crystal-cluster" } }),
+  ]);
 
   it("builds nothing for a document with equal content, however it was made", async () => {
     const built = createScene(doc, { palette: neutral.scene });
@@ -339,7 +431,12 @@ describe("update", () => {
     const built = createScene(doc, { palette: neutral.scene });
     await built.ready;
     const before = identities(built.root);
-    await built.update({ ...doc, nodes: doc.nodes.map((each) => (each.id === "a" ? { ...each, position: [0, 3, 0], rotation: [1, 0, 0], scale: [2, 2, 2] } : each)) });
+    await built.update({
+      ...doc,
+      nodes: doc.nodes.map((each) =>
+        each.id === "a" ? { ...each, position: [0, 3, 0], rotation: [1, 0, 0], scale: [2, 2, 2] } : each,
+      ),
+    });
     expect(identities(built.root)).toEqual(before);
     const moved = built.root.getObjectByName("a");
     expect(moved?.position.toArray()).toEqual([0, 3, 0]);
@@ -351,7 +448,12 @@ describe("update", () => {
     const built = createScene(doc, { palette: neutral.scene });
     await built.ready;
     const before = identities(built.root);
-    await built.update({ ...doc, nodes: doc.nodes.map((each) => (each.id === "b" ? { ...each, surface: { shader: "hologram", params: { density: 200 } } } : each)) });
+    await built.update({
+      ...doc,
+      nodes: doc.nodes.map((each) =>
+        each.id === "b" ? { ...each, surface: { shader: "hologram", params: { density: 200 } } } : each,
+      ),
+    });
     expect(identities(built.root)).toEqual(before);
     built.dispose();
   });
@@ -361,7 +463,10 @@ describe("update", () => {
     await built.ready;
     const of = (id: string): Set<string> => identities(built.root.getObjectByName(id) ?? built.root);
     const [a, b, c] = [of("a"), of("b"), of("c")];
-    await built.update({ ...doc, nodes: doc.nodes.map((each) => (each.id === "a" ? { ...each, surface: { material: "metal" } } : each)) });
+    await built.update({
+      ...doc,
+      nodes: doc.nodes.map((each) => (each.id === "a" ? { ...each, surface: { material: "metal" } } : each)),
+    });
     expect(of("b")).toEqual(b);
     expect(of("c")).toEqual(c);
     expect([...of("a")].some((id) => a.has(id))).toBe(false);
@@ -371,7 +476,13 @@ describe("update", () => {
   it("adds a node, takes one away and moves one to another parent", async () => {
     const built = createScene(doc, { palette: neutral.scene });
     await built.ready;
-    await built.update(scene([node("a"), node("b", { parent: "a", position: [0, 1, 0], surface: { shader: "hologram" } }), node("d", { position: [-2, 0, 0] })]));
+    await built.update(
+      scene([
+        node("a"),
+        node("b", { parent: "a", position: [0, 1, 0], surface: { shader: "hologram" } }),
+        node("d", { position: [-2, 0, 0] }),
+      ]),
+    );
     expect(built.root.getObjectByName("c")).toBeUndefined();
     expect(built.root.getObjectByName("d")).toBeDefined();
     expect(built.root.getObjectByName("b")?.parent).toBe(built.root.getObjectByName("a"));
@@ -381,7 +492,11 @@ describe("update", () => {
   it("follows the lights and the camera", async () => {
     const built = createScene(doc, { palette: neutral.scene });
     await built.ready;
-    await built.update({ ...doc, lights: { rig: "studio", intensity: 2 }, camera: { position: [0, 0, 9], target: [0, 0, 0], fov: 50 } });
+    await built.update({
+      ...doc,
+      lights: { rig: "studio", intensity: 2 },
+      camera: { position: [0, 0, 9], target: [0, 0, 0], fov: 50 },
+    });
     const key = built.root.getObjectByName("key");
     expect(key !== undefined && "intensity" in key ? key.intensity : 0).toBeCloseTo(4.8);
     expect(built.camera.fov).toBe(50);
@@ -438,7 +553,12 @@ describe("the fixtures", () => {
     if (!parsed.ok) throw new Error(JSON.stringify(parsed.issues));
     const { nodes } = parsed.scene;
     // The expected world matrix, worked out apart from the scene: each node's own matrix, multiplied up through its parents.
-    const local = (node: SceneNode): Matrix4 => new Matrix4().compose(new Vector3(...node.position), new Quaternion().setFromEuler(new Euler(...node.rotation, "XYZ")), new Vector3(...node.scale));
+    const local = (node: SceneNode): Matrix4 =>
+      new Matrix4().compose(
+        new Vector3(...node.position),
+        new Quaternion().setFromEuler(new Euler(...node.rotation, "XYZ")),
+        new Vector3(...node.scale),
+      );
     const world = (node: SceneNode): Matrix4 => {
       const parent = node.parent === null ? undefined : nodes.find((candidate) => candidate.id === node.parent);
       return parent === undefined ? local(node) : world(parent).multiply(local(node));
@@ -462,8 +582,17 @@ describe("the fixtures", () => {
 describe("a transform-only update", () => {
   const family = scene([
     node("p", { position: [1, 0, 0], rotation: [0.2, 0.4, 0.1], scale: [1, 2, 1] }),
-    node("s", { parent: "p", position: [0, 1, 0], asset: { kind: "primitive", id: "platonic-octahedron" }, surface: { shader: "toon", params: { bands: 3 } } }),
-    node("f", { position: [-2, 0, 0], asset: { kind: "framed", id: "platonic-dodecahedron", edges: { material: "metal" } }, surface: { shader: "hologram" } }),
+    node("s", {
+      parent: "p",
+      position: [0, 1, 0],
+      asset: { kind: "primitive", id: "platonic-octahedron" },
+      surface: { shader: "toon", params: { bands: 3 } },
+    }),
+    node("f", {
+      position: [-2, 0, 0],
+      asset: { kind: "framed", id: "platonic-dodecahedron", edges: { material: "metal" } },
+      surface: { shader: "hologram" },
+    }),
     node("o", { position: [3, 0, 0], asset: { kind: "object", id: "crystal-cluster" } }),
   ]);
   const ids = ["p", "s", "f", "o"] as const;
@@ -471,11 +600,17 @@ describe("a transform-only update", () => {
   const vec = fc.tuple(number, number, number);
   const changes = fc.record({ position: vec, rotation: vec, scale: vec }, { requiredKeys: [] });
 
-  const same = (now: Set<unknown>, then: Set<unknown>): boolean => now.size === then.size && [...now].every((each) => then.has(each));
+  const same = (now: Set<unknown>, then: Set<unknown>): boolean =>
+    now.size === then.size && [...now].every((each) => then.has(each));
   const closeTo = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 
   /** What the document says a node's own matrix is: position, Euler x, y, z, scale. */
-  const local = (each: SceneNode): Matrix4 => new Matrix4().compose(new Vector3(...each.position), new Quaternion().setFromEuler(new Euler(...each.rotation, "XYZ")), new Vector3(...each.scale));
+  const local = (each: SceneNode): Matrix4 =>
+    new Matrix4().compose(
+      new Vector3(...each.position),
+      new Quaternion().setFromEuler(new Euler(...each.rotation, "XYZ")),
+      new Vector3(...each.scale),
+    );
 
   it("moves, turns and scales any node over and over, and back, and builds and frees nothing: the same objects, geometries and materials throughout", async () => {
     const built = createScene(family, { palette: neutral.scene });
@@ -519,7 +654,10 @@ describe("a transform-only update", () => {
         current = edited.scene;
         await built.update(current);
         built.root.updateMatrixWorld(true);
-        const [parent, child] = [current.nodes.find((each) => each.id === "p"), current.nodes.find((each) => each.id === "s")];
+        const [parent, child] = [
+          current.nodes.find((each) => each.id === "p"),
+          current.nodes.find((each) => each.id === "s"),
+        ];
         if (parent === undefined || child === undefined) throw new Error("the family lost a node");
         const expected = local(parent).multiply(local(child)).toArray();
         const actual = built.root.getObjectByName("s")?.matrixWorld.toArray() ?? [];
@@ -534,14 +672,24 @@ describe("a transform-only update", () => {
   it("leaves a shader's parameters and the look alone while a node moves", async () => {
     const built = createScene(family, { palette: neutral.scene });
     await built.ready;
-    const colours = meshesOf(built.root).map((mesh) => (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material) => (material instanceof MeshPhysicalMaterial ? material.color.getHexString() : "")));
+    const colours = meshesOf(built.root).map((mesh) =>
+      (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material) =>
+        material instanceof MeshPhysicalMaterial ? material.color.getHexString() : "",
+      ),
+    );
     for (let step = 1; step <= 5; step += 1) {
       const edited = setTransform(family, "s", { position: [step, 0, 0], scale: [step, step, step] });
       if (!edited.ok) throw new Error(JSON.stringify(edited.issues));
       // eslint-disable-next-line no-await-in-loop -- the updates are one gesture after another
       await built.update(edited.scene);
     }
-    expect(meshesOf(built.root).map((mesh) => (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material) => (material instanceof MeshPhysicalMaterial ? material.color.getHexString() : "")))).toEqual(colours);
+    expect(
+      meshesOf(built.root).map((mesh) =>
+        (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material) =>
+          material instanceof MeshPhysicalMaterial ? material.color.getHexString() : "",
+        ),
+      ),
+    ).toEqual(colours);
     built.dispose();
   });
 });
@@ -571,7 +719,8 @@ describe("effectTargets", () => {
       }
       return {
         ScreenEffects,
-        stackStructure: (stack: readonly { readonly id: string }[], reduced: boolean): string => `${String(reduced)}:${stack.map((effect) => effect.id).join(",")}`,
+        stackStructure: (stack: readonly { readonly id: string }[], reduced: boolean): string =>
+          `${String(reduced)}:${stack.map((effect) => effect.id).join(",")}`,
         stackValues: (): Record<string, never> => ({}),
         applyPalette: (): void => undefined,
       };
@@ -590,7 +739,10 @@ describe("effectTargets", () => {
     const Webgpu = await import("three/webgpu");
     // What `createScene` asks of a renderer when it draws: its size and a frame. The real one needs a GPU.
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a stand-in for a renderer, which needs a GPU: it is what the type asks for, and has the two methods the scene calls
-    renderer = Object.assign(Object.create(Webgpu.WebGPURenderer.prototype) as WebGPURenderer, { getSize: (target: { set: (x: number, y: number) => unknown }) => target.set(512, 512), render: () => undefined });
+    renderer = Object.assign(Object.create(Webgpu.WebGPURenderer.prototype) as WebGPURenderer, {
+      getSize: (target: { set: (x: number, y: number) => unknown }) => target.set(512, 512),
+      render: () => undefined,
+    });
   });
   afterAll(() => {
     vi.doUnmock("@hedronite/lts-postfx/three");
@@ -629,7 +781,9 @@ describe("effectTargets", () => {
     await drawn.update(same);
     await drawn.update(ok(setInk(same, "accent")));
     drawn.setLook(neutral.scene);
-    await drawn.update(ok(setTransform(same, "a", { position: [1, 2, 3], rotation: [0.1, 0.2, 0.3], scale: [2, 2, 2] })));
+    await drawn.update(
+      ok(setTransform(same, "a", { position: [1, 2, 3], rotation: [0.1, 0.2, 0.3], scale: [2, 2, 2] })),
+    );
     drawn.setPointer?.({ x: 0.5, y: 0.5 });
     drawn.render?.(0.016);
     expect(targets()).toEqual(first);
@@ -646,16 +800,27 @@ describe("effectTargets", () => {
   });
 });
 
-
 describe("the document's motion", () => {
   /** A document whose one node stands at [0, 0.6, 0], with a track that would move it and a rest pose of [0, 0, 0]. */
   const moving = (): SceneDocument =>
     scene([node("hero", { position: [0, 0.6, 0] })], {
-      tracks: [{ id: "rise", target: "node.hero.position", keyframes: [{ time: 0, value: [0, 0, 0], easing: "linear" }, { time: 1, value: [0, 0.6, 0], easing: "linear" }], driver: "time", trigger: "load" }],
+      tracks: [
+        {
+          id: "rise",
+          target: "node.hero.position",
+          keyframes: [
+            { time: 0, value: [0, 0, 0], easing: "linear" },
+            { time: 1, value: [0, 0.6, 0], easing: "linear" },
+          ],
+          driver: "time",
+          trigger: "load",
+        },
+      ],
       rest: { "node.hero.position": [0, 0, 0] },
     });
 
-  const heroAt = (built: { readonly root: Object3D }): readonly number[] => built.root.getObjectByName("hero")?.position.toArray() ?? [];
+  const heroAt = (built: { readonly root: Object3D }): readonly number[] =>
+    built.root.getObjectByName("hero")?.position.toArray() ?? [];
 
   it("writes the rest pose before the first step, so a reduced-motion scene shows rest and not the node's own position", async () => {
     const built = createScene(moving(), { palette: neutral.scene, motion: { reducedMotion: true } });
@@ -702,7 +867,9 @@ describe("in-place light recoloring", () => {
     const liveKey = liveRig?.getObjectByName("key");
     await live.update({ ...doc, look: "hedronite" });
     expect(liveRig?.children).toEqual(liveLightsBefore);
-    expect(liveKey instanceof Light && liveKey.color.getHexString()).toBe(new Color(hedronite.scene.key).getHexString());
+    expect(liveKey instanceof Light && liveKey.color.getHexString()).toBe(
+      new Color(hedronite.scene.key).getHexString(),
+    );
 
     built.dispose();
     live.dispose();
@@ -783,7 +950,11 @@ describe("procedural rooms, PMREM disposal, and CC0 HDRI fallback", () => {
       },
     });
 
-    const drawn = threeMod.createScene(scene([node("a")], { environment: { kind: "studio" } }), { palette: neutral.scene, renderer, hdriLoader: syntheticLoader });
+    const drawn = threeMod.createScene(scene([node("a")], { environment: { kind: "studio" } }), {
+      palette: neutral.scene,
+      renderer,
+      hdriLoader: syntheticLoader,
+    });
     await drawn.ready;
     drawn.render?.(0.016);
     const stageScene = scenesSeen[0];
@@ -811,18 +982,30 @@ describe("procedural rooms, PMREM disposal, and CC0 HDRI fallback", () => {
     expect(bakes[2]?.kind).toBe("room-dusk");
 
     // In-memory synthetic HDRI upgrades cleanly and disposes the temporary equirectangular texture + previous room target.
-    await drawn.update(scene([node("a")], { environment: { kind: "noir", hdri: { url: dataUri, license: "CC0-1.0", credit: "Synthetic Test" } } }));
+    await drawn.update(
+      scene([node("a")], {
+        environment: { kind: "noir", hdri: { url: dataUri, license: "CC0-1.0", credit: "Synthetic Test" } },
+      }),
+    );
     expect(equirectDisposed).toBe(true);
     expect(bakes[2]?.disposed).toBe(true);
     expect(bakes[3]?.isHdri).toBe(true);
     expect(stageScene?.environment).toBe(bakes[3]?.texture);
 
     // Offline / failing HDRI falls back gracefully to procedural room without rejecting update.
-    const failing = threeMod.createScene(scene([node("a")], { environment: { kind: "noir", hdri: { url: "https://offline.invalid/nope.hdr", license: "CC0-1.0", credit: "Offline Test" } } }), {
-      palette: neutral.scene,
-      renderer,
-      hdriLoader: async () => Promise.reject(new Error("offline")),
-    });
+    const failing = threeMod.createScene(
+      scene([node("a")], {
+        environment: {
+          kind: "noir",
+          hdri: { url: "https://offline.invalid/nope.hdr", license: "CC0-1.0", credit: "Offline Test" },
+        },
+      }),
+      {
+        palette: neutral.scene,
+        renderer,
+        hdriLoader: async () => Promise.reject(new Error("offline")),
+      },
+    );
     await expect(failing.ready).resolves.toBeUndefined();
     expect(bakes[4]?.kind).toBe("room-noir");
     expect(bakes[4]?.isHdri).toBe(false);
@@ -946,7 +1129,11 @@ describe("environment swaps that overtake one another", () => {
         seen.push(s);
       },
     });
-    const handle = threeMod.createScene(doc(environment), { palette: neutral.scene, renderer, ...(hdriLoader === undefined ? {} : { hdriLoader }) });
+    const handle = threeMod.createScene(doc(environment), {
+      palette: neutral.scene,
+      renderer,
+      ...(hdriLoader === undefined ? {} : { hdriLoader }),
+    });
     const shown = (): string | undefined => {
       handle.render?.(0.016);
       const texture = seen.at(-1)?.environment;
@@ -1104,7 +1291,9 @@ describe("environment swaps that overtake one another", () => {
 
     it("toggles soft shadows, mesh castShadow/receiveShadow, shadow catcher, and disposes cleanly", async () => {
       const { renderer } = makeRenderer();
-      const handle = threeMod.createScene(stageDoc({ quality: "full", shadows: { enabled: true, catcher: true } }), { renderer });
+      const handle = threeMod.createScene(stageDoc({ quality: "full", shadows: { enabled: true, catcher: true } }), {
+        renderer,
+      });
       await handle.ready;
 
       const key = handle.root.getObjectByName("key");
@@ -1181,7 +1370,9 @@ describe("environment swaps that overtake one another", () => {
 
     it("disposes the key light once when shadows go off after they were on", async () => {
       const { renderer } = makeRenderer();
-      const handle = createScene(stageDoc({ quality: "full", shadows: { enabled: true, catcher: false } }), { renderer });
+      const handle = createScene(stageDoc({ quality: "full", shadows: { enabled: true, catcher: false } }), {
+        renderer,
+      });
       await handle.ready;
       const key = handle.root.getObjectByName("key");
       if (!(key instanceof Light)) throw new Error("missing key");
@@ -1200,7 +1391,10 @@ describe("environment swaps that overtake one another", () => {
         ...stageDoc(stage),
         lights: { rig: "studio", intensity },
       });
-      const handle = threeMod.createScene(docWithIntensity(1, { quality: "full", shadows: { enabled: true, catcher: false } }), { renderer });
+      const handle = threeMod.createScene(
+        docWithIntensity(1, { quality: "full", shadows: { enabled: true, catcher: false } }),
+        { renderer },
+      );
       await handle.ready;
 
       const firstKey = handle.root.getObjectByName("key");
@@ -1232,7 +1426,11 @@ describe("environment swaps that overtake one another", () => {
     it("builds bloom and dof targets on full quality, updates uniformly, and disables under lite with zero leaks", async () => {
       const { renderer } = makeRenderer();
       const handle = threeMod.createScene(
-        stageDoc({ quality: "full", bloom: { enabled: true, threshold: 5, gain: 0.22, radius: 0.35 }, dof: { enabled: true, focus: 5.5, aperture: 1, focalLength: 2.5 } }),
+        stageDoc({
+          quality: "full",
+          bloom: { enabled: true, threshold: 5, gain: 0.22, radius: 0.35 },
+          dof: { enabled: true, focus: 5.5, aperture: 1, focalLength: 2.5 },
+        }),
         { renderer },
       );
       await handle.ready;
@@ -1241,12 +1439,22 @@ describe("environment swaps that overtake one another", () => {
 
       // Updating bloom/dof parameters reuses the same pipeline targets without reallocating.
       await handle.update(
-        stageDoc({ quality: "full", bloom: { enabled: true, threshold: 3, gain: 0.4, radius: 0.5 }, dof: { enabled: true, focus: 7, aperture: 1.5, focalLength: 3 } }),
+        stageDoc({
+          quality: "full",
+          bloom: { enabled: true, threshold: 3, gain: 0.4, radius: 0.5 },
+          dof: { enabled: true, focus: 7, aperture: 1.5, focalLength: 3 },
+        }),
       );
       expect(handle.effectTargets?.()).toEqual(initialTargets);
 
       // Switching to lite tears down bloom/dof targets cleanly.
-      await handle.update(stageDoc({ quality: "lite", bloom: { enabled: true, threshold: 5, gain: 0.22, radius: 0.35 }, dof: { enabled: true, focus: 5.5, aperture: 1, focalLength: 2.5 } }));
+      await handle.update(
+        stageDoc({
+          quality: "lite",
+          bloom: { enabled: true, threshold: 5, gain: 0.22, radius: 0.35 },
+          dof: { enabled: true, focus: 5.5, aperture: 1, focalLength: 2.5 },
+        }),
+      );
       expect(handle.effectTargets?.()).toEqual(initialTargets);
       handle.dispose();
     });
@@ -1300,10 +1508,15 @@ describe("the build-start counter", () => {
 });
 
 describe("a finish's parameters move in place", () => {
-  const frost = (strength: number): NonNullable<SceneNode["surface"]> => ({ material: "glass", finish: { id: "frost", params: { scale: 8, strength } } });
+  const frost = (strength: number): NonNullable<SceneNode["surface"]> => ({
+    material: "glass",
+    finish: { id: "frost", params: { scale: 8, strength } },
+  });
   const plain: NonNullable<SceneNode["surface"]> = { material: "glass" };
-  const doc = (surface: NonNullable<SceneNode["surface"]>): SceneDocument => scene([node("ball", { asset: { kind: "primitive", id: "platonic-icosahedron" }, surface })]);
-  const materialsOf = (root: Object3D): Material[] => meshesOf(root).flatMap((mesh): Material[] => (Array.isArray(mesh.material) ? mesh.material : [mesh.material]));
+  const doc = (surface: NonNullable<SceneNode["surface"]>): SceneDocument =>
+    scene([node("ball", { asset: { kind: "primitive", id: "platonic-icosahedron" }, surface })]);
+  const materialsOf = (root: Object3D): Material[] =>
+    meshesOf(root).flatMap((mesh): Material[] => (Array.isArray(mesh.material) ? mesh.material : [mesh.material]));
 
   beforeEach(() => {
     made.handles.length = 0;
@@ -1321,7 +1534,10 @@ describe("a finish's parameters move in place", () => {
   });
 
   it("sets a parameter taken out of the document back to its default, in place", async () => {
-    const built = createScene(doc({ material: "glass", finish: { id: "frost", params: { scale: 12, strength: 0.8 } } }), { palette: neutral.scene });
+    const built = createScene(
+      doc({ material: "glass", finish: { id: "frost", params: { scale: 12, strength: 0.8 } } }),
+      { palette: neutral.scene },
+    );
     await built.ready;
     const before = identities(built.root);
     await built.update(doc({ material: "glass", finish: { id: "frost", params: { strength: 0.8 } } }));

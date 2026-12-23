@@ -93,11 +93,34 @@ interface Bundle {
 const bundles: Readonly<Record<string, Bundle>> = {
   "catalog-gallery": { dist: "apps/catalog/dist", pages: ["index.html"] },
   "catalog-embed": { dist: "apps/catalog/dist", pages: ["embed.html"] },
-  "catalog-3d": { dist: "apps/catalog/dist", pages: ["index.html", "embed.html"], carries: ["isObject3D", "isWebGPURenderer"], shell: "index.html", exclude: ["Playground", "PlaygroundStage", "credits", "emit"], opened: ["DetailDialog"] },
+  "catalog-3d": {
+    dist: "apps/catalog/dist",
+    pages: ["index.html", "embed.html"],
+    carries: ["isObject3D", "isWebGPURenderer"],
+    shell: "index.html",
+    exclude: ["Playground", "PlaygroundStage", "credits", "emit"],
+    opened: ["DetailDialog"],
+  },
   "catalog-detail": { dist: "apps/catalog/dist", pages: ["index.html"], chunk: "DetailDialog" },
-  "catalog-panel": { dist: "apps/catalog/dist", pages: ["index.html"], chunk: "ParameterPanel", opened: ["DetailDialog"] },
-  "catalog-playground": { dist: "apps/catalog/dist", pages: ["index.html"], chunk: ["Playground", "PlaygroundStage"], chunkLazy: true, opened: ["DetailDialog"] },
-  "catalog-export": { dist: "apps/catalog/dist", pages: ["index.html"], chunk: ["credits", "emit"], chunkShell: ["emit"] },
+  "catalog-panel": {
+    dist: "apps/catalog/dist",
+    pages: ["index.html"],
+    chunk: "ParameterPanel",
+    opened: ["DetailDialog"],
+  },
+  "catalog-playground": {
+    dist: "apps/catalog/dist",
+    pages: ["index.html"],
+    chunk: ["Playground", "PlaygroundStage"],
+    chunkLazy: true,
+    opened: ["DetailDialog"],
+  },
+  "catalog-export": {
+    dist: "apps/catalog/dist",
+    pages: ["index.html"],
+    chunk: ["credits", "emit"],
+    chunkShell: ["emit"],
+  },
   "site-island": { dist: "apps/site/dist", pages: ["index.html"] },
   "catalog-still": { dist: "apps/catalog/dist", pages: ["still.html"], past: "index.html" },
   "catalog-probe": { dist: "apps/catalog/dist", pages: ["finish-probe.html"] },
@@ -106,7 +129,12 @@ const bundles: Readonly<Record<string, Bundle>> = {
   "site-lazy": { dist: "apps/site/dist", pages: ["index.html"], rest: true },
   // The scene element: what a page loads for it (the class, its observers and the poster), and the chunk set it imports when it is about to be seen (three, the builder, zod).
   "scene-element": { dist: "apps/catalog/dist", pages: ["element.html"] },
-  "scene-element-3d": { dist: "apps/catalog/dist", pages: ["element.html"], carries: ["isObject3D", "isWebGPURenderer"], shell: "element.html" },
+  "scene-element-3d": {
+    dist: "apps/catalog/dist",
+    pages: ["element.html"],
+    carries: ["isObject3D", "isWebGPURenderer"],
+    shell: "element.html",
+  },
 };
 
 /** A stylesheet line: the `<link rel="stylesheet">` files a page loads, counted once each. */
@@ -123,7 +151,8 @@ const styles: Readonly<Record<string, StyleLine>> = {
   "site-css": { dist: "apps/site/dist", pages: ["index.html"] },
 };
 
-const gzipBytes = (files: readonly string[]): number => files.reduce((sum, file) => sum + gzipSync(readFileSync(file), { level: 9 }).length, 0);
+const gzipBytes = (files: readonly string[]): number =>
+  files.reduce((sum, file) => sum + gzipSync(readFileSync(file), { level: 9 }).length, 0);
 
 /** The `<link>` tags of a page, each as its attributes in any order and quoting. */
 function linkStylesheets(dist: string, page: string): string[] {
@@ -189,17 +218,24 @@ function closure(starts: readonly string[], lazy: boolean, skip: ReadonlySet<str
     if (seen.has(file) || skip.has(file) || !existsSync(file)) return;
     seen.add(file);
     const source = readFileSync(file, "utf8");
-    for (const pattern of lazy ? [staticImport, dynamicImport] : [staticImport]) for (const match of source.matchAll(pattern)) visit(resolve(dirname(file), match[1] ?? ""));
+    for (const pattern of lazy ? [staticImport, dynamicImport] : [staticImport])
+      for (const match of source.matchAll(pattern)) visit(resolve(dirname(file), match[1] ?? ""));
   };
   starts.forEach(visit);
   return seen;
 }
 
 /** The files the pages' HTML pulls in as scripts, with every file those import statically. */
-const reach = (dist: string, pages: readonly string[]): string[] => [...closure(pageScripts(dist, pages), false)].sort();
+const reach = (dist: string, pages: readonly string[]): string[] =>
+  [...closure(pageScripts(dist, pages), false)].sort();
 
 /** `shell` and, for each lazy chunk of `shellPage` named in `opened`, that chunk and what it imports statically. */
-function withOpened(dist: string, shellPage: string, shell: ReadonlySet<string>, opened: readonly string[]): Set<string> {
+function withOpened(
+  dist: string,
+  shellPage: string,
+  shell: ReadonlySet<string>,
+  opened: readonly string[],
+): Set<string> {
   if (opened.length === 0) return new Set(shell);
   const named = chunkPattern(opened);
   const chunks = [...closure(pageScripts(dist, [shellPage]), true)].filter((file) => named.test(basename(file)));
@@ -215,12 +251,29 @@ function withOpened(dist: string, shellPage: string, shell: ReadonlySet<string>,
  * builders). The set is everything the entries reach past the shell, so a chunk the markers do not see (a loader, an
  * environment map, a descriptor chunk) is still counted.
  */
-function reachThreeDWalked(dist: string, pages: readonly string[], markers: readonly string[], shellPage: string, opened: readonly string[]): readonly string[] {
-  const carries = (files: Iterable<string>): boolean => [...files].some((file) => markers.some((marker) => readFileSync(file, "utf8").includes(marker)));
+function reachThreeDWalked(
+  dist: string,
+  pages: readonly string[],
+  markers: readonly string[],
+  shellPage: string,
+  opened: readonly string[],
+): readonly string[] {
+  const carries = (files: Iterable<string>): boolean =>
+    [...files].some((file) => markers.some((marker) => readFileSync(file, "utf8").includes(marker)));
   const scripts = pageScripts(dist, pages);
-  const shell = withOpened(dist, shellPage, closure(pageScripts(dist, [shellPage]).filter((script) => !carries(closure([script], false))), false), opened);
+  const shell = withOpened(
+    dist,
+    shellPage,
+    closure(
+      pageScripts(dist, [shellPage]).filter((script) => !carries(closure([script], false))),
+      false,
+    ),
+    opened,
+  );
   const lazyTargets = new Set<string>();
-  for (const file of shell) for (const match of readFileSync(file, "utf8").matchAll(dynamicImport)) lazyTargets.add(resolve(dirname(file), match[1] ?? ""));
+  for (const file of shell)
+    for (const match of readFileSync(file, "utf8").matchAll(dynamicImport))
+      lazyTargets.add(resolve(dirname(file), match[1] ?? ""));
   const entries = [
     ...scripts.filter((script) => !shell.has(script) && carries(closure([script], false))),
     ...[...lazyTargets].filter((target) => carries(closure([target], true, shell))),
@@ -228,11 +281,20 @@ function reachThreeDWalked(dist: string, pages: readonly string[], markers: read
   return [...closure(entries, true, shell)].sort();
 }
 
-function reachThreeD(dist: string, pages: readonly string[], markers: readonly string[], shellPage: string, exclude: readonly string[] = [], opened: readonly string[] = []): string[] {
+function reachThreeD(
+  dist: string,
+  pages: readonly string[],
+  markers: readonly string[],
+  shellPage: string,
+  exclude: readonly string[] = [],
+  opened: readonly string[] = [],
+): string[] {
   const excluded = exclude.length === 0 ? undefined : chunkPattern(exclude);
   const isExcluded = (file: string): boolean => excluded?.test(basename(file)) ?? false;
   // Exclude from counting, never from the walk: any lazy chunk reached only through an excluded route still counts in catalog-3d.
-  return reachThreeDWalked(dist, pages, markers, shellPage, opened).filter((file) => !isExcluded(file)).sort();
+  return reachThreeDWalked(dist, pages, markers, shellPage, opened)
+    .filter((file) => !isExcluded(file))
+    .sort();
 }
 
 /** Lazy chunk sets: every chunk whose basename matches one of `names`, and what those chunks import statically, past the shell. */
@@ -249,7 +311,9 @@ function reachChunks(
   const named = chunkPattern(names);
   const skip = skipLazy.length === 0 ? undefined : chunkPattern(skipLazy);
   const shellOnly = shellChunks.length === 0 ? undefined : chunkPattern(shellChunks);
-  const targets = [...closure(pageScripts(dist, [shellPage]), true)].filter((file) => !shell.has(file) && named.test(basename(file)));
+  const targets = [...closure(pageScripts(dist, [shellPage]), true)].filter(
+    (file) => !shell.has(file) && named.test(basename(file)),
+  );
   const bare: string[] = [];
   const follow: string[] = [];
   for (const file of targets) {
@@ -269,7 +333,8 @@ export const bundleDists = (): readonly string[] => [...new Set(Object.values(bu
 /** JS the 3D walk follows but no budget line counts (excluded lazy chunks must appear on their own line). */
 export function unmeasuredReachable(root: string): readonly string[] {
   const measured = new Set<string>();
-  for (const bundle of Object.values(measureBundles(root))) for (const rel of bundle.files) measured.add(resolve(root, rel));
+  for (const bundle of Object.values(measureBundles(root)))
+    for (const rel of bundle.files) measured.add(resolve(root, rel));
   // Every page of every shipped dist, each walked through its static and lazy imports: a file any page can fetch and no
   // line counts is the hole this reports, whether it carries three or a vendored document.
   const dists = bundleDists();
@@ -303,7 +368,9 @@ export function unmeasuredProblems(root: string): readonly string[] {
 }
 
 /** What `validate` reports for its sizes: the guard and the walk first, the budget rows only when every dist is there. */
-export async function validateSizes(root: string): Promise<{ readonly rows: readonly Row[]; readonly problems: readonly string[] }> {
+export async function validateSizes(
+  root: string,
+): Promise<{ readonly rows: readonly Row[]; readonly problems: readonly string[] }> {
   const unmeasured = unmeasuredProblems(root);
   if (unmeasured.length > 0) return { rows: [], problems: unmeasured };
   const sizes = await checkSizes(root);
@@ -321,7 +388,8 @@ const reachPast = (dist: string, pages: readonly string[], past: string): string
 };
 
 /** Every file a page reaches, static and lazy: the whole of what opening it can fetch. */
-const reachEverything = (dist: string, pages: readonly string[]): string[] => [...closure(pageScripts(dist, pages), true)].sort();
+const reachEverything = (dist: string, pages: readonly string[]): string[] =>
+  [...closure(pageScripts(dist, pages), true)].sort();
 
 export function measureBundles(root: string): Readonly<Record<string, BundleSize>> {
   const measured = new Map<string, string[]>();
@@ -353,7 +421,10 @@ export function measureBundles(root: string): Readonly<Record<string, BundleSize
     if (bundle.rest !== true) continue;
     const dist = join(root, bundle.dist);
     if (!existsSync(dist)) throw new Error(`${id}: no build output at ${bundle.dist}; run \`bun run build\``);
-    measured.set(id, reachEverything(dist, bundle.pages).filter((file) => !counted.has(file)));
+    measured.set(
+      id,
+      reachEverything(dist, bundle.pages).filter((file) => !counted.has(file)),
+    );
   }
   return Object.fromEntries(
     [...measured].map(([id, files]): readonly [string, BundleSize] => [
@@ -371,7 +442,10 @@ export function measureStyles(root: string): Readonly<Record<string, BundleSize>
     const dist = join(root, line.dist);
     if (!existsSync(dist)) throw new Error(`${id}: no build output at ${line.dist}; run \`bun run build\``);
     const files = [...new Set(pageStyles(dist, line.pages))];
-    if (files.length === 0) throw new Error(`${id}: no stylesheet reachable from its pages; a line that counts nothing is a failure, not a zero`);
+    if (files.length === 0)
+      throw new Error(
+        `${id}: no stylesheet reachable from its pages; a line that counts nothing is a failure, not a zero`,
+      );
     measured[id] = { gzipBytes: gzipBytes(files), files: files.map((file) => file.slice(root.length + 1)) };
   }
   return measured;
@@ -379,7 +453,11 @@ export function measureStyles(root: string): Readonly<Record<string, BundleSize>
 export function measureGoldens(root: string): Readonly<Record<string, GoldenSize>> {
   const sizes = ["e2e/golden", "e2e/scenes"].flatMap((folder) => {
     const directory = join(root, folder);
-    return existsSync(directory) ? readdirSync(directory).filter((name) => name.endsWith(".png")).map((name) => statSync(join(directory, name)).size) : [];
+    return existsSync(directory)
+      ? readdirSync(directory)
+          .filter((name) => name.endsWith(".png"))
+          .map((name) => statSync(join(directory, name)).size)
+      : [];
   });
   return { "e2e-golden": { bytes: sizes.reduce((sum, size) => sum + size, 0), perImageBytes: Math.max(0, ...sizes) } };
 }
@@ -389,22 +467,36 @@ export async function measureIcons(root: string): Promise<Readonly<Record<string
   const file = join(root, "packages/icons/src/packs/hedronite-solids.ts");
   if (!existsSync(file)) return {};
   const text = readFileSync(file, "utf8");
-  const module: unknown = await import(join(root, "packages/icons/dist/packs/hedronite-solids.js")).catch(() => undefined);
+  const module: unknown = await import(join(root, "packages/icons/dist/packs/hedronite-solids.js")).catch(
+    () => undefined,
+  );
   const drawn =
     typeof module === "object" && module !== null && "icons" in module && Array.isArray(module.icons)
-      ? module.icons.filter((icon): icon is { readonly paths: readonly unknown[] } => typeof icon === "object" && icon !== null && "paths" in icon)
+      ? module.icons.filter(
+          (icon): icon is { readonly paths: readonly unknown[] } =>
+            typeof icon === "object" && icon !== null && "paths" in icon,
+        )
       : [];
   const maxPathBytes = drawn.reduce((most, icon) => Math.max(most, JSON.stringify(icon.paths).length), 0);
   return { "hedronite-solids": { count: drawn.length, maxPathBytes, totalBytes: Buffer.byteLength(text, "utf8") } };
 }
 
 /** Measured against budgeted, both ways: a number over its budget, one with no budget, and a budget with nothing measured, are all problems. */
-export function checkAgainst(budgets: Budgets, measured: Measured): { readonly rows: readonly Row[]; readonly problems: readonly string[] } {
+export function checkAgainst(
+  budgets: Budgets,
+  measured: Measured,
+): { readonly rows: readonly Row[]; readonly problems: readonly string[] } {
   const problems: string[] = [];
   const rows: Row[] = [];
   type Numbers = Readonly<Record<string, number>>;
-  const family = (name: "bundle" | "style" | "object" | "golden" | "icon", limits: Readonly<Record<string, Numbers>>, actuals: Readonly<Record<string, Numbers>>, exact: readonly string[] = []): void => {
-    for (const id of Object.keys(limits)) if (!Object.hasOwn(actuals, id)) problems.push(`${id}: budgeted under ${name}s but not measured`);
+  const family = (
+    name: "bundle" | "style" | "object" | "golden" | "icon",
+    limits: Readonly<Record<string, Numbers>>,
+    actuals: Readonly<Record<string, Numbers>>,
+    exact: readonly string[] = [],
+  ): void => {
+    for (const id of Object.keys(limits))
+      if (!Object.hasOwn(actuals, id)) problems.push(`${id}: budgeted under ${name}s but not measured`);
     for (const [id, actual] of Object.entries(actuals)) {
       const limit = limits[id];
       if (limit === undefined) {
@@ -420,35 +512,93 @@ export function checkAgainst(budgets: Budgets, measured: Measured): { readonly r
             : typeof chunk === "string"
               ? `chunk "${chunk}"`
               : `chunks ${chunk.map((name) => `"${name}"`).join(", ")}`;
-        problems.push(label === undefined ? `${id}: measured no files` : `${id}: measured no files (${label} not found)`);
+        problems.push(
+          label === undefined ? `${id}: measured no files` : `${id}: measured no files (${label} not found)`,
+        );
       }
       const checks = Object.entries(limit).map(([key, budget]): Check => {
         const value = actual[key] ?? Infinity;
         // A count ceiling with no slack is an equality: a 36th icon is a change to the pack, not a rounding.
         return { key, actual: value, budget, ok: !empty && (exact.includes(key) ? value === budget : value <= budget) };
       });
-      for (const check of checks) if (check.actual > check.budget) problems.push(`${id}: ${check.key} ${String(check.actual)} > budget ${String(check.budget)}`);
+      for (const check of checks)
+        if (check.actual > check.budget)
+          problems.push(`${id}: ${check.key} ${String(check.actual)} > budget ${String(check.budget)}`);
       rows.push({ family: name, id, ok: !empty && checks.every((check) => check.ok), checks });
     }
   };
-  family("bundle", budgets.bundles, Object.fromEntries(Object.entries(measured.bundles).map(([id, size]) => [id, { gzipBytes: size.gzipBytes }])));
-  family("style", budgets.styles, Object.fromEntries(Object.entries(measured.styles).map(([id, size]) => [id, { gzipBytes: size.gzipBytes }])));
-  family("object", budgets.objects, Object.fromEntries(Object.entries(measured.objects).map(([id, counts]) => [id, { drawCalls: counts.drawCalls, triangles: counts.triangles }])));
-  family("golden", budgets.goldens, Object.fromEntries(Object.entries(measured.goldens).map(([id, size]) => [id, { bytes: size.bytes, perImageBytes: size.perImageBytes }])));
-  family("icon", budgets.icons ?? {}, Object.fromEntries(Object.entries(measured.icons ?? {}).map(([id, size]) => [id, { count: size.count, maxPathBytes: size.maxPathBytes, totalBytes: size.totalBytes }])), ["count"]);
+  family(
+    "bundle",
+    budgets.bundles,
+    Object.fromEntries(Object.entries(measured.bundles).map(([id, size]) => [id, { gzipBytes: size.gzipBytes }])),
+  );
+  family(
+    "style",
+    budgets.styles,
+    Object.fromEntries(Object.entries(measured.styles).map(([id, size]) => [id, { gzipBytes: size.gzipBytes }])),
+  );
+  family(
+    "object",
+    budgets.objects,
+    Object.fromEntries(
+      Object.entries(measured.objects).map(([id, counts]) => [
+        id,
+        { drawCalls: counts.drawCalls, triangles: counts.triangles },
+      ]),
+    ),
+  );
+  family(
+    "golden",
+    budgets.goldens,
+    Object.fromEntries(
+      Object.entries(measured.goldens).map(([id, size]) => [
+        id,
+        { bytes: size.bytes, perImageBytes: size.perImageBytes },
+      ]),
+    ),
+  );
+  family(
+    "icon",
+    budgets.icons ?? {},
+    Object.fromEntries(
+      Object.entries(measured.icons ?? {}).map(([id, size]) => [
+        id,
+        { count: size.count, maxPathBytes: size.maxPathBytes, totalBytes: size.totalBytes },
+      ]),
+    ),
+    ["count"],
+  );
   return { rows, problems };
 }
 
 /** Measures, writes tools/assets/sizes.json, and returns what is wrong. */
-export async function checkSizes(root: string): Promise<{ readonly rows: readonly Row[]; readonly problems: readonly string[] }> {
-  const measured: Measured = { bundles: measureBundles(root), styles: measureStyles(root), objects: measureObjects(), goldens: measureGoldens(root), icons: await measureIcons(root) };
+export async function checkSizes(
+  root: string,
+): Promise<{ readonly rows: readonly Row[]; readonly problems: readonly string[] }> {
+  const measured: Measured = {
+    bundles: measureBundles(root),
+    styles: measureStyles(root),
+    objects: measureObjects(),
+    goldens: measureGoldens(root),
+    icons: await measureIcons(root),
+  };
   await writeFile(join(root, "tools/assets/sizes.json"), `${JSON.stringify(measured, null, 2)}\n`);
   return checkAgainst(await loadBudgets(root), measured);
 }
 
 if (import.meta.main) {
   const { rows, problems } = await checkSizes(resolve(import.meta.dirname, "../../.."));
-  console.table(rows.flatMap((row) => row.checks.map((check) => ({ id: row.id, key: check.key, actual: check.actual, budget: check.budget, ok: check.ok }))));
+  console.table(
+    rows.flatMap((row) =>
+      row.checks.map((check) => ({
+        id: row.id,
+        key: check.key,
+        actual: check.actual,
+        budget: check.budget,
+        ok: check.ok,
+      })),
+    ),
+  );
   if (problems.length > 0) {
     console.error(`Over budget:\n  ${problems.join("\n  ")}`);
     process.exit(1);

@@ -8,8 +8,10 @@ export type App = "catalog" | "site";
 
 /** The platform differences that are allowed, and why each exists. There are no others: a new one is a decision, not a row. */
 export const reasons = {
-  prettyUrl: "Pages redirects .html files and index.html to the path without it, and serves the page there; the path cannot be kept",
-  cacheDefault: "Pages sends its own revalidate Cache-Control on an unhashed 200 for which _headers sets none, where Caddy sends none",
+  prettyUrl:
+    "Pages redirects .html files and index.html to the path without it, and serves the page there; the path cannot be kept",
+  cacheDefault:
+    "Pages sends its own revalidate Cache-Control on an unhashed 200 for which _headers sets none, where Caddy sends none",
   notFoundPage: "Pages sends its 404 page where Caddy sends an empty body; the status is 404 on both",
 } as const;
 
@@ -59,18 +61,44 @@ export const pagesOnly: Readonly<Record<App, readonly string[]>> = {
   site: ["/_headers", "/404.html"],
 };
 
-const headersOf = (app: App, cache?: string): Headers => ({ ...security, "content-security-policy": policies[app], ...(cache === undefined ? {} : { "cache-control": cache }) });
+const headersOf = (app: App, cache?: string): Headers => ({
+  ...security,
+  "content-security-policy": policies[app],
+  ...(cache === undefined ? {} : { "cache-control": cache }),
+});
 
-const side = (app: App, status: number, body: Body, cache?: string, location?: string): Side => ({ status, body, ...(location === undefined ? {} : { location }), headers: headersOf(app, cache) });
+const side = (app: App, status: number, body: Body, cache?: string, location?: string): Side => ({
+  status,
+  body,
+  ...(location === undefined ? {} : { location }),
+  headers: headersOf(app, cache),
+});
 
 /** Both hosts answer alike. */
-const same = (app: App, path: string, status: number, body: Body, cache?: string): Row => ({ app, path, caddy: side(app, status, body, cache), pages: side(app, status, body, cache) });
+const same = (app: App, path: string, status: number, body: Body, cache?: string): Row => ({
+  app,
+  path,
+  caddy: side(app, status, body, cache),
+  pages: side(app, status, body, cache),
+});
 
 /** An unhashed file or page: the same on both but for Pages' own Cache-Control. */
-const unhashed = (app: App, path: string, body: Body): Row => ({ app, path, caddy: side(app, 200, body), pages: side(app, 200, body, revalidate), why: { "cache-control": "cacheDefault" } });
+const unhashed = (app: App, path: string, body: Body): Row => ({
+  app,
+  path,
+  caddy: side(app, 200, body),
+  pages: side(app, 200, body, revalidate),
+  why: { "cache-control": "cacheDefault" },
+});
 
 /** A 404 on both, with Pages' page as the body. */
-const missing = (app: App, path: string): Row => ({ app, path, caddy: side(app, 404, "empty", noStore), pages: side(app, 404, "notFound", noStore), why: { body: "notFoundPage" } });
+const missing = (app: App, path: string): Row => ({
+  app,
+  path,
+  caddy: side(app, 404, "empty", noStore),
+  pages: side(app, 404, "notFound", noStore),
+  why: { body: "notFoundPage" },
+});
 
 /** A path Caddy answers with a file (200) and Pages redirects to its extensionless form. */
 const redirected = (app: App, path: string, to: string, body: Body, reason: Reason, cache?: string): Row => ({
@@ -100,7 +128,13 @@ const catalog: readonly Row[] = [
   redirected("catalog", "/embed.html", "/embed", "file", "prettyUrl"),
   redirected("catalog", "/element.html", "/element", "file", "prettyUrl"),
   redirected("catalog", "/still.html", "/still", "file", "prettyUrl"),
-  { app: "catalog", path: "/embed", caddy: side("catalog", 200, "index"), pages: side("catalog", 200, "file", revalidate), why: { body: "prettyUrl", "cache-control": "cacheDefault" } },
+  {
+    app: "catalog",
+    path: "/embed",
+    caddy: side("catalog", 200, "index"),
+    pages: side("catalog", 200, "file", revalidate),
+    why: { body: "prettyUrl", "cache-control": "cacheDefault" },
+  },
   unhashed("catalog", "/missing.html", "index"),
 ];
 
@@ -135,7 +169,12 @@ export function comparable(answer: Answer | Side): Side {
     const value = Object.entries(answer.headers).find(([key]) => key === name)?.[1];
     if (value !== undefined) headers[name] = value;
   }
-  return { status: answer.status, body: answer.body, ...(answer.location === undefined ? {} : { location: answer.location }), headers };
+  return {
+    status: answer.status,
+    body: answer.body,
+    ...(answer.location === undefined ? {} : { location: answer.location }),
+    headers,
+  };
 }
 
 /** The fields in which a row's two hosts differ, a header by its name. */

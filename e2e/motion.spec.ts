@@ -13,15 +13,44 @@ const turning = {
   version: 2,
   look: "neutral",
   seed: 0,
-  nodes: [{ id: "turning", parent: null, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], asset: { kind: "primitive", id: "platonic-cube" }, surface: { material: "metal" } }],
+  nodes: [
+    {
+      id: "turning",
+      parent: null,
+      position: [0, 0, 0],
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+      asset: { kind: "primitive", id: "platonic-cube" },
+      surface: { material: "metal" },
+    },
+  ],
   lights: { rig: "studio", intensity: 1 },
   environment: { kind: "studio" },
   camera: { position: [0, 1.6, 4.4], target: [0, 0, 0], fov: 40 },
   effects: [],
   ink: "look",
   tracks: [
-    { id: "spin", target: "node.turning.rotation", keyframes: [{ time: 0, value: [0, 0, 0], easing: "linear" }, { time: 4, value: [0, 6.2832, 0], easing: "linear" }], driver: "time", trigger: "load" },
-    { id: "bob", target: "node.turning.position", keyframes: [{ time: 0, value: [0, 0, 0], easing: "linear" }, { time: 1, value: [0, 0.24, 0], easing: "linear" }, { time: 2, value: [0, 0, 0] }], driver: "time", trigger: "load" },
+    {
+      id: "spin",
+      target: "node.turning.rotation",
+      keyframes: [
+        { time: 0, value: [0, 0, 0], easing: "linear" },
+        { time: 4, value: [0, 6.2832, 0], easing: "linear" },
+      ],
+      driver: "time",
+      trigger: "load",
+    },
+    {
+      id: "bob",
+      target: "node.turning.position",
+      keyframes: [
+        { time: 0, value: [0, 0, 0], easing: "linear" },
+        { time: 1, value: [0, 0.24, 0], easing: "linear" },
+        { time: 2, value: [0, 0, 0] },
+      ],
+      driver: "time",
+      trigger: "load",
+    },
   ],
   clips: [{ id: "turn", tracks: ["spin", "bob"], easing: "linear" }],
   rest: { "node.turning.rotation": [0, 0, 0], "node.turning.position": [0, 0, 0] },
@@ -38,7 +67,12 @@ const turningFile = (): { readonly name: string; readonly mimeType: string; read
  * A stage's frame count once it has held still for `holds` samples, `quiet` ms apart: the counter is written on a timer,
  * and a stage that leaves the viewport draws its last frame after it leaves, so a hold is what says the loop stopped.
  */
-async function settledFrames(page: Page, read: (page: Page) => Promise<number>, quiet = 500, holds = 3): Promise<number> {
+async function settledFrames(
+  page: Page,
+  read: (page: Page) => Promise<number>,
+  quiet = 500,
+  holds = 3,
+): Promise<number> {
   const sample = async (last: number, held: number): Promise<number> => {
     if (held >= holds) return last;
     await page.waitForTimeout(quiet);
@@ -58,7 +92,10 @@ const stageFrames = async (page: Page): Promise<number> => Number(await viewport
 /** The first node's id in a document's JSON export, for a test that edits it by path. */
 const firstNodeId = (json: string): string => {
   const parsed: unknown = JSON.parse(json);
-  const nodes = typeof parsed === "object" && parsed !== null && "nodes" in parsed && Array.isArray(parsed.nodes) ? parsed.nodes : [];
+  const nodes =
+    typeof parsed === "object" && parsed !== null && "nodes" in parsed && Array.isArray(parsed.nodes)
+      ? parsed.nodes
+      : [];
   const first: unknown = nodes[0];
   const id = typeof first === "object" && first !== null && "id" in first ? first.id : undefined;
   if (typeof id !== "string") throw new Error("the document has no node");
@@ -76,7 +113,9 @@ test("the element plays its document's tracks from its own clock", async ({ page
   const element = host(page);
   await expect(element).toHaveAttribute("alt", "A solid rising in, once");
   // The scene builds, draws its first frame, and then moves: the counter climbs without a scroll or a pointer.
-  await expect.poll(() => elementFrames(page), { message: "the element draws frames as its track plays", timeout: STAGE_WAIT }).toBeGreaterThan(3);
+  await expect
+    .poll(() => elementFrames(page), { message: "the element draws frames as its track plays", timeout: STAGE_WAIT })
+    .toBeGreaterThan(3);
   await expect(element.locator("canvas")).toHaveAttribute("data-renderer", /^(webgpu|webgl2)$/);
 });
 
@@ -93,7 +132,9 @@ test("an element out of view draws no frames, and draws again when it returns", 
   await page.goto("/element.html?only=moving");
   const element = host(page);
   await expect(element).toHaveAttribute("data-state", "ready", { timeout: STAGE_WAIT });
-  await expect.poll(() => elementFrames(page), { message: "the element draws frames as its track plays", timeout: STAGE_WAIT }).toBeGreaterThan(3);
+  await expect
+    .poll(() => elementFrames(page), { message: "the element draws frames as its track plays", timeout: STAGE_WAIT })
+    .toBeGreaterThan(3);
   await page.evaluate(() => {
     window.scrollTo(0, document.body.scrollHeight);
   });
@@ -104,7 +145,9 @@ test("an element out of view draws no frames, and draws again when it returns", 
   await page.evaluate(() => {
     window.scrollTo(0, 0);
   });
-  await expect.poll(() => elementFrames(page), { message: "frames again once it is back", timeout: STAGE_WAIT }).toBeGreaterThan(away);
+  await expect
+    .poll(() => elementFrames(page), { message: "frames again once it is back", timeout: STAGE_WAIT })
+    .toBeGreaterThan(away);
 });
 
 test("a hover track plays on the element while the pointer is over it, and rests when it leaves", async ({ page }) => {
@@ -127,7 +170,6 @@ test("a hover track plays on the element while the pointer is over it, and rests
   expect(settled.equals(rest), "the rest pose came back when the pointer left").toBe(true);
 });
 
-
 test("the same scene draws the same frame twice: frame N of a pointer-driven document", async ({ page }) => {
   /** Opens the page, puts the pointer at three quarters across the stage, and returns frame N: the pose the pointer names. */
   const frame = async (): Promise<Buffer> => {
@@ -147,7 +189,6 @@ test("the same scene draws the same frame twice: frame N of a pointer-driven doc
   const second = await frame();
   expect(first.equals(second), "the same scene, at the same frame, twice").toBe(true);
 });
-
 
 test("the playground adds a track through its own panel, and the document carries it", async ({ page }) => {
   await page.goto("/?view=playground");
@@ -175,7 +216,9 @@ test("a paused playground stage steps nothing, even when it redraws on demand", 
   const canvas = view.locator("canvas");
   await expectRenderer(canvas);
   await expect(view).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: STAGE_WAIT });
-  await expect.poll(async () => Number(await view.getAttribute("data-time")), { message: "the stage runs", timeout: STAGE_WAIT }).toBeGreaterThan(0.3);
+  await expect
+    .poll(async () => Number(await view.getAttribute("data-time")), { message: "the stage runs", timeout: STAGE_WAIT })
+    .toBeGreaterThan(0.3);
   await page.getByRole("button", { name: "Pause motion" }).click();
   await expect(page.getByRole("button", { name: "Resume motion" })).toBeVisible();
   // A paused stage stops drawing: once the counter holds, the picture on screen is the pose the tracks stopped at.
@@ -189,7 +232,12 @@ test("a paused playground stage steps nothing, even when it redraws on demand", 
   const box = await view.boundingBox();
   if (box === null) throw new Error("the stage has no box");
   await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5);
-  await expect.poll(async () => Number(await view.getAttribute("data-frames")), { message: "a paused stage still draws for a pointer", timeout: STAGE_WAIT }).toBeGreaterThan(frames);
+  await expect
+    .poll(async () => Number(await view.getAttribute("data-frames")), {
+      message: "a paused stage still draws for a pointer",
+      timeout: STAGE_WAIT,
+    })
+    .toBeGreaterThan(frames);
   await page.waitForTimeout(1_200);
   expect(Number(await view.getAttribute("data-time")), "time does not move while the stage is paused").toBe(held);
   expect((await canvas.screenshot()).equals(before), "the tracks did not step while the stage was paused").toBe(true);
@@ -206,7 +254,12 @@ test("the catalog stage plays a document's tracks from its own loop", async ({ p
   await expectRenderer(view.locator("canvas"));
   await expect(view).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: STAGE_WAIT });
   // The stage steps the document's own tracks and draws as they move: the counter climbs with nothing editing it.
-  await expect.poll(() => stageFrames(page), { message: "the catalog stage draws frames as its tracks play", timeout: STAGE_WAIT }).toBeGreaterThan(3);
+  await expect
+    .poll(() => stageFrames(page), {
+      message: "the catalog stage draws frames as its tracks play",
+      timeout: STAGE_WAIT,
+    })
+    .toBeGreaterThan(3);
   // The motion is the document's data: a spin on the rotation and a bob on the position.
   const json = (await page.getByRole("region", { name: "JSON export" }).locator("code").textContent()) ?? "";
   expect(json).toContain('"id": "spin"');
@@ -238,7 +291,12 @@ test("the catalog stage draws no frames out of view, and draws again when it ret
   await atTurning(page);
   const view = viewport(page);
   await expectRenderer(view.locator("canvas"));
-  await expect.poll(() => stageFrames(page), { message: "the catalog stage draws frames as its tracks play", timeout: STAGE_WAIT }).toBeGreaterThan(3);
+  await expect
+    .poll(() => stageFrames(page), {
+      message: "the catalog stage draws frames as its tracks play",
+      timeout: STAGE_WAIT,
+    })
+    .toBeGreaterThan(3);
   // Room to scroll the stage clear of the viewport.
   await page.addStyleTag({ content: "body::after { content: ''; display: block; height: 4000px; }" });
   await page.evaluate(() => {
@@ -250,5 +308,7 @@ test("the catalog stage draws no frames out of view, and draws again when it ret
   expect(await stageFrames(page), "no frames while out of view").toBe(away);
   await view.scrollIntoViewIfNeeded();
   await expect(view).toBeInViewport();
-  await expect.poll(() => stageFrames(page), { message: "frames again once it is back", timeout: STAGE_WAIT }).toBeGreaterThan(away);
+  await expect
+    .poll(() => stageFrames(page), { message: "frames again once it is back", timeout: STAGE_WAIT })
+    .toBeGreaterThan(away);
 });

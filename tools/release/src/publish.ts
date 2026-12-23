@@ -12,7 +12,8 @@ const fail = (message: string): never => {
   process.exit(1);
 };
 
-if (process.env["LTS_PUBLISH_ENABLED"] !== "true") fail("publishing is not enabled: the repository variable LTS_PUBLISH_ENABLED is not 'true'");
+if (process.env["LTS_PUBLISH_ENABLED"] !== "true")
+  fail("publishing is not enabled: the repository variable LTS_PUBLISH_ENABLED is not 'true'");
 const dir = process.argv[2] ?? fail("name the folder that holds the tarballs");
 
 const run = (command: readonly string[]): { readonly status: number; readonly out: string } => {
@@ -39,7 +40,8 @@ const tarballs = readdirSync(dir)
 const order = publishOrder(tarballs);
 
 const npm = run(["npm", "--version"]).out.trim();
-if (npmIsTooOld(npm)) fail(`npm ${npm} cannot publish through trusted publishing: ${trustedPublishingNpm.join(".")} or later is needed`);
+if (npmIsTooOld(npm))
+  fail(`npm ${npm} cannot publish through trusted publishing: ${trustedPublishingNpm.join(".")} or later is needed`);
 
 for (const one of order) {
   const held = run(["npm", "view", `${one.name}@${one.version}`, "version"]);
@@ -47,7 +49,8 @@ for (const one of order) {
     console.log(`publish: ${one.name}@${one.version} is already there`);
     continue;
   }
-  if (held.status !== 0 && !held.out.includes("E404")) fail(`cannot ask npm about ${one.name}@${one.version}:\n${held.out}`);
+  if (held.status !== 0 && !held.out.includes("E404"))
+    fail(`cannot ask npm about ${one.name}@${one.version}:\n${held.out}`);
   const sent = run(publishCommand(one.file));
   console.log(sent.out);
   if (sent.status !== 0) fail(`${one.name}@${one.version} was not published; those after it were not sent`);

@@ -1,7 +1,13 @@
 // A small reader for the license expressions the packages carry. It knows only the ids below, so a new license is a
 // deliberate change here and a mistyped one fails.
 
-const knownLicenses: ReadonlySet<string> = new Set(["MIT", "Apache-2.0", "ISC", "CC-BY-4.0", "LicenseRef-HersheyFonts"]);
+const knownLicenses: ReadonlySet<string> = new Set([
+  "MIT",
+  "Apache-2.0",
+  "ISC",
+  "CC-BY-4.0",
+  "LicenseRef-HersheyFonts",
+]);
 
 /** The parts joined by AND, each as text (`MIT`, or `(MIT OR Apache-2.0)` as `Apache-2.0 OR MIT`), sorted and without repeats. */
 export type Terms = readonly string[];

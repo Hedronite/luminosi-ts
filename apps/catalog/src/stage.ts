@@ -12,7 +12,8 @@ import { Material, Mesh, Object3D } from "three";
 import type { Placeable } from "./placeable";
 
 /** What stands on the effects stage: one of the solids, or a library object. */
-export type StageSubject = { readonly kind: "solid"; readonly id: PrimitiveId } | { readonly kind: "object"; readonly id: string };
+export type StageSubject =
+  { readonly kind: "solid"; readonly id: PrimitiveId } | { readonly kind: "object"; readonly id: string };
 
 /** How it is surfaced: as built, framed glass, one material preset, or one surface shader. */
 export type StageSurface =
@@ -23,7 +24,8 @@ export type StageSurface =
 
 /** Subjects and surfaces as `<select>` values, and back. */
 export const subjectValue = (subject: StageSubject): string => `${subject.kind}:${subject.id}`;
-export const surfaceValue = (surface: StageSurface): string => (surface.kind === "own" || surface.kind === "framed" ? surface.kind : `${surface.kind}:${surface.id}`);
+export const surfaceValue = (surface: StageSurface): string =>
+  surface.kind === "own" || surface.kind === "framed" ? surface.kind : `${surface.kind}:${surface.id}`;
 
 /** A `<select>` value back to a subject. `objects` are the objects it may name. */
 export function parseSubject(value: string, objects: readonly Placeable[]): StageSubject | undefined {
@@ -46,7 +48,8 @@ function resurface(object: Object3D, material: Material): Object3D {
   object.traverse((child) => {
     if (!(child instanceof Mesh)) return;
     const old: unknown = child.material;
-    for (const each of Array.isArray(old) ? old : [old]) if (each instanceof Material && each !== material) each.dispose();
+    for (const each of Array.isArray(old) ? old : [old])
+      if (each instanceof Material && each !== material) each.dispose();
     child.material = material;
   });
   return object;
@@ -68,7 +71,11 @@ const isObject = (built: unknown): built is Object3D => built instanceof Object3
 const shaderRecolor = new WeakMap<Object3D, (palette: ScenePalette) => void>();
 
 /** The surface's material, if it has one, and how to recolor it if it is a shader. A shader reads its time from the stage's `shaderClock`, so a held stage holds it still. */
-async function surfaceMaterial(surface: StageSurface, palette: ScenePalette, shaderClock: EffectClock | undefined): Promise<{ readonly material: Material; readonly recolor?: (palette: ScenePalette) => void } | undefined> {
+async function surfaceMaterial(
+  surface: StageSurface,
+  palette: ScenePalette,
+  shaderClock: EffectClock | undefined,
+): Promise<{ readonly material: Material; readonly recolor?: (palette: ScenePalette) => void } | undefined> {
   if (surface.kind === "material") return { material: await make(surface.id, palette, isMaterial) };
   if (surface.kind !== "shader") return undefined;
   const { applyPalette: recolorEffect, createEffect } = await import("@hedronite/lts-shaders/three");
@@ -91,7 +98,12 @@ export function repaintStage(object: Object3D, palette: ScenePalette): void {
  * Builds the stage's subject in its surface, from the descriptors. Solids have no surface of their own, so "own"
  * frames them; objects can't be framed, so "framed" keeps their own. The caller frees the result with disposeObject.
  */
-export async function buildStage(subject: StageSubject, surface: StageSurface, palette: ScenePalette, shaderClock?: EffectClock): Promise<Object3D> {
+export async function buildStage(
+  subject: StageSubject,
+  surface: StageSurface,
+  palette: ScenePalette,
+  shaderClock?: EffectClock,
+): Promise<Object3D> {
   const own = await surfaceMaterial(surface, palette, shaderClock);
   const built = await (async (): Promise<Object3D> => {
     if (subject.kind === "object") {
@@ -100,7 +112,10 @@ export async function buildStage(subject: StageSubject, surface: StageSurface, p
     }
     const shape = primitive(subject.id);
     if (own === undefined) {
-      return createFramedSolid(shape, { faces: createMaterial("glass", palette), edges: createMaterial("metal", palette, (look) => ({ ...look, metal: look.accent })) });
+      return createFramedSolid(shape, {
+        faces: createMaterial("glass", palette),
+        edges: createMaterial("metal", palette, (look) => ({ ...look, metal: look.accent })),
+      });
     }
     return new Mesh(createPolyhedronGeometry(shape, subject.id), own.material);
   })();

@@ -45,7 +45,7 @@ export function walkClosure(asset: AssetMeta, repoRoot: string): ClosureResult {
 
   const outputs = new Map<string, string>();
   for (const repoPath of seen.keys()) {
-  const out = repoPath === bootstrapRepo ? `src/${asset.id}/entry.ts` : libOutPath(asset.id, repoPath);
+    const out = repoPath === bootstrapRepo ? `src/${asset.id}/entry.ts` : libOutPath(asset.id, repoPath);
     outputs.set(repoPath, out);
   }
 

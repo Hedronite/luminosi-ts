@@ -76,7 +76,9 @@ export function buildFinishGraph(
       const direction = uniform(p.direction);
       const { across } = directionBasis(direction);
       const softCloth = saturate(baseRough.sub(0.7).mul(3.5));
-      const streak = sin(positionLocal.dot(across).mul(scale.mul(float(1).add(softCloth.mul(0.45))))).mul(0.5).add(0.5);
+      const streak = sin(positionLocal.dot(across).mul(scale.mul(float(1).add(softCloth.mul(0.45)))))
+        .mul(0.5)
+        .add(0.5);
       const drive = finishDrive(strength);
       const roughTarget = mix(float(0.02), float(0.24), softCloth);
       const modulated = mix(baseRough, roughTarget, streak.mul(1.42));
@@ -131,13 +133,13 @@ export function buildFinishGraph(
       const grainAxis = vec3(0.9, 0.12, 0.05);
       const along = positionLocal.dot(grainAxis).mul(scale);
       const bands = sin(along.mul(2.8)).mul(0.5).add(0.5);
-      const pore = mx_noise_float(positionLocal.mul(scale.mul(2.2))).mul(0.35).add(0.65);
+      const pore = mx_noise_float(positionLocal.mul(scale.mul(2.2)))
+        .mul(0.35)
+        .add(0.65);
       const grain = saturate(bands.mul(pore));
       const drive = finishDrive(strength);
       const ripple = sin(along.mul(4)).mul(0.28);
-      const modColor = saturate(
-        baseColor.mul(oneMinus(grain.mul(0.68))).mul(float(1).add(grain.mul(0.32))),
-      );
+      const modColor = saturate(baseColor.mul(oneMinus(grain.mul(0.68))).mul(float(1).add(grain.mul(0.32))));
       const modNormal = normalView.add(vec3(ripple.mul(1.28), ripple.mul(0.22), grain.sub(0.5).mul(0.58))).normalize();
       const roughMod = mix(baseRough, float(0.98), grain.mul(1.05));
       return {
@@ -184,8 +186,11 @@ export function buildFinishGraph(
       const dielectric = float(1).sub(float(preset.metalness));
       const softCloth = saturate(baseRough.sub(0.7).mul(3.5));
       const flake = saturate(
-        abs(mx_noise_float(positionLocal.mul(scale.mul(2.4).mul(float(1).add(softCloth.mul(0.25))))))
-          .mul(mx_noise_float(positionLocal.mul(scale.mul(0.65))).mul(0.5).add(0.5)),
+        abs(mx_noise_float(positionLocal.mul(scale.mul(2.4).mul(float(1).add(softCloth.mul(0.25)))))).mul(
+          mx_noise_float(positionLocal.mul(scale.mul(0.65)))
+            .mul(0.5)
+            .add(0.5),
+        ),
       );
       const micro = saturate(flake.mul(strength.mul(1.65)).add(strength.mul(0.2)).add(dielectric.mul(0.1)));
       const drive = finishDrive(strength);
@@ -200,9 +205,7 @@ export function buildFinishGraph(
           ? ["roughness", "normal", "transmission", "color"]
           : ["roughness", "normal", "color"];
       const frostTrans =
-        (preset.transmission ?? 0) > 0.01
-          ? mix(baseTrans, baseTrans.mul(float(0.68)), micro.mul(0.45))
-          : undefined;
+        (preset.transmission ?? 0) > 0.01 ? mix(baseTrans, baseTrans.mul(float(0.68)), micro.mul(0.45)) : undefined;
       const sheenBase = float(preset.sheenRoughness ?? 1);
       const frostSheen = mix(sheenBase, float(0.96), drive.mul(micro).mul(softCloth));
       return {
@@ -212,9 +215,7 @@ export function buildFinishGraph(
         normalNode: mix(normalView, frostedNormal, frostDrive),
         colorNode: mix(baseColor, frostShade, frostDrive),
         ...((preset.sheen ?? 0) > 0.01 ? { sheenRoughnessNode: frostSheen } : {}),
-        ...(frostTrans === undefined
-          ? {}
-          : { transmissionNode: mix(baseTrans, frostTrans, finishDrive(strength)) }),
+        ...(frostTrans === undefined ? {} : { transmissionNode: mix(baseTrans, frostTrans, finishDrive(strength)) }),
       };
     }
     default:

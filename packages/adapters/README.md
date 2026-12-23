@@ -9,7 +9,7 @@ import { PrimitiveMesh, StudioLights, CrystalCluster } from "@hedronite/lts-adap
   <StudioLights />
   <PrimitiveMesh primitive="platonic-icosahedron" material="glass" />
   <CrystalCluster count={9} seed={3} position={[1.5, 0, 0]} />
-</Canvas>
+</Canvas>;
 ```
 
 ## One renderer: `@hedronite/lts-adapters/webgpu`
@@ -28,5 +28,5 @@ import { WebGPUCanvas, WebGPUStudioEnvironment } from "@hedronite/lts-adapters/w
 <WebGPUCanvas>
   <WebGPUStudioEnvironment />
   <PrimitiveMesh primitive="platonic-icosahedron" material="glass" />
-</WebGPUCanvas>
+</WebGPUCanvas>;
 ```

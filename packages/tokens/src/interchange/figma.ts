@@ -20,16 +20,7 @@ const LIGHT = "Light";
 const DARK = "Dark";
 const COLOR_SCOPES = ["ALL_FILLS", "TEXT_FILL", "STROKE_COLOR"] as const;
 
-const paletteKeys = [
-  "surface",
-  "surfaceRaised",
-  "fg",
-  "fgMuted",
-  "line",
-  "accent",
-  "accentText",
-  "onAccent",
-] as const;
+const paletteKeys = ["surface", "surfaceRaised", "fg", "fgMuted", "line", "accent", "accentText", "onAccent"] as const;
 
 const sceneColorKeys = [
   "base",
@@ -183,7 +174,9 @@ function readString(vars: Map<string, FigmaVariable>, name: string): string {
   }
   const value = variable.valuesByMode[LIGHT] ?? variable.valuesByMode[Object.keys(variable.valuesByMode)[0] ?? ""];
   if (typeof value !== "string") {
-    throw new InterchangeValidationError(new z.ZodError([{ code: "custom", path: [name], message: "expected string" }]));
+    throw new InterchangeValidationError(
+      new z.ZodError([{ code: "custom", path: [name], message: "expected string" }]),
+    );
   }
   return value;
 }
@@ -197,7 +190,9 @@ function readFloat(vars: Map<string, FigmaVariable>, name: string): number {
   }
   const value = variable.valuesByMode[LIGHT] ?? variable.valuesByMode[Object.keys(variable.valuesByMode)[0] ?? ""];
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new InterchangeValidationError(new z.ZodError([{ code: "custom", path: [name], message: "expected finite number" }]));
+    throw new InterchangeValidationError(
+      new z.ZodError([{ code: "custom", path: [name], message: "expected finite number" }]),
+    );
   }
   return value;
 }
@@ -224,9 +219,9 @@ function readSceneHex(vars: Map<string, FigmaVariable>, key: string): Hex {
 
 function rawFromLookCollection(collection: FigmaVariablesFile["collections"][0]): RawPreset {
   const vars = varMap(collection);
-  const category = z.enum(["core", "virtualmachinist", "omarchy", "generated"]).parse(
-    readString(vars, "$metadata/preset.category"),
-  );
+  const category = z
+    .enum(["core", "virtualmachinist", "omarchy", "generated"])
+    .parse(readString(vars, "$metadata/preset.category"));
   const id = readString(vars, "$metadata/preset.id");
   const name = readString(vars, "$metadata/preset.name");
   const schemeVar = vars.get("$metadata/preset.scheme");
@@ -292,7 +287,9 @@ export function fromFigmaVariables(input: unknown, options?: InterchangeImportOp
     parsed.data.collections.find((c) => c.name.startsWith("LuminosiTS / ") && c.name !== "LuminosiTS / scales") ??
     parsed.data.collections[0];
   if (look === undefined) {
-    throw new InterchangeValidationError(new z.ZodError([{ code: "custom", path: ["collections"], message: "missing look collection" }]));
+    throw new InterchangeValidationError(
+      new z.ZodError([{ code: "custom", path: ["collections"], message: "missing look collection" }]),
+    );
   }
   const raw = rawFromLookCollection(look);
   const hydrated = hydratePreset(raw);

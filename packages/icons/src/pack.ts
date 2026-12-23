@@ -71,7 +71,9 @@ export const paintAttributes = {
 const escapeXml = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const paintKeys = Object.keys(paintAttributes).filter((key): key is keyof PackPaint => Object.hasOwn(paintAttributes, key));
+const paintKeys = Object.keys(paintAttributes).filter((key): key is keyof PackPaint =>
+  Object.hasOwn(paintAttributes, key),
+);
 
 const attributes = (paint: PackPaint): string =>
   paintKeys

@@ -1,7 +1,20 @@
 {
   "schema": 1,
   "skill": "lumin-motion",
-  "never": ["gsap", "lenis", "three.js", "threejs", "webgl", "webgpu", "mengto", "google", "gemini", "demolab", "stripe", "vercel"],
+  "never": [
+    "gsap",
+    "lenis",
+    "three.js",
+    "threejs",
+    "webgl",
+    "webgpu",
+    "mengto",
+    "google",
+    "gemini",
+    "demolab",
+    "stripe",
+    "vercel"
+  ],
   "about": "Ten fixed prompts, each with the answer this skill is expected to give, and the facts that answer needs. This is a guard on the skill's text, not a model-run eval: CI has no network and no model, so tools/lumin/src/skills.test.ts checks that every fact in `must` appears in SKILL.md and references/ (and that nothing in `never` does). It proves the skill carries each answer, not that a model would give it.",
   "cases": [
     {

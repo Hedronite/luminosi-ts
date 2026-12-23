@@ -41,11 +41,14 @@ describe("snippetsFor", () => {
 });
 
 describe("object snippets", () => {
-  it.each(["crystal-cluster", "instanced-lattice", "crystal-cluster-glb"])("gives a TypeScript snippet for %s", async (id) => {
-    const [snippet] = await snippetsFor({ ...meta, id, kind: "object" });
-    expect(snippet?.label).toBe("TypeScript");
-    expect(snippet?.code).toContain("@hedronite/lts-objects");
-  });
+  it.each(["crystal-cluster", "instanced-lattice", "crystal-cluster-glb"])(
+    "gives a TypeScript snippet for %s",
+    async (id) => {
+      const [snippet] = await snippetsFor({ ...meta, id, kind: "object" });
+      expect(snippet?.label).toBe("TypeScript");
+      expect(snippet?.code).toContain("@hedronite/lts-objects");
+    },
+  );
 });
 
 describe("shader snippets", () => {
@@ -61,7 +64,9 @@ describe("descriptors in the registry", () => {
     const assets = loadRegistry().list();
     const described = (await loadDescriptors()).list();
     expect(described.map((descriptor) => descriptor.meta)).toEqual(assets);
-    const counts = await Promise.all(assets.map(async (asset) => [asset.id, (await snippetsFor(asset)).length] as const));
+    const counts = await Promise.all(
+      assets.map(async (asset) => [asset.id, (await snippetsFor(asset)).length] as const),
+    );
     expect(counts.filter(([, count]) => count === 0)).toEqual([]);
   });
 });

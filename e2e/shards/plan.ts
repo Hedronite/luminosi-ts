@@ -22,7 +22,8 @@ const root = resolve(here, "../..");
 /** How many shards CI runs (the matrix of the `e2e` and `container-e2e` jobs). */
 export const SHARDS = 6;
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const UNITS: Readonly<Record<string, number>> = { ms: 0.001, s: 1, m: 60, h: 3600 };
 const seconds = (amount: string, unit: string): number => Number(amount) * (UNITS[unit] ?? 1);
@@ -59,7 +60,11 @@ export function parseLog(text: string): ShardLog {
 export function median(values: readonly number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
-  return sorted.length === 0 ? 0 : sorted.length % 2 === 1 ? (sorted[middle] ?? 0) : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
+  return sorted.length === 0
+    ? 0
+    : sorted.length % 2 === 1
+      ? (sorted[middle] ?? 0)
+      : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
 }
 
 interface Timings {
@@ -84,8 +89,11 @@ export function timingsOf(files: readonly { readonly name: string; readonly text
     shardSeconds.set(run, { ...(shardSeconds.get(run) ?? {}), [shard]: round(log.total ?? 0) });
   }
   const samples = new Map<string, number[]>();
-  for (const locations of perRun.values()) for (const [place, took] of locations) samples.set(place, [...(samples.get(place) ?? []), took]);
-  const entries = [...samples].sort(([a], [b]) => a.localeCompare(b)).map(([place, values]) => [place, { seconds: round(median(values)), runs: values.length }] as const);
+  for (const locations of perRun.values())
+    for (const [place, took] of locations) samples.set(place, [...(samples.get(place) ?? []), took]);
+  const entries = [...samples]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([place, values]) => [place, { seconds: round(median(values)), runs: values.length }] as const);
   return {
     runs: [...perRun.keys()].sort().map((run) => ({ run, shardSeconds: shardSeconds.get(run) ?? {} })),
     locations: Object.fromEntries(entries),
@@ -106,13 +114,18 @@ export function balance(weights: ReadonlyMap<string, number>, shards: number): r
   const ordered = [...weights].sort(([aPlace, a], [bPlace, b]) => b - a || aPlace.localeCompare(bPlace));
   for (const [place, took] of ordered) {
     let lightest = 0;
-    for (let index = 1; index < buckets.length; index += 1) if ((buckets[index]?.seconds ?? 0) < (buckets[lightest]?.seconds ?? 0)) lightest = index;
+    for (let index = 1; index < buckets.length; index += 1)
+      if ((buckets[index]?.seconds ?? 0) < (buckets[lightest]?.seconds ?? 0)) lightest = index;
     const bucket = buckets[lightest];
     if (bucket === undefined) continue;
     bucket.seconds += took;
     bucket.locations.push(place);
   }
-  return buckets.map((bucket, index) => ({ shard: index + 1, seconds: round(bucket.seconds), locations: [...bucket.locations].sort() }));
+  return buckets.map((bucket, index) => ({
+    shard: index + 1,
+    seconds: round(bucket.seconds),
+    locations: [...bucket.locations].sort(),
+  }));
 }
 
 /** The plan as the file holds it. */
@@ -126,10 +139,16 @@ export interface Plan {
 }
 
 /** Each location's weight: its median timing, or, for a location no run has timed, the median of every location that has one. */
-function weighed(locations: readonly string[], timings: Timings): { readonly weights: ReadonlyMap<string, number>; readonly fallback: number } {
+function weighed(
+  locations: readonly string[],
+  timings: Timings,
+): { readonly weights: ReadonlyMap<string, number>; readonly fallback: number } {
   const known = Object.values(timings.locations).map((entry) => entry.seconds);
   const fallback = round(median(known));
-  return { weights: new Map(locations.map((place) => [place, timings.locations[place]?.seconds ?? fallback] as const)), fallback };
+  return {
+    weights: new Map(locations.map((place) => [place, timings.locations[place]?.seconds ?? fallback] as const)),
+    fallback,
+  };
 }
 
 /** A plan's own sums, from the shards it holds: the mean of them, the slowest of them, and the longest single test no plan can beat. */
@@ -161,7 +180,12 @@ export function planFor(locations: readonly string[], timings: Timings, shards: 
  * has and Playwright no longer lists is dropped. With no plan to keep — none, one for another count of shards, or `--rebalance` — every test
  * is placed from scratch, as `planFor` does.
  */
-export function stickyPlan(existing: Plan | undefined, locations: readonly string[], timings: Timings, shards: number): Plan {
+export function stickyPlan(
+  existing: Plan | undefined,
+  locations: readonly string[],
+  timings: Timings,
+  shards: number,
+): Plan {
   const keeping = existing !== undefined && existing.shards === shards ? existing.plan : undefined;
   if (keeping === undefined) return planFor(locations, timings, shards);
   const { weights, fallback } = weighed(locations, timings);
@@ -181,21 +205,29 @@ export function stickyPlan(existing: Plan | undefined, locations: readonly strin
   for (const place of stillListed) {
     if (placed.has(place)) continue;
     let lightest = 0;
-    for (let index = 1; index < buckets.length; index += 1) if ((buckets[index]?.seconds ?? 0) < (buckets[lightest]?.seconds ?? 0)) lightest = index;
+    for (let index = 1; index < buckets.length; index += 1)
+      if ((buckets[index]?.seconds ?? 0) < (buckets[lightest]?.seconds ?? 0)) lightest = index;
     const bucket = buckets[lightest];
     if (bucket === undefined) continue;
     bucket.seconds += weights.get(place) ?? fallback;
     bucket.locations.push(place);
   }
   return summarise(
-    buckets.map((bucket, index) => ({ shard: index + 1, seconds: round(bucket.seconds), locations: [...bucket.locations] })),
+    buckets.map((bucket, index) => ({
+      shard: index + 1,
+      seconds: round(bucket.seconds),
+      locations: [...bucket.locations],
+    })),
     shards,
     weights.values(),
   );
 }
 
 /** What a new plan does to the plan on file: how many tests change shard, how many it places for the first time, and how many it drops. */
-export function movedBetween(before: Plan | undefined, after: Plan): { readonly moved: number; readonly added: number; readonly dropped: number } {
+export function movedBetween(
+  before: Plan | undefined,
+  after: Plan,
+): { readonly moved: number; readonly added: number; readonly dropped: number } {
   const was = new Map<string, number>();
   for (const shard of before?.plan ?? []) for (const place of shard.locations) was.set(place, shard.shard);
   const now = new Map<string, number>();
@@ -214,10 +246,14 @@ export function movedBetween(before: Plan | undefined, after: Plan): { readonly 
 
 /** The first thing that makes a plan on file not the plan `wrote`, in the words of a failure, or nothing when it is that plan. */
 export function planDifference(onFile: Plan | undefined, wrote: Plan): string | undefined {
-  if (onFile === undefined) return "e2e/shards/plan.json is missing or is not a plan: run `bun run shards:plan` and commit the result";
-  if (onFile.shards !== wrote.shards) return `e2e/shards/plan.json plans ${String(onFile.shards)} shards; CI runs ${String(wrote.shards)}`;
-  if (onFile.plan.length !== wrote.shards) return `e2e/shards/plan.json has ${String(onFile.plan.length)} shards, not ${String(wrote.shards)}`;
-  if (new Set(onFile.plan.map((shard) => shard.shard)).size !== onFile.plan.length) return "e2e/shards/plan.json names one shard number twice";
+  if (onFile === undefined)
+    return "e2e/shards/plan.json is missing or is not a plan: run `bun run shards:plan` and commit the result";
+  if (onFile.shards !== wrote.shards)
+    return `e2e/shards/plan.json plans ${String(onFile.shards)} shards; CI runs ${String(wrote.shards)}`;
+  if (onFile.plan.length !== wrote.shards)
+    return `e2e/shards/plan.json has ${String(onFile.plan.length)} shards, not ${String(wrote.shards)}`;
+  if (new Set(onFile.plan.map((shard) => shard.shard)).size !== onFile.plan.length)
+    return "e2e/shards/plan.json names one shard number twice";
   const was = new Map<string, number>();
   for (const shard of onFile.plan) {
     for (const place of shard.locations) {
@@ -235,10 +271,13 @@ export function planDifference(onFile: Plan | undefined, wrote: Plan): string | 
   for (const shard of wrote.plan) for (const place of shard.locations) now.set(place, shard.shard);
   for (const [place, shard] of now) {
     const before = was.get(place);
-    if (before === undefined) return `e2e/shards/plan.json does not place ${place}, which shard ${String(shard)} runs: run \`bun run shards:plan\``;
-    if (before !== shard) return `e2e/shards/plan.json puts ${place} in shard ${String(before)}; the sticky plan gives it shard ${String(shard)}`;
+    if (before === undefined)
+      return `e2e/shards/plan.json does not place ${place}, which shard ${String(shard)} runs: run \`bun run shards:plan\``;
+    if (before !== shard)
+      return `e2e/shards/plan.json puts ${place} in shard ${String(before)}; the sticky plan gives it shard ${String(shard)}`;
   }
-  for (const place of was.keys()) if (!now.has(place)) return `e2e/shards/plan.json still places ${place}, which Playwright no longer lists`;
+  for (const place of was.keys())
+    if (!now.has(place)) return `e2e/shards/plan.json still places ${place}, which Playwright no longer lists`;
   for (const shard of wrote.plan) {
     const said = onFile.plan.find((entry) => entry.shard === shard.shard);
     if (said === undefined) return `e2e/shards/plan.json has no shard ${String(shard.shard)}`;
@@ -246,7 +285,11 @@ export function planDifference(onFile: Plan | undefined, wrote: Plan): string | 
       return `e2e/shards/plan.json says shard ${String(shard.shard)} takes ${String(said.seconds)} s; its own locations weigh ${String(shard.seconds)} s`;
     }
   }
-  if (onFile.mean !== wrote.mean || onFile.slowest !== wrote.slowest || onFile.longestSeconds !== wrote.longestSeconds) {
+  if (
+    onFile.mean !== wrote.mean ||
+    onFile.slowest !== wrote.slowest ||
+    onFile.longestSeconds !== wrote.longestSeconds
+  ) {
     return "e2e/shards/plan.json's mean, slowest or longest is not the one its shards give: the file was edited by hand or is stale";
   }
   return undefined;
@@ -256,21 +299,30 @@ export function planDifference(onFile: Plan | undefined, wrote: Plan): string | 
 
 /** Every test location (`e2e/file.spec.ts:line`) Playwright runs in the default project, from its own listing. */
 function listed(): readonly string[] {
-  const run = spawnSync("bunx", ["playwright", "test", "--list", "--reporter=json"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const run = spawnSync("bunx", ["playwright", "test", "--list", "--reporter=json"], {
+    cwd: root,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
   if (run.error !== undefined) throw new Error(`playwright --list failed: ${run.error.message}`);
   const found: unknown = JSON.parse(run.stdout);
   if (run.status !== 0) {
     // Playwright reports a spec it cannot load (a package that is not built yet, for one) in the listing's `errors`, with nothing on stderr.
     const errors: unknown = isRecord(found) ? found["errors"] : undefined;
-    const said = (Array.isArray(errors) ? errors : []).map((error) => (isRecord(error) && typeof error["message"] === "string" ? error["message"].split("\n")[0] : "")).join("; ");
-    throw new Error(`playwright --list failed: ${said === "" ? run.stderr : said} (the specs import built packages: run bun run build first)`);
+    const said = (Array.isArray(errors) ? errors : [])
+      .map((error) => (isRecord(error) && typeof error["message"] === "string" ? error["message"].split("\n")[0] : ""))
+      .join("; ");
+    throw new Error(
+      `playwright --list failed: ${said === "" ? run.stderr : said} (the specs import built packages: run bun run build first)`,
+    );
   }
   const places = new Set<string>();
   const visit = (suite: unknown): void => {
     if (!isRecord(suite)) return;
     const specs: unknown = suite["specs"];
     for (const spec of Array.isArray(specs) ? specs : []) {
-      if (isRecord(spec) && typeof spec["file"] === "string" && typeof spec["line"] === "number") places.add(`e2e/${spec["file"]}:${String(spec["line"])}`);
+      if (isRecord(spec) && typeof spec["file"] === "string" && typeof spec["line"] === "number")
+        places.add(`e2e/${spec["file"]}:${String(spec["line"])}`);
     }
     const children: unknown = suite["suites"];
     for (const child of Array.isArray(children) ? children : []) visit(child);
@@ -286,7 +338,8 @@ function readTimings(): Timings {
   if (!isRecord(found) || !isRecord(found["locations"])) throw new Error(`${TIMINGS} is not a timings file`);
   const locations: Record<string, { seconds: number; runs: number }> = {};
   for (const [place, entry] of Object.entries(found["locations"])) {
-    if (isRecord(entry) && typeof entry["seconds"] === "number" && typeof entry["runs"] === "number") locations[place] = { seconds: entry["seconds"], runs: entry["runs"] };
+    if (isRecord(entry) && typeof entry["seconds"] === "number" && typeof entry["runs"] === "number")
+      locations[place] = { seconds: entry["seconds"], runs: entry["runs"] };
   }
   return { runs: [], locations };
 }
@@ -301,10 +354,22 @@ const text = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 export function planOf(found: unknown): Plan | undefined {
   if (!isRecord(found) || !Array.isArray(found["plan"])) return undefined;
   const { shards, longestSeconds, mean, slowest } = found;
-  if (typeof shards !== "number" || typeof longestSeconds !== "number" || typeof mean !== "number" || typeof slowest !== "number") return undefined;
+  if (
+    typeof shards !== "number" ||
+    typeof longestSeconds !== "number" ||
+    typeof mean !== "number" ||
+    typeof slowest !== "number"
+  )
+    return undefined;
   const plan: Shard[] = [];
   for (const entry of found["plan"]) {
-    if (!isRecord(entry) || typeof entry["shard"] !== "number" || typeof entry["seconds"] !== "number" || !Array.isArray(entry["locations"])) return undefined;
+    if (
+      !isRecord(entry) ||
+      typeof entry["shard"] !== "number" ||
+      typeof entry["seconds"] !== "number" ||
+      !Array.isArray(entry["locations"])
+    )
+      return undefined;
     const locations: string[] = [];
     for (const place of entry["locations"]) {
       if (typeof place !== "string") return undefined;
@@ -329,10 +394,14 @@ function readPlan(): Plan | undefined {
 function main(argv: readonly string[]): number {
   const [command = "", ...rest] = argv;
   if (command === "timings") {
-    const files = rest.flatMap((dir) => readdirSync(dir).map((name) => ({ name: basename(name), text: readFileSync(join(dir, name), "utf8") })));
+    const files = rest.flatMap((dir) =>
+      readdirSync(dir).map((name) => ({ name: basename(name), text: readFileSync(join(dir, name), "utf8") })),
+    );
     const timings = timingsOf(files);
     writeFileSync(TIMINGS, text(timings));
-    console.log(`${String(Object.keys(timings.locations).length)} test locations from ${String(timings.runs.length)} runs`);
+    console.log(
+      `${String(Object.keys(timings.locations).length)} test locations from ${String(timings.runs.length)} runs`,
+    );
     return 0;
   }
   if (command === "generate" || command === "check") {
@@ -351,7 +420,10 @@ function main(argv: readonly string[]): number {
       );
       // Sticky placement can only spread a new test over the shards that are already there, so a plan drifts past the bar as tests land.
       // This is said, not failed, because a generate that refuses to write leaves CI with no plan at all; `check` is where it fails.
-      if (overBar(wrote)) console.log(`past the W9 bar: the slowest shard is ${String(wrote.slowest)} s against a mean of ${String(wrote.mean)} s; \`--rebalance\` plans every test again`);
+      if (overBar(wrote))
+        console.log(
+          `past the W9 bar: the slowest shard is ${String(wrote.slowest)} s against a mean of ${String(wrote.mean)} s; \`--rebalance\` plans every test again`,
+        );
       return 0;
     }
     const said = planDifference(onFile, wrote);

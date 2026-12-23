@@ -35,7 +35,8 @@ function worstPlanarity(p: Polyhedron): number {
   return worst;
 }
 
-const edgeLengths = (p: Polyhedron): number[] => edges(p).map(([i, j]) => length(sub(p.vertices[i] ?? origin, p.vertices[j] ?? origin)));
+const edgeLengths = (p: Polyhedron): number[] =>
+  edges(p).map(([i, j]) => length(sub(p.vertices[i] ?? origin, p.vertices[j] ?? origin)));
 
 describe("Archimedean solids", () => {
   it.each(archimedeanSolids)("%s has the right counts, one radius and one edge length", (solid) => {
@@ -81,7 +82,10 @@ describe("dual", () => {
   });
 
   it("refuses a polyhedron that doesn't contain the origin", () => {
-    const shifted: Polyhedron = { ...platonic("cube"), vertices: platonic("cube").vertices.map(([x, y, z]): Vec3 => [x + 5, y, z]) };
+    const shifted: Polyhedron = {
+      ...platonic("cube"),
+      vertices: platonic("cube").vertices.map(([x, y, z]): Vec3 => [x + 5, y, z]),
+    };
     expect(() => dual(shifted)).toThrow(RangeError);
   });
 });
@@ -89,6 +93,9 @@ describe("dual", () => {
 it("lists all 26 as primitives, named for people", () => {
   expect(isPrimitiveId("archimedean-snub-dodecahedron")).toBe(true);
   expect(isPrimitiveId(`catalan-${catalanOf["truncated-icosahedron"]}`)).toBe(true);
-  expect(primitiveInfo("catalan-pentakis-dodecahedron")).toEqual({ name: "Pentakis dodecahedron", tags: ["catalan", "solid"] });
+  expect(primitiveInfo("catalan-pentakis-dodecahedron")).toEqual({
+    name: "Pentakis dodecahedron",
+    tags: ["catalan", "solid"],
+  });
   expect(primitive("archimedean-truncated-icosahedron").faces).toHaveLength(32);
 });

@@ -10,8 +10,33 @@ import { describe, expect, it } from "vitest";
 const root = resolve(import.meta.dirname, "../../..");
 
 /** Every extension a package or an app keeps code, styles or markup in. */
-const sourceExtensions = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".astro", ".css", ".scss", ".html", ".vue", ".svelte", ".mdx"]);
-const skippedFolders = new Set(["node_modules", "dist", ".turbo", ".astro", "coverage", "test-results", "playwright-report", "vendor-pages"]);
+const sourceExtensions = new Set([
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".astro",
+  ".css",
+  ".scss",
+  ".html",
+  ".vue",
+  ".svelte",
+  ".mdx",
+]);
+const skippedFolders = new Set([
+  "node_modules",
+  "dist",
+  ".turbo",
+  ".astro",
+  "coverage",
+  "test-results",
+  "playwright-report",
+  "vendor-pages",
+]);
 /** Generated provenance data names the pinned globs as data (its transformations), so it is not a reader of the tree. */
 const PROVENANCE = "apps/catalog/src/generated/vendorProvenance.ts";
 
@@ -101,7 +126,10 @@ describe("the vendor tree", () => {
     expect(readers).toEqual([]);
   });
 
-  it.each(["packages/core/src/generated/vendorCredits.ts", "packages/core/src/generated/lookCredits.ts"])("is named by no line of the generated credits, %s", (file) => {
-    expect(readFileSync(join(root, file), "utf8")).not.toMatch(/assets[\\/]/);
-  });
+  it.each(["packages/core/src/generated/vendorCredits.ts", "packages/core/src/generated/lookCredits.ts"])(
+    "is named by no line of the generated credits, %s",
+    (file) => {
+      expect(readFileSync(join(root, file), "utf8")).not.toMatch(/assets[\\/]/);
+    },
+  );
 });

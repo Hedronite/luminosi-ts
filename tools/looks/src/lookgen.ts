@@ -55,6 +55,7 @@ export function firstFieldDifference(onDisk: Preset, generated: Preset): string 
     const was = before.get(field);
     if (was !== value) return `${generated.id} ${field}: file ${was ?? "(missing)"}, generator ${value}`;
   }
-  for (const [field, value] of before) if (!after.has(field)) return `${generated.id} ${field}: file ${value}, generator (missing)`;
+  for (const [field, value] of before)
+    if (!after.has(field)) return `${generated.id} ${field}: file ${value}, generator (missing)`;
   return undefined;
 }

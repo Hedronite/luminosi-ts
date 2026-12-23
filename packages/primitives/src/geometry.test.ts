@@ -10,7 +10,10 @@ import { add, cross, dot, length, scale, sub, type Vec3 } from "./vec.js";
 const origin: Vec3 = [0, 0, 0];
 
 const centroid = (p: Polyhedron, face: readonly number[]): Vec3 =>
-  scale(face.reduce<Vec3>((sum, i) => add(sum, p.vertices[i] ?? origin), origin), 1 / face.length);
+  scale(
+    face.reduce<Vec3>((sum, i) => add(sum, p.vertices[i] ?? origin), origin),
+    1 / face.length,
+  );
 
 /** Everything a well-formed convex polyhedron must satisfy. */
 function expectWellFormed(p: Polyhedron): void {
@@ -51,12 +54,16 @@ describe("Platonic solids", () => {
 
   it("puts every vertex on the circumsphere and makes every edge the same length", () => {
     fc.assert(
-      fc.property(fc.constantFrom(...platonicSolids), fc.double({ min: 0.1, max: 10, noNaN: true }), (solid, radius) => {
-        const p = platonic(solid, radius);
-        for (const vertex of p.vertices) expect(length(vertex)).toBeCloseTo(radius, 6);
-        const lengths = edges(p).map(([i, j]) => length(sub(p.vertices[i] ?? origin, p.vertices[j] ?? origin)));
-        for (const l of lengths) expect(l).toBeCloseTo(lengths[0] ?? 0, 6);
-      }),
+      fc.property(
+        fc.constantFrom(...platonicSolids),
+        fc.double({ min: 0.1, max: 10, noNaN: true }),
+        (solid, radius) => {
+          const p = platonic(solid, radius);
+          for (const vertex of p.vertices) expect(length(vertex)).toBeCloseTo(radius, 6);
+          const lengths = edges(p).map(([i, j]) => length(sub(p.vertices[i] ?? origin, p.vertices[j] ?? origin)));
+          for (const l of lengths) expect(l).toBeCloseTo(lengths[0] ?? 0, 6);
+        },
+      ),
       { numRuns: 25 },
     );
   });

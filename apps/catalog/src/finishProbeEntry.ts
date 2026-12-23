@@ -99,7 +99,10 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
   const placeholder = new MeshPhysicalMaterial();
   scene.add(mesh);
 
-  const release = (handle: { readonly material: MeshPhysicalMaterial | MeshPhysicalNodeMaterial; readonly dispose: () => void }): void => {
+  const release = (handle: {
+    readonly material: MeshPhysicalMaterial | MeshPhysicalNodeMaterial;
+    readonly dispose: () => void;
+  }): void => {
     if (mesh.material === handle.material) mesh.material = placeholder;
     handle.dispose();
   };
@@ -148,7 +151,8 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
       lumDefault: lumD,
       lumPlain: plainLum,
       plainIsNode: atS0.material instanceof MeshPhysicalNodeMaterial,
-      plainIsClassicOnly: atS0.material instanceof MeshPhysicalMaterial && !(atS0.material instanceof MeshPhysicalNodeMaterial),
+      plainIsClassicOnly:
+        atS0.material instanceof MeshPhysicalMaterial && !(atS0.material instanceof MeshPhysicalNodeMaterial),
     };
     const floor = Math.max(10, 0.1 * plainLum);
     if (plainLum < 10) failures.push({ name: `${id}.plainEmpty`, value: plainLum, min: 10 });
@@ -160,7 +164,8 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
     release(atS0);
     release(atLo);
     release(atHi);
-    if (mesh.material === classic) mesh.material = placeholder; classic.dispose();
+    if (mesh.material === classic) mesh.material = placeholder;
+    classic.dispose();
   };
   await FINISHES.reduce<Promise<void>>((prev, id) => prev.then(() => measureFinish(id)), Promise.resolve());
 
@@ -193,7 +198,10 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
     }, Promise.resolve());
     for (const row of handles) release(row.handle);
   };
-  await anchors.reduce<Promise<void>>((prev, preset) => prev.then(() => measurePairwiseForPreset(preset)), Promise.resolve());
+  await anchors.reduce<Promise<void>>(
+    (prev, preset) => prev.then(() => measurePairwiseForPreset(preset)),
+    Promise.resolve(),
+  );
 
   const grainH = createFinishedMaterial("satin", "grain", {}, neutral.scene);
   const weaveH = createFinishedMaterial("satin", "weave", {}, neutral.scene);
@@ -202,8 +210,10 @@ export async function runR8(forceWebGL: boolean): Promise<Record<string, unknown
   release(grainH);
   release(weaveH);
 
-  if (backendInfo.forceWebGL && !backendInfo.isWebGLBackend) failures.push({ name: "backend.webgl2", value: backendInfo });
-  if (!backendInfo.forceWebGL && !backendInfo.isWebGPUBackend) failures.push({ name: "backend.webgpu", value: backendInfo });
+  if (backendInfo.forceWebGL && !backendInfo.isWebGLBackend)
+    failures.push({ name: "backend.webgl2", value: backendInfo });
+  if (!backendInfo.forceWebGL && !backendInfo.isWebGPUBackend)
+    failures.push({ name: "backend.webgpu", value: backendInfo });
 
   const npcValues = FINISHES.map((id) => {
     const row = finishes[id]?.nodePlainVsClassic;

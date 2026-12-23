@@ -69,6 +69,7 @@ export function latticePoints({ size = 5, spacing = 0.3 }: LatticeOptions = {}):
   const offset = ((size - 1) * spacing) / 2;
   const points: Vec3[] = [];
   for (let x = 0; x < size; x++)
-    for (let y = 0; y < size; y++) for (let z = 0; z < size; z++) points.push([x * spacing - offset, y * spacing - offset, z * spacing - offset]);
+    for (let y = 0; y < size; y++)
+      for (let z = 0; z < size; z++) points.push([x * spacing - offset, y * spacing - offset, z * spacing - offset]);
   return points;
 }

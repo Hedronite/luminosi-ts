@@ -9,7 +9,12 @@ export interface LibraryObject {
   readonly added: string;
 }
 
-export const libraryObjects: readonly LibraryObject[] = generatedObjects.map(({ id, name, tags, added }) => ({ id, name, tags, added }));
+export const libraryObjects: readonly LibraryObject[] = generatedObjects.map(({ id, name, tags, added }) => ({
+  id,
+  name,
+  tags,
+  added,
+}));
 
 /** The parsed ObjectSpec of a library object stored as data, or undefined for any other id. */
 export function objectSpecById(id: string): ObjectSpec | undefined {

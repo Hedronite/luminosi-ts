@@ -39,7 +39,14 @@ export function useFinishedMaterial(
       ({ createFinishedMaterial, applyFinishPalette }) => {
         if (cancelled) return;
         made = createFinishedMaterial(preset, finish, latest.current.params ?? {}, latest.current.palette);
-        setBuilt({ preset, finish, handle: made, recolor: (handle, look) => { applyFinishPalette(handle, look); } });
+        setBuilt({
+          preset,
+          finish,
+          handle: made,
+          recolor: (handle, look) => {
+            applyFinishPalette(handle, look);
+          },
+        });
         invalidate();
       },
       (error: unknown) => {
@@ -51,8 +58,7 @@ export function useFinishedMaterial(
       made?.dispose();
     };
   }, [preset, finish, generation, invalidate]);
-  const current =
-    built !== undefined && built.preset === preset && built.finish === finish ? built : undefined;
+  const current = built !== undefined && built.preset === preset && built.finish === finish ? built : undefined;
   useEffect(() => {
     if (current === undefined) return;
     try {

@@ -28,7 +28,11 @@ interface Built {
  * structural parameter (a toon shader's `bands`, whether a dissolve has a fixed `progress`) builds it again.
  * A change of `palette` recolors it in place the same way: the colors that follow the look are written.
  */
-export function useEffectMaterial(shader: EffectId | undefined, palette: ScenePalette, params?: ShaderParams): Material | undefined {
+export function useEffectMaterial(
+  shader: EffectId | undefined,
+  palette: ScenePalette,
+  params?: ShaderParams,
+): Material | undefined {
   const invalidate = useThree((state) => state.invalidate);
   const clock = useContext(EffectClockContext);
   const [built, setBuilt] = useState<Built | undefined>(undefined);
@@ -48,7 +52,12 @@ export function useEffectMaterial(shader: EffectId | undefined, palette: ScenePa
     import("@hedronite/lts-shaders/three").then(
       ({ createEffect, applyPalette }) => {
         if (cancelled) return;
-        made = createEffect(shader, latest.current.params ?? {}, latest.current.palette, clock === undefined ? {} : { clock });
+        made = createEffect(
+          shader,
+          latest.current.params ?? {},
+          latest.current.palette,
+          clock === undefined ? {} : { clock },
+        );
         setBuilt({ shader, clock, generation, effect: made, recolor: applyPalette });
         invalidate();
       },
@@ -62,7 +71,10 @@ export function useEffectMaterial(shader: EffectId | undefined, palette: ScenePa
     };
   }, [shader, clock, generation, invalidate]);
   // A material built for an earlier shader or clock is never shown for the current one.
-  const current = built !== undefined && built.shader === shader && built.clock === clock && built.generation === generation ? built : undefined;
+  const current =
+    built !== undefined && built.shader === shader && built.clock === clock && built.generation === generation
+      ? built
+      : undefined;
   useEffect(() => {
     if (current === undefined) return;
     try {

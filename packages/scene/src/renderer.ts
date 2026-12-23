@@ -43,7 +43,8 @@ export function rendererReadout(renderer: InitialisedRenderer): RendererBackend 
   return backend;
 }
 
-const member = (owner: unknown, name: string): unknown => (typeof owner === "object" && owner !== null && name in owner ? Reflect.get(owner, name) : undefined);
+const member = (owner: unknown, name: string): unknown =>
+  typeof owner === "object" && owner !== null && name in owner ? Reflect.get(owner, name) : undefined;
 
 /** `owner[name]` as a call with no arguments, or undefined when it is not a function. */
 const callable = (owner: unknown, name: string): (() => unknown) | undefined => {

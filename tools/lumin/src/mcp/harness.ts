@@ -6,7 +6,8 @@ import type { Options } from "./tools.js";
 
 export type Json = Record<string, unknown>;
 
-export const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);
+export const isRecord = (value: unknown): value is Json =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** A value that must be an object. */
 export function record(value: unknown): Json {
@@ -21,17 +22,27 @@ export function list(value: unknown): readonly unknown[] {
 }
 
 /** A request, as a client writes it. */
-export const request = (id: number | string, method: string, params?: unknown): Json => ({ jsonrpc: "2.0", id, method, ...(params === undefined ? {} : { params }) });
+export const request = (id: number | string, method: string, params?: unknown): Json => ({
+  jsonrpc: "2.0",
+  id,
+  method,
+  ...(params === undefined ? {} : { params }),
+});
 
 /** A tool call, as a client writes it. */
-export const toolCall = (id: number, name: string, args?: Json): Json => request(id, "tools/call", { name, ...(args === undefined ? {} : { arguments: args }) });
+export const toolCall = (id: number, name: string, args?: Json): Json =>
+  request(id, "tools/call", { name, ...(args === undefined ? {} : { arguments: args }) });
 
 /** The options of a server with nothing given: no root, no writing, no rendering. */
 export const bare: Options = { roots: [], allowWrite: false, allowRender: false };
 
 /** Runs a session: each message is a line the client sends (an object is written as JSON, a string as it is), and the lines the server wrote come back, parsed. The server has ended when this returns. */
 export async function session(options: Options, messages: readonly (Json | string)[]): Promise<readonly Json[]> {
-  const input = Readable.from([Buffer.from(messages.map((message) => (typeof message === "string" ? message : JSON.stringify(message))).join("\n") + "\n")]);
+  const input = Readable.from([
+    Buffer.from(
+      messages.map((message) => (typeof message === "string" ? message : JSON.stringify(message))).join("\n") + "\n",
+    ),
+  ]);
   const lines: string[] = [];
   await serve(
     input,

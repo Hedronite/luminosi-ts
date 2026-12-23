@@ -15,7 +15,14 @@ export interface Answer {
 }
 
 /** The headers the two hosts are held to. Anything else (Server, ETag, Cf-Ray, Content-Type) is each host's own. */
-export const comparedHeaders = ["x-content-type-options", "referrer-policy", "permissions-policy", "content-security-policy", "cache-control", "access-control-allow-origin"] as const;
+export const comparedHeaders = [
+  "x-content-type-options",
+  "referrer-policy",
+  "permissions-policy",
+  "content-security-policy",
+  "cache-control",
+  "access-control-allow-origin",
+] as const;
 
 /** The path of a request: no query, no fragment. */
 export const pathOf = (request: string): string => request.split(/[?#]/, 1)[0] ?? "/";

@@ -2,7 +2,14 @@ import type { IconData } from "@hedronite/lts-icons";
 import { allIcons } from "@hedronite/lts-icons/manifest";
 import type { Thumbnail } from "@hedronite/lts-core";
 import { objectThumbnails } from "@hedronite/lts-objects/manifest";
-import { bipyramid, isPrimitiveId, platonic, platonicSolids, primitive, type Polyhedron } from "@hedronite/lts-primitives";
+import {
+  bipyramid,
+  isPrimitiveId,
+  platonic,
+  platonicSolids,
+  primitive,
+  type Polyhedron,
+} from "@hedronite/lts-primitives";
 import { loadRegistry } from "@hedronite/lts-registry";
 
 /** Every asset the catalog shows: the same registry the lumin CLI and validate use. */
@@ -19,7 +26,10 @@ const shapes = new Map<string, Polyhedron>();
 /** What an object's descriptor says stands for it, drawn. The descriptors name the shapes; the light list carries them to the gallery. */
 function standIn(thumbnail: Thumbnail): Polyhedron | undefined {
   if (thumbnail.shape === "bipyramid") {
-    return bipyramid(thumbnail.sides, { ...(thumbnail.radius === undefined ? {} : { radius: thumbnail.radius }), ...(thumbnail.height === undefined ? {} : { height: thumbnail.height }) });
+    return bipyramid(thumbnail.sides, {
+      ...(thumbnail.radius === undefined ? {} : { radius: thumbnail.radius }),
+      ...(thumbnail.height === undefined ? {} : { height: thumbnail.height }),
+    });
   }
   const solid = platonicSolids.find((name) => name === thumbnail.solid);
   return solid === undefined ? undefined : platonic(solid);

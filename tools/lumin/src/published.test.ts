@@ -17,7 +17,9 @@ describe("the installed lumin", () => {
   });
 
   it("accounts for every command of the repository's CLI: each runs here or says it needs a checkout", () => {
-    const cases = [...readFileSync(join(import.meta.dirname, "cli.ts"), "utf8").matchAll(/^ {4}case "([a-z-]+)":/gm)].map((match) => match[1] ?? "");
+    const cases = [
+      ...readFileSync(join(import.meta.dirname, "cli.ts"), "utf8").matchAll(/^ {4}case "([a-z-]+)":/gm),
+    ].map((match) => match[1] ?? "");
     expect(cases.length).toBeGreaterThan(8);
     expect(cases.filter((command) => !needsCheckoutCommands.some((known) => known === command))).toEqual([]);
     const portable: ReadonlySet<string> = new Set(portableCommands);
@@ -25,14 +27,25 @@ describe("the installed lumin", () => {
   });
 
   it("answers `scene render` that it needs a checkout, with the row's own input check first", async () => {
-    await expect(runPublished(["scene", "render", "doc.json", "--out", "x.png"], host)).resolves.toMatchObject({ ok: false, command: "scene render", kind: "needs_checkout" });
-    await expect(runPublished(["scene", "render", "doc.json"], host)).resolves.toMatchObject({ ok: false, kind: "usage", error: "out is required" });
+    await expect(runPublished(["scene", "render", "doc.json", "--out", "x.png"], host)).resolves.toMatchObject({
+      ok: false,
+      command: "scene render",
+      kind: "needs_checkout",
+    });
+    await expect(runPublished(["scene", "render", "doc.json"], host)).resolves.toMatchObject({
+      ok: false,
+      kind: "usage",
+      error: "out is required",
+    });
   });
 
   it("runs the portable commands and refuses an unknown one with the list", async () => {
     await expect(runPublished(["kinds"], host)).resolves.toMatchObject({ ok: true, command: "kinds" });
     await expect(runPublished(["search", "crystal", "--limit", "2"], host)).resolves.toMatchObject({ ok: true });
-    await expect(runPublished(["icon-packs"], host)).resolves.toMatchObject({ ok: true, data: { packs: [], total: 0 } });
+    await expect(runPublished(["icon-packs"], host)).resolves.toMatchObject({
+      ok: true,
+      data: { packs: [], total: 0 },
+    });
     const unknown = await runPublished(["frobnicate"], host);
     expect(unknown).toMatchObject({ ok: false, kind: "usage", exit: 2 });
     expect(unknown.ok ? "" : unknown.error).toContain("These need a LuminosiTS checkout: packages, ");
@@ -50,7 +63,11 @@ describe("mcp where there is nothing to draw with", () => {
       said.push(String(chunk));
       return true;
     });
-    const code = await mcpMain(["--allow-render"], { operations: await publishedOperations(), installRoot: root, renders: false });
+    const code = await mcpMain(["--allow-render"], {
+      operations: await publishedOperations(),
+      installRoot: root,
+      renders: false,
+    });
     expect(code).toBe(2);
     expect(said.join("")).toContain("--allow-render needs a LuminosiTS checkout");
   });

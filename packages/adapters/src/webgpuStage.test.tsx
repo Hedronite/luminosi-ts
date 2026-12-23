@@ -18,7 +18,11 @@ vi.mock("three/webgpu", () => ({
 }));
 
 vi.mock("@hedronite/lts-postfx/three", () => ({
-  applyToneMapping: (renderer: { toneMapping: number; toneMappingExposure: number }, mode: string, exposure: number) => {
+  applyToneMapping: (
+    renderer: { toneMapping: number; toneMappingExposure: number },
+    mode: string,
+    exposure: number,
+  ) => {
     renderer.toneMapping = mode === "agx" ? 6 : mode === "neutral" ? 7 : mode === "aces" ? 4 : 0;
     renderer.toneMappingExposure = exposure;
   },
@@ -56,7 +60,11 @@ describe("WebGPUStage", () => {
     let captured: Captured | undefined;
     const renderer = await ReactThreeTestRenderer.create(
       <>
-        <Probe onReady={(c) => { captured = c; }} />
+        <Probe
+          onReady={(c) => {
+            captured = c;
+          }}
+        />
         <StudioLights />
         <mesh name="subject">
           <boxGeometry />
@@ -75,12 +83,18 @@ describe("WebGPUStage", () => {
     );
 
     if (captured === undefined) throw new Error("Probe did not run");
-    expect([Reflect.get(Object(captured.gl), "toneMapping"), Reflect.get(Object(captured.gl), "toneMappingExposure")]).toEqual([6, 1.4]);
+    expect([
+      Reflect.get(Object(captured.gl), "toneMapping"),
+      Reflect.get(Object(captured.gl), "toneMappingExposure"),
+    ]).toEqual([6, 1.4]);
     expect(Reflect.get(Object(Reflect.get(Object(captured.gl), "shadowMap")), "enabled")).toBe(true);
     const key = captured.scene.getObjectByName("key");
     expect(key instanceof DirectionalLight && key.castShadow).toBe(true);
     let keyDisposed = 0;
-    if (key instanceof DirectionalLight) key.addEventListener("dispose", () => { keyDisposed += 1; });
+    if (key instanceof DirectionalLight)
+      key.addEventListener("dispose", () => {
+        keyDisposed += 1;
+      });
     const subject = captured.scene.getObjectByName("subject");
     expect(subject instanceof Mesh && subject.castShadow && subject.receiveShadow).toBe(true);
     const catcher = captured.scene.getObjectByName("shadow-catcher");
@@ -96,7 +110,11 @@ describe("WebGPUStage", () => {
     const lightPreset = presets.find((p) => p.scene.toneMapping === "neutral") ?? neutral;
     await renderer.update(
       <>
-        <Probe onReady={(c) => { captured = c; }} />
+        <Probe
+          onReady={(c) => {
+            captured = c;
+          }}
+        />
         <StudioLights />
         <mesh name="subject">
           <boxGeometry />

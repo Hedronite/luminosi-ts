@@ -52,7 +52,13 @@ export const commitsOf = (pin: FetchablePin): readonly string[] => pin.sources.m
 /** Whether the cache holds a copy of the folder that was verified against this very pin (so a pin that changed has no copy until it is fetched again). */
 export function cacheHolds(cacheDir: string, folder: string, pin: FetchablePin): boolean {
   const marker = readMarker(cacheDir, folder);
-  return marker !== undefined && marker.folder === folder && marker.contentHash === pin.contentHash && marker.commits.join(",") === commitsOf(pin).join(",") && existsSync(join(cacheDir, folder));
+  return (
+    marker !== undefined &&
+    marker.folder === folder &&
+    marker.contentHash === pin.contentHash &&
+    marker.commits.join(",") === commitsOf(pin).join(",") &&
+    existsSync(join(cacheDir, folder))
+  );
 }
 
 /** Whether the repository folder still holds raw upstream files: anything beyond CREDIT.md, vendor.json, license-bearing files and the overlay. */
@@ -80,5 +86,9 @@ export function resolveVendor(folder: string, context: ResolveContext): Resoluti
   const cacheDir = cacheDirFor(context);
   if (cacheHolds(cacheDir, folder, pin)) return { ok: true, dir: join(cacheDir, folder), via: "cache" };
   if (existsSync(repoFolder) && holdsRaw(repoFolder, pin)) return { ok: true, dir: repoFolder, via: "repo" };
-  return { ok: false, kind: "not_fetched", error: `assets/vendor/${folder}'s raw files are not fetched: run \`bun run vendor:fetch ${folder}\`` };
+  return {
+    ok: false,
+    kind: "not_fetched",
+    error: `assets/vendor/${folder}'s raw files are not fetched: run \`bun run vendor:fetch ${folder}\``,
+  };
 }

@@ -27,12 +27,16 @@ function check(dir: string, files: ReadonlyMap<string, string>): { readonly pass
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   for (const [name, code] of files) writeFileSync(join(dir, name), code);
-  writeFileSync(join(dir, "tsconfig.json"), JSON.stringify({ extends: "../tsconfig.json", include: ["./*.ts", "./*.tsx"] }));
+  writeFileSync(
+    join(dir, "tsconfig.json"),
+    JSON.stringify({ extends: "../tsconfig.json", include: ["./*.ts", "./*.tsx"] }),
+  );
   try {
     execFileSync(process.execPath, [tsc, "-p", dir], { encoding: "utf8", stdio: "pipe" });
     return { passed: true, output: "" };
   } catch (error) {
-    const output = typeof error === "object" && error !== null && "stdout" in error ? String(error.stdout) : String(error);
+    const output =
+      typeof error === "object" && error !== null && "stdout" in error ? String(error.stdout) : String(error);
     return { passed: false, output };
   }
 }
@@ -43,17 +47,48 @@ const turning = sceneSchema.parse({
   version: 2,
   look: "neutral",
   seed: 0,
-  nodes: [{ id: "turntable", parent: null, position: [0, 0.6, 0], rotation: [0, 0, 0], scale: [1, 1, 1], asset: { kind: "primitive", id: "platonic-cube" }, surface: { material: "metal" } }],
+  nodes: [
+    {
+      id: "turntable",
+      parent: null,
+      position: [0, 0.6, 0],
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+      asset: { kind: "primitive", id: "platonic-cube" },
+      surface: { material: "metal" },
+    },
+  ],
   lights: { rig: "studio", intensity: 1 },
   environment: { kind: "studio" },
   camera: { position: [0, 1.6, 4.4], target: [0, 0, 0], fov: 40 },
   effects: [],
   ink: "look",
   tracks: [
-    { id: "turn", target: "node.turntable.rotation", keyframes: [{ time: 0, value: [0, 0, 0], easing: "linear" }, { time: 4, value: [0, 6.2832, 0], easing: "linear" }], driver: "scroll", trigger: "scroll-scrub" },
-    { id: "rise", target: "node.turntable.position", keyframes: [{ time: 0, value: [0, 0, 0], easing: "linear" }, { time: 1, value: [0, 0.6, 0], easing: "linear" }], driver: "time", trigger: "load" },
+    {
+      id: "turn",
+      target: "node.turntable.rotation",
+      keyframes: [
+        { time: 0, value: [0, 0, 0], easing: "linear" },
+        { time: 4, value: [0, 6.2832, 0], easing: "linear" },
+      ],
+      driver: "scroll",
+      trigger: "scroll-scrub",
+    },
+    {
+      id: "rise",
+      target: "node.turntable.position",
+      keyframes: [
+        { time: 0, value: [0, 0, 0], easing: "linear" },
+        { time: 1, value: [0, 0.6, 0], easing: "linear" },
+      ],
+      driver: "time",
+      trigger: "load",
+    },
   ],
-  clips: [{ id: "turn-clip", tracks: ["turn"] }, { id: "rise-clip", tracks: ["rise"] }],
+  clips: [
+    { id: "turn-clip", tracks: ["turn"] },
+    { id: "rise-clip", tracks: ["rise"] },
+  ],
   rest: { "node.turntable.rotation": [0, 0, 0], "node.turntable.position": [0, 0, 0] },
 });
 
@@ -73,7 +108,10 @@ describe("emitted code", () => {
   // Each way of writing a scene is checked by a compiler run of its own, and each planted id by one, so no test holds more than one run: a run
   // loads the types of three.js and the packages before it checks a line, and that is most of what it costs.
   it("type-checks for every fixture document, as React", () => {
-    const files = new Map([...documents().map(([name, scene]) => [`${name}.tsx`, toTsx(scene)] as const), ["motion.tsx", toTsx(turning)] as const]);
+    const files = new Map([
+      ...documents().map(([name, scene]) => [`${name}.tsx`, toTsx(scene)] as const),
+      ["motion.tsx", toTsx(turning)] as const,
+    ]);
     expect(files.size).toBeGreaterThanOrEqual(6);
     const run = check(good, files);
     expect(run.output).toBe("");
@@ -81,7 +119,10 @@ describe("emitted code", () => {
   }, 30_000);
 
   it("type-checks for every fixture document, as plain three.js", () => {
-    const files = new Map([...documents().map(([name, scene]) => [`${name}.vanilla.ts`, toVanilla(scene)] as const), ["motion.vanilla.ts", toVanilla(turning)] as const]);
+    const files = new Map([
+      ...documents().map(([name, scene]) => [`${name}.vanilla.ts`, toVanilla(scene)] as const),
+      ["motion.vanilla.ts", toVanilla(turning)] as const,
+    ]);
     expect(files.size).toBeGreaterThanOrEqual(6);
     const run = check(good, files);
     expect(run.output).toBe("");
@@ -99,8 +140,24 @@ describe("emitted code", () => {
       look: "neutral",
       seed: 0,
       nodes: [
-        { id: "a", parent: null, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], asset: { kind: "primitive", id: "platonic-cuboid" }, surface: { material: "chrome" } },
-        { id: "b", parent: null, position: [1, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], asset: { kind: "primitive", id: "platonic-cube" }, surface: { shader: "no-such-shader" } },
+        {
+          id: "a",
+          parent: null,
+          position: [0, 0, 0],
+          rotation: [0, 0, 0],
+          scale: [1, 1, 1],
+          asset: { kind: "primitive", id: "platonic-cuboid" },
+          surface: { material: "chrome" },
+        },
+        {
+          id: "b",
+          parent: null,
+          position: [1, 0, 0],
+          rotation: [0, 0, 0],
+          scale: [1, 1, 1],
+          asset: { kind: "primitive", id: "platonic-cube" },
+          surface: { shader: "no-such-shader" },
+        },
       ],
       lights: { rig: "studio", intensity: 1 },
       environment: { kind: "studio" },
@@ -124,7 +181,15 @@ describe("emitted code", () => {
   it("type-checks React and plain three.js for gallery, dusk, noir, intensity, rotation, and CC0 HDRI rooms", () => {
     const envDocs = [
       ["gallery", { kind: "gallery", intensity: 1.2, rotation: 0.35 }],
-      ["dusk", { kind: "dusk", intensity: 0.9, rotation: -0.5, hdri: { url: "https://example.com/dusk.hdr", license: "CC0-1.0", credit: "Poly Haven" } }],
+      [
+        "dusk",
+        {
+          kind: "dusk",
+          intensity: 0.9,
+          rotation: -0.5,
+          hdri: { url: "https://example.com/dusk.hdr", license: "CC0-1.0", credit: "Poly Haven" },
+        },
+      ],
       ["noir", { kind: "noir", intensity: 1.6 }],
     ] as const;
     const files = new Map<string, string>();
@@ -140,9 +205,27 @@ describe("emitted code", () => {
 
   it("type-checks React and plain three.js for stage quality across full and lite tiers", () => {
     const docs = [
-      ["full", { quality: "full", shadows: { enabled: true, catcher: true }, bloom: { enabled: true }, dof: { enabled: true }, toneMapping: "agx", exposure: 1.2 }],
+      [
+        "full",
+        {
+          quality: "full",
+          shadows: { enabled: true, catcher: true },
+          bloom: { enabled: true },
+          dof: { enabled: true },
+          toneMapping: "agx",
+          exposure: 1.2,
+        },
+      ],
       ["look-tokens", { quality: "full", shadows: { enabled: true, catcher: false }, bloom: { enabled: true } }],
-      ["lite", { quality: "lite", shadows: { enabled: true, catcher: true }, bloom: { enabled: true }, dof: { enabled: true } }],
+      [
+        "lite",
+        {
+          quality: "lite",
+          shadows: { enabled: true, catcher: true },
+          bloom: { enabled: true },
+          dof: { enabled: true },
+        },
+      ],
     ] as const;
     const files = new Map<string, string>();
     for (const [name, stage] of docs) {

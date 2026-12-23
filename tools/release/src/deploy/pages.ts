@@ -41,10 +41,19 @@ export function readHeaders(text: string): readonly HeaderRule[] {
 }
 
 const patternMatches = (pattern: string, path: string): boolean =>
-  new RegExp(`^${pattern.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`).test(path);
+  new RegExp(
+    `^${pattern
+      .split("*")
+      .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+      .join(".*")}$`,
+  ).test(path);
 
 /** What Pages sends on its own. The cache one goes on a 200 only. */
-const platform = { "access-control-allow-origin": "*", "referrer-policy": "strict-origin-when-cross-origin", "x-content-type-options": "nosniff" } as const;
+const platform = {
+  "access-control-allow-origin": "*",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-content-type-options": "nosniff",
+} as const;
 const platformCacheControl = "public, max-age=0, must-revalidate";
 
 export interface PagesSite {
@@ -58,7 +67,8 @@ const configuration = new Set(["/_headers", "/_redirects", "/_routes.json"]);
 
 /** A site from its built files and the text of its `_headers`. A `_redirects` file is refused: Pages' fallback is the redirect rule here. */
 export function pagesSite(files: ReadonlySet<string>, headers: string): PagesSite {
-  if (files.has("/_redirects")) throw new Error("_redirects: none may be shipped (a catch-all is followed even where a file exists)");
+  if (files.has("/_redirects"))
+    throw new Error("_redirects: none may be shipped (a catch-all is followed even where a file exists)");
   return { files, headers: readHeaders(headers) };
 }
 

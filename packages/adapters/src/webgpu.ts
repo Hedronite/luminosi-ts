@@ -5,4 +5,12 @@ export { ScreenEffectsPass, WebGPUCanvas, type ScreenEffectsPassProps } from "./
 export { WebGPUEnvironment, WebGPUStudioEnvironment, type WebGPUEnvironmentProps } from "./webgpuEnvironment.js";
 export { WebGPUStage, type WebGPUStageProps } from "./webgpuStage.js";
 // What a hand-built renderer (the scene element, the embed page) calls after `init()`, to say which backend it got as `WebGPUCanvas` does.
-export { backendOf, rendererReadout, whenDrawn, RENDERER_ATTRIBUTE, type InitialisedRenderer, type RendererBackend } from "@hedronite/lts-scene/renderer";
+// prettier-ignore
+export {
+  backendOf,
+  rendererReadout,
+  whenDrawn,
+  RENDERER_ATTRIBUTE,
+  type InitialisedRenderer,
+  type RendererBackend
+} from "@hedronite/lts-scene/renderer";

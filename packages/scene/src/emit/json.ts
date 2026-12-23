@@ -60,7 +60,8 @@ const rank = (key: string): number => {
   return at === -1 ? ORDER.length : at;
 };
 
-const byKey = ([a]: readonly [string, unknown], [b]: readonly [string, unknown]): number => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0);
+const byKey = ([a]: readonly [string, unknown], [b]: readonly [string, unknown]): number =>
+  rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0);
 
 /** A number in the shortest form that reads back as the same number; negative zero is written as -0, which JSON reads back as negative zero. */
 function numberText(value: number): string {

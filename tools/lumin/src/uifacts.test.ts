@@ -41,7 +41,10 @@ describe("uiFacts", () => {
   it("counts expression children and records ancestors, nearest first", () => {
     expect(tag("p")[0]).toMatchObject({ dynamic: 0, ancestors: ["section"] });
     expect(tag("Close")[0]?.ancestors).toEqual(["button", "section"]);
-    const dynamic = uiFacts("L.tsx", "export const L = ({ n }: { n: string }) => <label><button>{n}</button><input /></label>;");
+    const dynamic = uiFacts(
+      "L.tsx",
+      "export const L = ({ n }: { n: string }) => <label><button>{n}</button><input /></label>;",
+    );
     expect(dynamic.find((row) => row.tag === "button")).toMatchObject({ dynamic: 1, text: "" });
     expect(dynamic.find((row) => row.tag === "input")?.ancestors).toEqual(["label"]);
   });

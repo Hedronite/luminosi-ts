@@ -24,8 +24,16 @@ describe("screen effect descriptors, built", () => {
       expect(descriptor.parameters).toBe(screenEffectSchemas[id]);
     }
     expect(find("scan").defaults).toEqual({ period: 9, sweep: 1.8, depth: 2 });
-    expect(find("scan").fields.find((field) => field.key === "period")).toMatchObject({ type: "number", min: 1, max: 60, default: 9 });
-    expect(find("scan").fields.find((field) => field.key === "depth")).toMatchObject({ type: "choice", options: [1, 2] });
+    expect(find("scan").fields.find((field) => field.key === "period")).toMatchObject({
+      type: "number",
+      min: 1,
+      max: 60,
+      default: 9,
+    });
+    expect(find("scan").fields.find((field) => field.key === "depth")).toMatchObject({
+      type: "choice",
+      options: [1, 2],
+    });
     expect(find("ascii").fields.find((field) => field.key === "ramp")).toMatchObject({ type: "string" });
   });
 

@@ -24,14 +24,28 @@ const iconButton =
   "rounded-md p-2 hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
 
 /** What a parameter that rebuilds the asset rebuilds, in words for the panel's notice. */
-const nounFor = (meta: AssetMeta): string => (meta.kind === "shader" ? "shader" : meta.kind === "effect" ? "screen effect" : "asset");
+const nounFor = (meta: AssetMeta): string =>
+  meta.kind === "shader" ? "shader" : meta.kind === "effect" ? "screen effect" : "asset";
 
 /** An icon drawn with the parameters in force: its size, its stroke and its accessible name. Until they have loaded, the preview the gallery shows. */
-function IconView({ meta, values }: { readonly meta: AssetMeta; readonly values: Readonly<Record<string, unknown>> | undefined }) {
+function IconView({
+  meta,
+  values,
+}: {
+  readonly meta: AssetMeta;
+  readonly values: Readonly<Record<string, unknown>> | undefined;
+}) {
   const icon = meta.kind === "icon" ? iconFor(meta.id) : undefined;
   if (icon === undefined || values === undefined) return <AssetPreview meta={meta} size={96} />;
   const { size, strokeWidth, title } = values;
-  return <Icon icon={icon} size={typeof size === "number" ? size : 24} strokeWidth={typeof strokeWidth === "number" ? strokeWidth : 2} {...(typeof title === "string" ? { title } : {})} />;
+  return (
+    <Icon
+      icon={icon}
+      size={typeof size === "number" ? size : 24}
+      strokeWidth={typeof strokeWidth === "number" ? strokeWidth : 2}
+      {...(typeof title === "string" ? { title } : {})}
+    />
+  );
 }
 
 interface DetailDialogProps {
@@ -55,7 +69,14 @@ export function DetailDialog({ meta, onClose, onStep, position }: DetailDialogPr
   }, [meta]);
 
   // The descriptor (its parameters, and the code that shows how to use the asset) loads when an asset is first opened, in a chunk of its own, with the code that fits an address to it.
-  const [loaded, setLoaded] = useState<{ readonly id: string; readonly descriptor: AssetDescriptor | undefined; readonly fit: typeof paramFit | undefined } | undefined>(undefined);
+  const [loaded, setLoaded] = useState<
+    | {
+        readonly id: string;
+        readonly descriptor: AssetDescriptor | undefined;
+        readonly fit: typeof paramFit | undefined;
+      }
+    | undefined
+  >(undefined);
   useEffect(() => {
     if (meta === undefined) return;
     let current = true;
@@ -77,14 +98,31 @@ export function DetailDialog({ meta, onClose, onStep, position }: DetailDialogPr
 
   // The address's `params`, fitted to this asset: it is what the panel edits, and what the view, the icon and the snippets show.
   const query = useParamsQuery();
-  const overrides = useMemo(() => (descriptor === undefined || fit === undefined ? undefined : fit.fitParams(descriptor, query)), [descriptor, fit, query]);
-  const start = useMemo(() => (descriptor === undefined || fit === undefined ? undefined : fit.startValues(descriptor)), [descriptor, fit]);
-  const values = useMemo(() => (start === undefined || overrides === undefined ? undefined : { ...start, ...overrides }), [start, overrides]);
+  const overrides = useMemo(
+    () => (descriptor === undefined || fit === undefined ? undefined : fit.fitParams(descriptor, query)),
+    [descriptor, fit, query],
+  );
+  const start = useMemo(
+    () => (descriptor === undefined || fit === undefined ? undefined : fit.startValues(descriptor)),
+    [descriptor, fit],
+  );
+  const values = useMemo(
+    () => (start === undefined || overrides === undefined ? undefined : { ...start, ...overrides }),
+    [start, overrides],
+  );
 
   // A parameter with no default (a color that follows the look) cannot be written back live: when one is cleared, the view is built again.
-  const [watch, setWatch] = useState<{ readonly overrides: typeof overrides; readonly epoch: number }>({ overrides: undefined, epoch: 0 });
+  const [watch, setWatch] = useState<{ readonly overrides: typeof overrides; readonly epoch: number }>({
+    overrides: undefined,
+    epoch: 0,
+  });
   if (watch.overrides !== overrides) {
-    const dropped = descriptor !== undefined && fit !== undefined && watch.overrides !== undefined && overrides !== undefined && fit.dropsUnset(descriptor, watch.overrides, overrides);
+    const dropped =
+      descriptor !== undefined &&
+      fit !== undefined &&
+      watch.overrides !== undefined &&
+      overrides !== undefined &&
+      fit.dropsUnset(descriptor, watch.overrides, overrides);
     setWatch({ overrides, epoch: dropped ? watch.epoch + 1 : watch.epoch });
   }
 
@@ -117,9 +155,16 @@ export function DetailDialog({ meta, onClose, onStep, position }: DetailDialogPr
   // State adjusted during render, which React's own recipe for remembering a previous render prescribes: it is a pure comparison of this render's
   // props with the last one, so StrictMode's second render reaches the same state, and React re-renders before painting, so nothing from the
   // discarded pass reaches the screen.
-  const [shown, setShown] = useState<{ readonly meta: AssetMeta; readonly values: Readonly<Record<string, unknown>>; readonly epoch: number } | undefined>(undefined);
+  const [shown, setShown] = useState<
+    { readonly meta: AssetMeta; readonly values: Readonly<Record<string, unknown>>; readonly epoch: number } | undefined
+  >(undefined);
   if ((meta === undefined || !has3d(meta)) && shown !== undefined) setShown(undefined);
-  if (meta !== undefined && has3d(meta) && values !== undefined && (shown?.meta.id !== meta.id || shown.epoch !== watch.epoch || shown.values !== values)) {
+  if (
+    meta !== undefined &&
+    has3d(meta) &&
+    values !== undefined &&
+    (shown?.meta.id !== meta.id || shown.epoch !== watch.epoch || shown.values !== values)
+  ) {
     setShown({ meta, values, epoch: watch.epoch });
   }
   const snippetsFailed = failed;
@@ -142,11 +187,25 @@ export function DetailDialog({ meta, onClose, onStep, position }: DetailDialogPr
               <p className="mt-1 font-mono text-sm text-fg-muted">{meta.id}</p>
             </div>
             <div className="flex items-center gap-1">
-              <button type="button" onClick={() => { onStep(-1); }} aria-label="Previous asset" className={iconButton}>
+              <button
+                type="button"
+                onClick={() => {
+                  onStep(-1);
+                }}
+                aria-label="Previous asset"
+                className={iconButton}
+              >
                 <ChevronLeft size={20} />
               </button>
               <span className="min-w-14 text-center text-sm text-fg-muted">{position}</span>
-              <button type="button" onClick={() => { onStep(1); }} aria-label="Next asset" className={iconButton}>
+              <button
+                type="button"
+                onClick={() => {
+                  onStep(1);
+                }}
+                aria-label="Next asset"
+                className={iconButton}
+              >
                 <ChevronRight size={20} />
               </button>
               <button type="button" onClick={onClose} aria-label="Close" className={iconButton}>
@@ -185,7 +244,14 @@ export function DetailDialog({ meta, onClose, onStep, position }: DetailDialogPr
 
           {hasParameters && start !== undefined && overrides !== undefined ? (
             <Suspense fallback={null}>
-              <ParameterPanel key={meta.id} described={descriptor} assetId={meta.id} noun={nounFor(meta)} overrides={overrides} start={start} />
+              <ParameterPanel
+                key={meta.id}
+                described={descriptor}
+                assetId={meta.id}
+                noun={nounFor(meta)}
+                overrides={overrides}
+                start={start}
+              />
             </Suspense>
           ) : null}
 
@@ -208,7 +274,10 @@ export function DetailDialog({ meta, onClose, onStep, position }: DetailDialogPr
               <>
                 <dt className="text-fg-muted">Adopted from</dt>
                 <dd>
-                  <a href={`?view=open-source&set=${encodeURIComponent(meta.origin.vendor)}`} className="text-accent-text underline decoration-accent decoration-2 underline-offset-2">
+                  <a
+                    href={`?view=open-source&set=${encodeURIComponent(meta.origin.vendor)}`}
+                    className="text-accent-text underline decoration-accent decoration-2 underline-offset-2"
+                  >
                     {meta.origin.vendor}
                   </a>{" "}
                   <span className="break-all font-mono text-xs text-fg-muted">{meta.origin.path}</span>

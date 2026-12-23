@@ -32,7 +32,19 @@ export interface PrintSettings {
 }
 
 const RAMP = " .,:;-=+*xo%#@";
-const resting: PrintValues = { uBase: 0, uIntro: 1, uAppear: 1, uScan: -1, uScanDepth: 2, uLens: 0, uLensRadius: 118, uLensDepth: 1, uGrain: 0.07, uDitherPx: 3, uAsciiPx: 11 };
+const resting: PrintValues = {
+  uBase: 0,
+  uIntro: 1,
+  uAppear: 1,
+  uScan: -1,
+  uScanDepth: 2,
+  uLens: 0,
+  uLensRadius: 118,
+  uLensDepth: 1,
+  uGrain: 0.07,
+  uDitherPx: 3,
+  uAsciiPx: 11,
+};
 
 /** Every parameter of every screen effect, as its schema parses it. */
 export type ScreenEffectValues = { [Id in ScreenEffectId]: z.output<(typeof screenEffectSchemas)[Id]> };
@@ -85,17 +97,33 @@ export function isPrintId(id: ScreenEffectId): id is PrintId {
   return printIds.includes(id);
 }
 
-const ditherPart = (p: ScreenEffectValues["dither"]): PrintSettings => ({ values: { ...resting, uBase: 1, uDitherPx: p.cell, uGrain: p.grain }, ramp: RAMP, lens: false });
-const asciiPart = (p: ScreenEffectValues["ascii"]): PrintSettings => ({ values: { ...resting, uBase: 2, uAsciiPx: p.cell, uGrain: p.grain }, ramp: p.ramp, lens: false });
-const lensPart = (p: ScreenEffectValues["lens"]): PrintSettings => ({ values: { ...resting, uLensRadius: p.radius, uLensDepth: p.depth }, ramp: RAMP, lens: true });
+const ditherPart = (p: ScreenEffectValues["dither"]): PrintSettings => ({
+  values: { ...resting, uBase: 1, uDitherPx: p.cell, uGrain: p.grain },
+  ramp: RAMP,
+  lens: false,
+});
+const asciiPart = (p: ScreenEffectValues["ascii"]): PrintSettings => ({
+  values: { ...resting, uBase: 2, uAsciiPx: p.cell, uGrain: p.grain },
+  ramp: p.ramp,
+  lens: false,
+});
+const lensPart = (p: ScreenEffectValues["lens"]): PrintSettings => ({
+  values: { ...resting, uLensRadius: p.radius, uLensDepth: p.depth },
+  ramp: RAMP,
+  lens: true,
+});
 const scanPart = (p: ScreenEffectValues["scan"], reduced: boolean): PrintSettings => {
   const values = { ...resting, uScanDepth: p.depth };
-  return reduced ? { values, ramp: RAMP, lens: false } : { values, ramp: RAMP, lens: false, scan: { period: Math.max(p.period, p.sweep), sweep: p.sweep } };
+  return reduced
+    ? { values, ramp: RAMP, lens: false }
+    : { values, ramp: RAMP, lens: false, scan: { period: Math.max(p.period, p.sweep), sweep: p.sweep } };
 };
 const crystallizePart = (p: ScreenEffectValues["crystallize"], reduced: boolean): PrintSettings => {
   if (reduced) return { values: resting, ramp: RAMP, lens: false };
   const values = { ...resting, uIntro: 0, uAppear: 0 };
-  return p.period > 0 ? { values, ramp: RAMP, lens: false, intro: p.intro, scan: { period: Math.max(p.period, 1.8), sweep: 1.8 } } : { values, ramp: RAMP, lens: false, intro: p.intro };
+  return p.period > 0
+    ? { values, ramp: RAMP, lens: false, intro: p.intro, scan: { period: Math.max(p.period, 1.8), sweep: 1.8 } }
+    : { values, ramp: RAMP, lens: false, intro: p.intro };
 };
 
 /** How one print effect alone sets a pass up. With reduced motion there is no intro and no sweep. */
@@ -130,7 +158,10 @@ export function printGroups(ids: readonly ScreenEffectId[]): readonly (readonly 
   if (prints.length === 0) return [];
   if (!prints.includes("dither") || !prints.includes("ascii")) return [prints];
   // Canonical order puts the intro and the dither ahead of the ASCII, the sweep and the lens.
-  return [prints.filter((id) => id === "crystallize" || id === "dither"), prints.filter((id) => id !== "crystallize" && id !== "dither")];
+  return [
+    prints.filter((id) => id === "crystallize" || id === "dither"),
+    prints.filter((id) => id !== "crystallize" && id !== "dither"),
+  ];
 }
 
 /**
@@ -145,7 +176,10 @@ export function mergePrintSettings(values: StackValues, members: readonly PrintI
   const ascii = members.includes("ascii") && values.ascii !== undefined ? asciiPart(values.ascii) : undefined;
   const scan = members.includes("scan") && values.scan !== undefined ? scanPart(values.scan, reduced) : undefined;
   const lens = members.includes("lens") && values.lens !== undefined ? lensPart(values.lens) : undefined;
-  const crystallize = members.includes("crystallize") && values.crystallize !== undefined ? crystallizePart(values.crystallize, reduced) : undefined;
+  const crystallize =
+    members.includes("crystallize") && values.crystallize !== undefined
+      ? crystallizePart(values.crystallize, reduced)
+      : undefined;
   const grained = ascii ?? dither;
   const sweeping = scan?.scan === undefined ? crystallize : scan;
   const merged: PrintValues = {

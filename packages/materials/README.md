@@ -5,7 +5,7 @@ Physically based material presets as data: matte, satin, ceramic, clearcoat, rub
 ```ts
 import { createMaterial } from "@hedronite/lts-materials/three";
 import { hedronite } from "@hedronite/lts-tokens";
-const glass = createMaterial("glass");                    // neutral colors
+const glass = createMaterial("glass"); // neutral colors
 const branded = createMaterial("metal", hedronite.scene); // you own it: material.dispose()
 ```
 

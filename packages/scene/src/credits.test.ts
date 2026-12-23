@@ -18,21 +18,63 @@ const crediting = (credits: Readonly<Record<string, Credit>>): Resolve => {
   };
 };
 
-const node = (id: string, extra: Partial<SceneNode> = {}): SceneNode => ({ id, parent: null, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], asset: { kind: "primitive", id: "platonic-cube" }, surface: { material: "metal" }, ...extra });
+const node = (id: string, extra: Partial<SceneNode> = {}): SceneNode => ({
+  id,
+  parent: null,
+  position: [0, 0, 0],
+  rotation: [0, 0, 0],
+  scale: [1, 1, 1],
+  asset: { kind: "primitive", id: "platonic-cube" },
+  surface: { material: "metal" },
+  ...extra,
+});
 
 const sceneOf = (extra: Partial<Scene> = {}): Scene =>
-  sceneSchema.parse({ format: "lts-scene", version: 2, tracks: [], clips: [], rest: {}, look: "neutral", seed: 0, nodes: [node("a")], lights: { rig: "studio", intensity: 1 }, environment: { kind: "studio" }, camera: { position: [0, 2, 5], target: [0, 0, 0], fov: 40 }, effects: [], ink: "look", ...extra });
+  sceneSchema.parse({
+    format: "lts-scene",
+    version: 2,
+    tracks: [],
+    clips: [],
+    rest: {},
+    look: "neutral",
+    seed: 0,
+    nodes: [node("a")],
+    lights: { rig: "studio", intensity: 1 },
+    environment: { kind: "studio" },
+    camera: { position: [0, 2, 5], target: [0, 0, 0], fov: 40 },
+    effects: [],
+    ink: "look",
+    ...extra,
+  });
 
-const made = (subject: string, kind: Credit["kind"]): Credit => ({ subject, kind, relation: "adopted", work: `Work of ${subject}`, source: "https://example.com/work", pin: "abc123", license: "MIT", credit: "Someone", path: "src/work.ts" });
+const made = (subject: string, kind: Credit["kind"]): Credit => ({
+  subject,
+  kind,
+  relation: "adopted",
+  work: `Work of ${subject}`,
+  source: "https://example.com/work",
+  pin: "abc123",
+  license: "MIT",
+  credit: "Someone",
+  path: "src/work.ts",
+});
 
 describe("a credit for an asset or a look", () => {
   it("is built from the origin and the vendor's credit: how it stands to the work, where in it, and what the work is", () => {
-    expect(crt).toEqual({ ...vendorCredits["threeui"], subject: "crt", kind: "effect", relation: "ported", path: "src/shaders/crt/crtShaders.ts" });
+    expect(crt).toEqual({
+      ...vendorCredits["threeui"],
+      subject: "crt",
+      kind: "effect",
+      relation: "ported",
+      path: "src/shaders/crt/crtShaders.ts",
+    });
   });
 
   it("is none for an asset with no origin, and for a vendor with no credit", () => {
     expect(assetCredit({ id: "grain", kind: "effect" })).toBeUndefined();
-    expect(assetCredit({ id: "x", kind: "effect", origin: { ...crtOrigin, vendor: "no-such-vendor" } })).toBeUndefined();
+    expect(
+      assetCredit({ id: "x", kind: "effect", origin: { ...crtOrigin, vendor: "no-such-vendor" } }),
+    ).toBeUndefined();
   });
 
   it("is never read off a table's prototype: a vendor or a look named like one of its properties has none", () => {
@@ -61,13 +103,24 @@ describe("creditsFor", () => {
     if (crt === undefined) throw new Error("no credit for crt");
     const resolve = crediting({ "effect/crt": crt, "look/catppuccin": made("catppuccin", "look") });
     expect(creditsFor(sceneOf(), resolve)).toEqual([]);
-    expect(creditsFor(sceneOf({ look: { base: "#101010", accent: "#ff0000", metal: "#cccccc", glass: "#88aacc", emissive: "#ffee00" } }), resolve)).toEqual([]);
+    expect(
+      creditsFor(
+        sceneOf({
+          look: { base: "#101010", accent: "#ff0000", metal: "#cccccc", glass: "#88aacc", emissive: "#ffee00" },
+        }),
+        resolve,
+      ),
+    ).toEqual([]);
     expect(creditsFor(sceneOf({ effects: [{ id: "grain" }] }), resolve)).toEqual([]);
   });
 
   it("names each credited thing once, however many times the scene uses it", () => {
     const resolve = crediting({ "material/glass": made("glass", "material") });
-    const nodes = [node("a", { surface: { material: "glass" } }), node("b", { surface: { material: "glass" } }), node("c", { surface: { material: "glass" } })];
+    const nodes = [
+      node("a", { surface: { material: "glass" } }),
+      node("b", { surface: { material: "glass" } }),
+      node("c", { surface: { material: "glass" } }),
+    ];
     expect(creditsFor(sceneOf({ nodes }), resolve).map(({ subject }) => subject)).toEqual(["glass"]);
   });
 
@@ -84,16 +137,29 @@ describe("creditsFor", () => {
     const nodes: SceneNode[] = [
       node("a", { surface: { material: "glass" } }),
       node("b", { asset: { kind: "object", id: "dress-watch" } }),
-      node("c", { asset: { kind: "framed", id: "platonic-cube", edges: { material: "ceramic" } }, surface: { shader: "toon" } }),
+      node("c", {
+        asset: { kind: "framed", id: "platonic-cube", edges: { material: "ceramic" } },
+        surface: { shader: "toon" },
+      }),
     ];
     const found = creditsFor(sceneOf({ nodes, effects: [{ id: "dither" }] }), crediting(table));
-    expect(found.map(({ subject }) => subject)).toEqual(["ceramic", "dither", "dress-watch", "glass", "neutral-look", "platonic-cube", "toon"]);
+    expect(found.map(({ subject }) => subject)).toEqual([
+      "ceramic",
+      "dither",
+      "dress-watch",
+      "glass",
+      "neutral-look",
+      "platonic-cube",
+      "toon",
+    ]);
   });
 
   it("is sorted and has one credit for each thing the scene uses, for any scene", () => {
     fc.assert(
       fc.property(scenes, (scene) => {
-        const all: Resolve = (kind, id) => ({ credit: made(`${kind}-${id}`, kind === "look" ? "look" : kind === "finish" ? "material" : kind) });
+        const all: Resolve = (kind, id) => ({
+          credit: made(`${kind}-${id}`, kind === "look" ? "look" : kind === "finish" ? "material" : kind),
+        });
         const found = creditsFor(scene, all);
         const subjects = found.map(({ subject }) => subject);
         expect(subjects).toEqual([...subjects].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
@@ -103,7 +169,8 @@ describe("creditsFor", () => {
         for (const { asset, surface } of scene.nodes) {
           refs.add(`${asset.kind === "object" ? "object" : "primitive"}/${asset.id}`);
           if (asset.kind === "framed") refs.add(`material/${asset.edges.material}`);
-          if (surface !== undefined) refs.add("material" in surface ? `material/${surface.material}` : `shader/${surface.shader}`);
+          if (surface !== undefined)
+            refs.add("material" in surface ? `material/${surface.material}` : `shader/${surface.shader}`);
         }
         for (const effect of scene.effects) refs.add(`effect/${effect.id}`);
         expect(found).toHaveLength(refs.size);

@@ -40,9 +40,11 @@ export function lookCredit({ id, name, credit, palette, source }: LookCreditInpu
   const cut = main.lastIndexOf(", ");
   const who = main.slice(0, Math.max(cut, 0));
   const license = main.slice(cut + 2);
-  if (cut <= 0 || !licenseId.test(license)) throw new Error(`look "${id}": the credit "${credit}" does not read "<who>, <license>"`);
+  if (cut <= 0 || !licenseId.test(license))
+    throw new Error(`look "${id}": the credit "${credit}" does not read "<who>, <license>"`);
   const tree = treeAddress.exec(source);
-  if (tree === null) throw new Error(`look "${id}": the source "${source}" is not a GitHub tree address at a full commit`);
+  if (tree === null)
+    throw new Error(`look "${id}": the source "${source}" is not a GitHub tree address at a full commit`);
   const [, repository = "", pin = "", directory = ""] = tree;
   return {
     subject: id,

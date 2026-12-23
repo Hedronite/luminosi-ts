@@ -16,7 +16,11 @@ const parameters = z.object({
 const byId = new Map<string, IconData>(allIcons.map((icon) => [icon.id, icon]));
 
 /** The parsed parameters as `iconToSvg` takes them: a title that was left out stays out. */
-const svgOptions = ({ size, strokeWidth, title }: z.output<typeof parameters>): IconSvgOptions => ({ size, strokeWidth, ...(title === undefined ? {} : { title }) });
+const svgOptions = ({ size, strokeWidth, title }: z.output<typeof parameters>): IconSvgOptions => ({
+  size,
+  strokeWidth,
+  ...(title === undefined ? {} : { title }),
+});
 
 /**
  * One descriptor per icon in the manifest. An icon needs no three.js, so `build` makes its SVG string straight away;
@@ -28,10 +32,20 @@ export const descriptors: readonly AssetDescriptor<string>[] = manifest.assets.m
   return defineDescriptor({
     meta: { ...asset, package: manifest.package },
     parameters,
-    hints: { size: { label: "Size (px)", group: "Shape", step: 1 }, strokeWidth: { label: "Stroke", group: "Shape", step: 0.25 }, title: { label: "Accessible name", group: "Text" } },
+    hints: {
+      size: { label: "Size (px)", group: "Shape", step: 1 },
+      strokeWidth: { label: "Stroke", group: "Shape", step: 0.25 },
+      title: { label: "Accessible name", group: "Text" },
+    },
     templates: [
-      { label: "React", code: `import { {{pascal}} } from "@hedronite/lts-icons/react";\n\n<{{pascal}} title="{{name}}" />` },
-      { label: "TypeScript", code: `import { {{camel}}, iconToSvg } from "@hedronite/lts-icons";\n\nconst svg = iconToSvg({{camel}}, { title: "{{name}}" });` },
+      {
+        label: "React",
+        code: `import { {{pascal}} } from "@hedronite/lts-icons/react";\n\n<{{pascal}} title="{{name}}" />`,
+      },
+      {
+        label: "TypeScript",
+        code: `import { {{camel}}, iconToSvg } from "@hedronite/lts-icons";\n\nconst svg = iconToSvg({{camel}}, { title: "{{name}}" });`,
+      },
       { label: "SVG", code: "{{svg}}" },
     ],
     vars: (params) => ({ svg: iconToSvg(icon, svgOptions(params)) }),

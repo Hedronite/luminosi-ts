@@ -1,12 +1,64 @@
 import { BLACK, neutral, WHITE, type ScenePalette, type ToneMapping as LookToneMapping } from "@hedronite/lts-tokens";
 import type { z } from "zod";
 import { convertToTexture, pass, viewportOpaqueMipTexture } from "three/tsl";
-import { ACESFilmicToneMapping, AgXToneMapping, CanvasTexture, DataTexture, LinearFilter, MathUtils, NeutralToneMapping, NoToneMapping, RedFormat, RenderPipeline, TextureNode, Vector2, ViewportTextureNode, type Camera, type Node, type RTTNode, type RenderTarget, type Scene, type Texture, type ToneMapping as ThreeToneMapping, type WebGPURenderer } from "three/webgpu";
+import {
+  ACESFilmicToneMapping,
+  AgXToneMapping,
+  CanvasTexture,
+  DataTexture,
+  LinearFilter,
+  MathUtils,
+  NeutralToneMapping,
+  NoToneMapping,
+  RedFormat,
+  RenderPipeline,
+  TextureNode,
+  Vector2,
+  ViewportTextureNode,
+  type Camera,
+  type Node,
+  type RTTNode,
+  type RenderTarget,
+  type Scene,
+  type Texture,
+  type ToneMapping as ThreeToneMapping,
+  type WebGPURenderer,
+} from "three/webgpu";
 import { orderStack, screenEffectSchemas, type ScreenEffectConfig, type ScreenEffectId } from "./effects.js";
 import { inksFor, type InkOptions, type Inks } from "./inks.js";
-import { bloomMips, bloomNode, crtNode, dofField, dofNode, floatUniform, grainNode, inkUniforms, printNode, smokeField, smokeNode, vec2Uniform, writeInks, type BloomUniforms, type CrtUniforms, type DofUniforms, type FloatUniform, type InkUniforms, type PrintUniforms } from "./nodes.js";
+import {
+  bloomMips,
+  bloomNode,
+  crtNode,
+  dofField,
+  dofNode,
+  floatUniform,
+  grainNode,
+  inkUniforms,
+  printNode,
+  smokeField,
+  smokeNode,
+  vec2Uniform,
+  writeInks,
+  type BloomUniforms,
+  type CrtUniforms,
+  type DofUniforms,
+  type FloatUniform,
+  type InkUniforms,
+  type PrintUniforms,
+} from "./nodes.js";
 import { resolveStagePostfx, type ResolvedStagePostfx, type StagePostfxConfig } from "./stage.js";
-import { isPrintId, mergePrintSettings, printGroups, resolveValues, type PrintId, type PrintSettings, type ScreenEffectUpdate, type ScreenEffectValues, type StackValues } from "./settings.js";
+import {
+  isPrintId,
+  mergePrintSettings,
+  printGroups,
+  resolveValues,
+  type PrintId,
+  type PrintSettings,
+  type ScreenEffectUpdate,
+  type ScreenEffectValues,
+  type StackValues,
+} from "./settings.js";
 
 export type { ScreenEffectUpdate, ScreenEffectValues };
 
@@ -27,8 +79,14 @@ export type ScreenPointer = { readonly x: number; readonly y: number } | null;
  * structure differ only in values `setParams` and `setInks` write, so one `ScreenEffects` serves both.
  * Pass the same `reducedMotion` as the options: it is structure too.
  */
-export function stackStructure(stack: readonly ScreenEffectConfig[], reducedMotion = false, stage?: StagePostfxConfig): string {
-  const ordered = orderStack(stack).map((effect) => (effect.id === "ascii" ? [effect.id, screenEffectSchemas.ascii.parse(effect.params ?? {}).ramp] : [effect.id]));
+export function stackStructure(
+  stack: readonly ScreenEffectConfig[],
+  reducedMotion = false,
+  stage?: StagePostfxConfig,
+): string {
+  const ordered = orderStack(stack).map((effect) =>
+    effect.id === "ascii" ? [effect.id, screenEffectSchemas.ascii.parse(effect.params ?? {}).ramp] : [effect.id],
+  );
   const resolved = resolveStagePostfx(stage);
   if (!resolved.dof.enabled && !resolved.bloom.enabled) return JSON.stringify([reducedMotion, ordered]);
   return JSON.stringify([reducedMotion, ordered, resolved.dof.enabled, resolved.bloom.enabled]);
@@ -50,11 +108,24 @@ export function applyToneMapping(renderer: WebGPURenderer, mode: LookToneMapping
 /** Every parameter of every effect in `stack`, defaults filled in: `setParams` takes it to bring a built stack to these values. */
 export function stackValues(stack: readonly ScreenEffectConfig[]): ScreenEffectUpdate {
   const { smoke, crystallize, dither, ascii, scan, lens, crt, grain } = resolveValues(stack);
-  return { ...(smoke === undefined ? {} : { smoke }), ...(crystallize === undefined ? {} : { crystallize }), ...(dither === undefined ? {} : { dither }), ...(ascii === undefined ? {} : { ascii }), ...(scan === undefined ? {} : { scan }), ...(lens === undefined ? {} : { lens }), ...(crt === undefined ? {} : { crt }), ...(grain === undefined ? {} : { grain }) };
+  return {
+    ...(smoke === undefined ? {} : { smoke }),
+    ...(crystallize === undefined ? {} : { crystallize }),
+    ...(dither === undefined ? {} : { dither }),
+    ...(ascii === undefined ? {} : { ascii }),
+    ...(scan === undefined ? {} : { scan }),
+    ...(lens === undefined ? {} : { lens }),
+    ...(crt === undefined ? {} : { crt }),
+    ...(grain === undefined ? {} : { grain }),
+  };
 }
 
 /** `current` with `update` laid over it and checked against the effect's schema; `current` itself when there is nothing to lay over. */
-function merged<T extends object>(schema: z.ZodType<T>, current: T | undefined, update: Partial<T> | undefined): T | undefined {
+function merged<T extends object>(
+  schema: z.ZodType<T>,
+  current: T | undefined,
+  update: Partial<T> | undefined,
+): T | undefined {
   return current === undefined || update === undefined ? current : schema.parse({ ...current, ...update });
 }
 
@@ -98,7 +169,13 @@ function glyphAtlas(ramp: string): Texture {
 function textureIds(owner: object): string[] {
   const target: unknown = Reflect.get(owner, "renderTarget");
   const held: unknown = typeof target === "object" && target !== null ? Reflect.get(target, "textures") : undefined;
-  return Array.isArray(held) ? held.flatMap((texture: unknown) => (typeof texture === "object" && texture !== null && "uuid" in texture && typeof texture.uuid === "string" ? [texture.uuid] : [])) : [];
+  return Array.isArray(held)
+    ? held.flatMap((texture: unknown) =>
+        typeof texture === "object" && texture !== null && "uuid" in texture && typeof texture.uuid === "string"
+          ? [texture.uuid]
+          : [],
+      )
+    : [];
 }
 
 /** One print pass's clocks, and the uniforms they drive. `members` are the effects it does the work of. */
@@ -167,9 +244,22 @@ export class ScreenEffects {
   private readonly targets: readonly RTTNode[];
   private readonly smokeIntensity = floatUniform(1);
   private readonly grainAmount = floatUniform(0);
-  private readonly crt: CrtUniforms = { curvature: floatUniform(1), pitch: floatUniform(2), aberration: floatUniform(1), motion: floatUniform(1) };
-  private readonly bloom: BloomUniforms = { threshold: floatUniform(5), gain: floatUniform(0.22), radius: floatUniform(0.35) };
-  private readonly dof: DofUniforms = { focus: floatUniform(5.5), aperture: floatUniform(1), focalLength: floatUniform(2.5) };
+  private readonly crt: CrtUniforms = {
+    curvature: floatUniform(1),
+    pitch: floatUniform(2),
+    aberration: floatUniform(1),
+    motion: floatUniform(1),
+  };
+  private readonly bloom: BloomUniforms = {
+    threshold: floatUniform(5),
+    gain: floatUniform(0.22),
+    radius: floatUniform(0.35),
+  };
+  private readonly dof: DofUniforms = {
+    focus: floatUniform(5.5),
+    aperture: floatUniform(1),
+    focalLength: floatUniform(2.5),
+  };
   private stage: ResolvedStagePostfx;
   private readonly inks: InkUniforms;
   /** The parameters now in force for each effect in the stack, complete. */
@@ -185,7 +275,13 @@ export class ScreenEffects {
   /** The `uuid` of every render-target texture this pipeline holds, read once from the objects it built (see `targetIds`). */
   private readonly held: readonly string[];
 
-  constructor(renderer: WebGPURenderer, scene: Scene, camera: Camera, stack: readonly ScreenEffectConfig[], options: ScreenEffectsOptions = {}) {
+  constructor(
+    renderer: WebGPURenderer,
+    scene: Scene,
+    camera: Camera,
+    stack: readonly ScreenEffectConfig[],
+    options: ScreenEffectsOptions = {},
+  ) {
     this.renderer = renderer;
     this.inks = inkUniforms(inksFor(options.palette ?? neutral.scene, options));
     this.dpr = floatUniform(renderer.getPixelRatio());
@@ -256,7 +352,16 @@ export class ScreenEffects {
           textures.push(atlas);
           output = printNode(source(), uniforms, this.inks, atlas, settings.ramp.length);
           passes.push("print");
-          prints.push({ uniforms, members, intro: settings.intro, scan: settings.scan, lens: settings.lens, introClock: 0, scanClock: 0, lensNow: 0 });
+          prints.push({
+            uniforms,
+            members,
+            intro: settings.intro,
+            scan: settings.scan,
+            lens: settings.lens,
+            introClock: 0,
+            scanClock: 0,
+            lensNow: 0,
+          });
         }
       } else if (id === "smoke") {
         // The field is its own half-size target; the scene's pixels meet it in the pass that follows.
@@ -342,7 +447,8 @@ export class ScreenEffects {
       crt: merged(screenEffectSchemas.crt, v.crt, update.crt),
       grain: merged(screenEffectSchemas.grain, v.grain, update.grain),
     };
-    if (next.ascii !== undefined && next.ascii.ramp !== this.ramp) throw new Error("setParams cannot change the ASCII ramp: build a new ScreenEffects");
+    if (next.ascii !== undefined && next.ascii.ramp !== this.ramp)
+      throw new Error("setParams cannot change the ASCII ramp: build a new ScreenEffects");
     this.values = next;
     this.writeValues();
     for (const state of this.prints) {

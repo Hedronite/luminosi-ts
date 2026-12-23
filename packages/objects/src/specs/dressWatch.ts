@@ -37,7 +37,10 @@ const DIAL = 0.075;
 const FACE: V3 = [QUARTER, 0, 0];
 
 /** A point `radius` from (cx, cy) at `angle` clockwise from 12 o'clock. */
-const polar = (radius: number, angle: number, cx = 0, cy = 0): readonly [number, number] => [cx + radius * Math.sin(angle), cy + radius * Math.cos(angle)];
+const polar = (radius: number, angle: number, cx = 0, cy = 0): readonly [number, number] => [
+  cx + radius * Math.sin(angle),
+  cy + radius * Math.cos(angle),
+];
 
 /** Six decimals, and never -0, which JSON can't carry: the spec must survive a round trip unchanged. */
 const round = (value: number): number => {
@@ -117,7 +120,17 @@ function numeralParts(radius: number, height: number): PartInput[] {
 }
 
 /** Radial ticks around a center: `count` of them, every `major`-th longer and heavier. */
-function tickParts(prefix: string, count: number, major: number, outer: number, minor: number, majorLength: number, cx = 0, cy = 0, z = DIAL): PartInput[] {
+function tickParts(
+  prefix: string,
+  count: number,
+  major: number,
+  outer: number,
+  minor: number,
+  majorLength: number,
+  cx = 0,
+  cy = 0,
+  z = DIAL,
+): PartInput[] {
   return Array.from({ length: count }, (_, i) => {
     const angle = (i / count) * 2 * Math.PI;
     const isMajor = i % major === 0;
@@ -145,11 +158,34 @@ function handShape(length: number, width: number, tail: number): Readonly<Record
 function subdial(id: string, cx: number, cy: number, radius: number, handAngle: number): PartInput[] {
   const [hx, hy] = polar(radius * 0.35, handAngle, cx, cy);
   return [
-    { id: `${id}-face`, shape: { type: "cylinder", radiusTop: radius, radiusBottom: radius, height: 0.003, segments: 64 }, material: "sub", position: at(cx, cy, DIAL + 0.0005), rotation: FACE },
-    { id: `${id}-ring`, shape: { type: "torus", radius, tube: 0.0022, radialSegments: 8, tubularSegments: 64 }, material: "metal", position: at(cx, cy, DIAL + 0.002) },
+    {
+      id: `${id}-face`,
+      shape: { type: "cylinder", radiusTop: radius, radiusBottom: radius, height: 0.003, segments: 64 },
+      material: "sub",
+      position: at(cx, cy, DIAL + 0.0005),
+      rotation: FACE,
+    },
+    {
+      id: `${id}-ring`,
+      shape: { type: "torus", radius, tube: 0.0022, radialSegments: 8, tubularSegments: 64 },
+      material: "metal",
+      position: at(cx, cy, DIAL + 0.002),
+    },
     ...tickParts(`${id}-tick`, 12, 3, radius - 0.006, 0.007, 0.012, cx, cy, DIAL + 0.002),
-    { id: `${id}-hand`, shape: { type: "box", size: [0.0035, radius * 0.9, 0.0015] }, material: "metal", position: at(hx, hy, DIAL + 0.006), rotation: [0, 0, round(-handAngle)] },
-    { id: `${id}-pin`, shape: { type: "cylinder", radiusTop: 0.006, radiusBottom: 0.006, height: 0.008, segments: 16 }, material: "metal", position: at(cx, cy, DIAL + 0.005), rotation: FACE },
+    {
+      id: `${id}-hand`,
+      shape: { type: "box", size: [0.0035, radius * 0.9, 0.0015] },
+      material: "metal",
+      position: at(hx, hy, DIAL + 0.006),
+      rotation: [0, 0, round(-handAngle)],
+    },
+    {
+      id: `${id}-pin`,
+      shape: { type: "cylinder", radiusTop: 0.006, radiusBottom: 0.006, height: 0.008, segments: 16 },
+      material: "metal",
+      position: at(cx, cy, DIAL + 0.005),
+      rotation: FACE,
+    },
   ];
 }
 
@@ -173,7 +209,13 @@ function globeParts(cx: number, cy: number, radius: number): PartInput[] {
     scale: [squeeze, 1, 1],
   });
   return [
-    { id: "globe", shape: { type: "cylinder", radiusTop: radius, radiusBottom: radius, height: 0.002, segments: 64 }, material: "date", position: at(cx, cy, z), rotation: FACE },
+    {
+      id: "globe",
+      shape: { type: "cylinder", radiusTop: radius, radiusBottom: radius, height: 0.002, segments: 64 },
+      material: "date",
+      position: at(cx, cy, z),
+      rotation: FACE,
+    },
     meridian("rim", 1),
     meridian("meridian-wide", 0.62),
     meridian("meridian-narrow", 0.24),
@@ -184,7 +226,8 @@ function globeParts(cx: number, cy: number, radius: number): PartInput[] {
 }
 
 function check(name: string, value: number, max: number): number {
-  if (!Number.isInteger(value) || value < 0 || value > max) throw new RangeError(`${name} must be an integer from 0 to ${String(max)}, got ${String(value)}`);
+  if (!Number.isInteger(value) || value < 0 || value > max)
+    throw new RangeError(`${name} must be an integer from 0 to ${String(max)}, got ${String(value)}`);
   return value;
 }
 
@@ -228,9 +271,25 @@ export function dressWatchSpec({ hours = 2, minutes = 4, seconds = 40 }: WatchTi
     const sx = Math.sign(x);
     const sy = Math.sign(y);
     return [
-      { id: `lug-${name}`, shape: { type: "cylinder", radiusTop: 0.026, radiusBottom: 0.026, height: 0.2, segments: 20 }, material: "metal", position: at(x, y, -0.035) },
-      { id: `lug-${name}-end`, shape: { type: "sphere", radius: 0.026, widthSegments: 20, heightSegments: 10 }, material: "metal", position: at(x, y + sy * 0.1, -0.035) },
-      { id: `lug-${name}-screw`, shape: { type: "cylinder", radiusTop: 0.017, radiusBottom: 0.017, height: 0.012, segments: 16 }, material: "metal", position: at(x + sx * 0.026, y + sy * 0.055, -0.035), rotation: [0, 0, QUARTER] },
+      {
+        id: `lug-${name}`,
+        shape: { type: "cylinder", radiusTop: 0.026, radiusBottom: 0.026, height: 0.2, segments: 20 },
+        material: "metal",
+        position: at(x, y, -0.035),
+      },
+      {
+        id: `lug-${name}-end`,
+        shape: { type: "sphere", radius: 0.026, widthSegments: 20, heightSegments: 10 },
+        material: "metal",
+        position: at(x, y + sy * 0.1, -0.035),
+      },
+      {
+        id: `lug-${name}-screw`,
+        shape: { type: "cylinder", radiusTop: 0.017, radiusBottom: 0.017, height: 0.012, segments: 16 },
+        material: "metal",
+        position: at(x + sx * 0.026, y + sy * 0.055, -0.035),
+        rotation: [0, 0, QUARTER],
+      },
     ];
   };
 
@@ -240,41 +299,149 @@ export function dressWatchSpec({ hours = 2, minutes = 4, seconds = 40 }: WatchTi
       id: "case",
       shape: {
         type: "lathe",
-        points: [[0, -0.11], [0.43, -0.11], [0.47, -0.097], [0.494, -0.065], [0.5, -0.025], [0.5, 0.035], [0.492, 0.06], [0.474, 0.08], [0.448, 0.092], [0.428, 0.09], [0.421, 0.076]],
+        points: [
+          [0, -0.11],
+          [0.43, -0.11],
+          [0.47, -0.097],
+          [0.494, -0.065],
+          [0.5, -0.025],
+          [0.5, 0.035],
+          [0.492, 0.06],
+          [0.474, 0.08],
+          [0.448, 0.092],
+          [0.428, 0.09],
+          [0.421, 0.076],
+        ],
         segments: 96,
       },
       material: "metal",
       rotation: FACE,
     },
-    { id: "dial", shape: { type: "cylinder", radiusTop: 0.421, radiusBottom: 0.421, height: 0.01, segments: 96 }, material: "dial", position: [0, 0, DIAL - 0.005], rotation: FACE },
+    {
+      id: "dial",
+      shape: { type: "cylinder", radiusTop: 0.421, radiusBottom: 0.421, height: 0.01, segments: 96 },
+      material: "dial",
+      position: [0, 0, DIAL - 0.005],
+      rotation: FACE,
+    },
     // Minute track between two printed circles, and a metal line inside it.
-    { id: "track-outer", shape: { type: "torus", radius: 0.412, tube: 0.0012, radialSegments: 6, tubularSegments: 128 }, material: "print", position: [0, 0, DIAL] },
-    { id: "track-inner", shape: { type: "torus", radius: 0.376, tube: 0.0012, radialSegments: 6, tubularSegments: 128 }, material: "print", position: [0, 0, DIAL] },
+    {
+      id: "track-outer",
+      shape: { type: "torus", radius: 0.412, tube: 0.0012, radialSegments: 6, tubularSegments: 128 },
+      material: "print",
+      position: [0, 0, DIAL],
+    },
+    {
+      id: "track-inner",
+      shape: { type: "torus", radius: 0.376, tube: 0.0012, radialSegments: 6, tubularSegments: 128 },
+      material: "print",
+      position: [0, 0, DIAL],
+    },
     ...tickParts("minute", 60, 5, 0.411, 0.012, 0.03),
-    { id: "chapter-line", shape: { type: "torus", radius: 0.35, tube: 0.0025, radialSegments: 8, tubularSegments: 128 }, material: "metal", position: [0, 0, DIAL] },
+    {
+      id: "chapter-line",
+      shape: { type: "torus", radius: 0.35, tube: 0.0025, radialSegments: 8, tubularSegments: 128 },
+      material: "metal",
+      position: [0, 0, DIAL],
+    },
     ...numeralParts(0.302, 0.058),
-    { id: "center", shape: { type: "cylinder", radiusTop: 0.252, radiusBottom: 0.252, height: 0.004, segments: 96 }, material: "center", position: [0, 0, DIAL - 0.0005], rotation: FACE },
+    {
+      id: "center",
+      shape: { type: "cylinder", radiusTop: 0.252, radiusBottom: 0.252, height: 0.004, segments: 96 },
+      material: "center",
+      position: [0, 0, DIAL - 0.0005],
+      rotation: FACE,
+    },
     // Subdials: a globe at 12, small seconds at 9, a moon window at 6.
     ...subdial("globe", 0, SUB_OFFSET, SUB_RADIUS, 0),
     ...globeParts(0, SUB_OFFSET, 0.055),
     ...subdial("seconds", -SUB_OFFSET, 0, SUB_RADIUS, (s / 60) * 2 * Math.PI),
     ...subdial("moon", 0, -SUB_OFFSET, SUB_RADIUS, Math.PI),
-    { id: "moon-sky", shape: { type: "cylinder", radiusTop: 0.052, radiusBottom: 0.052, height: 0.002, segments: 48 }, material: "night", position: at(0, -SUB_OFFSET + 0.012, DIAL + 0.003), rotation: FACE },
-    { id: "moon-mask", shape: { type: "box", size: [0.12, 0.056, 0.003] }, material: "sub", position: at(0, -SUB_OFFSET - 0.016, DIAL + 0.004) },
-    { id: "moon", shape: { type: "sphere", radius: 0.014, widthSegments: 16, heightSegments: 8 }, material: "metal", position: at(0.02, -SUB_OFFSET + 0.032, DIAL + 0.004), scale: [1, 1, 0.4] },
+    {
+      id: "moon-sky",
+      shape: { type: "cylinder", radiusTop: 0.052, radiusBottom: 0.052, height: 0.002, segments: 48 },
+      material: "night",
+      position: at(0, -SUB_OFFSET + 0.012, DIAL + 0.003),
+      rotation: FACE,
+    },
+    {
+      id: "moon-mask",
+      shape: { type: "box", size: [0.12, 0.056, 0.003] },
+      material: "sub",
+      position: at(0, -SUB_OFFSET - 0.016, DIAL + 0.004),
+    },
+    {
+      id: "moon",
+      shape: { type: "sphere", radius: 0.014, widthSegments: 16, heightSegments: 8 },
+      material: "metal",
+      position: at(0.02, -SUB_OFFSET + 0.032, DIAL + 0.004),
+      scale: [1, 1, 0.4],
+    },
     // Date aperture at 3, left blank.
-    { id: "date-frame", shape: { type: "box", size: [0.07, 0.042, 0.004] }, material: "metal", position: [0.205, 0, DIAL + 0.001] },
-    { id: "date", shape: { type: "box", size: [0.06, 0.032, 0.004] }, material: "date", position: [0.205, 0, DIAL + 0.0025] },
+    {
+      id: "date-frame",
+      shape: { type: "box", size: [0.07, 0.042, 0.004] },
+      material: "metal",
+      position: [0.205, 0, DIAL + 0.001],
+    },
+    {
+      id: "date",
+      shape: { type: "box", size: [0.06, 0.032, 0.004] },
+      material: "date",
+      position: [0.205, 0, DIAL + 0.0025],
+    },
     // Hands.
-    { id: "hand-hour", shape: handShape(0.17, 0.026, 0.03), material: "metal", position: [0, 0, DIAL + 0.007], rotation: [0, 0, round(-hourAngle)] },
-    { id: "hand-minute", shape: handShape(0.27, 0.02, 0.035), material: "metal", position: [0, 0, DIAL + 0.011], rotation: [0, 0, round(-minuteAngle)] },
-    { id: "hand-second", shape: { type: "box", size: [0.0028, 0.34, 0.0015] }, material: "metal", position: at(secondX, secondY, DIAL + 0.016), rotation: [0, 0, round(-secondAngle)] },
-    { id: "arbor", shape: { type: "cylinder", radiusTop: 0.012, radiusBottom: 0.012, height: 0.014, segments: 24 }, material: "metal", position: [0, 0, DIAL + 0.01], rotation: FACE },
+    {
+      id: "hand-hour",
+      shape: handShape(0.17, 0.026, 0.03),
+      material: "metal",
+      position: [0, 0, DIAL + 0.007],
+      rotation: [0, 0, round(-hourAngle)],
+    },
+    {
+      id: "hand-minute",
+      shape: handShape(0.27, 0.02, 0.035),
+      material: "metal",
+      position: [0, 0, DIAL + 0.011],
+      rotation: [0, 0, round(-minuteAngle)],
+    },
+    {
+      id: "hand-second",
+      shape: { type: "box", size: [0.0028, 0.34, 0.0015] },
+      material: "metal",
+      position: at(secondX, secondY, DIAL + 0.016),
+      rotation: [0, 0, round(-secondAngle)],
+    },
+    {
+      id: "arbor",
+      shape: { type: "cylinder", radiusTop: 0.012, radiusBottom: 0.012, height: 0.014, segments: 24 },
+      material: "metal",
+      position: [0, 0, DIAL + 0.01],
+      rotation: FACE,
+    },
     // Crown at 3: a stem and a fluted onion.
-    { id: "crown-stem", shape: { type: "cylinder", radiusTop: 0.02, radiusBottom: 0.02, height: 0.05, segments: 16 }, material: "metal", position: [0.515, 0, -0.02], rotation: [0, 0, QUARTER] },
+    {
+      id: "crown-stem",
+      shape: { type: "cylinder", radiusTop: 0.02, radiusBottom: 0.02, height: 0.05, segments: 16 },
+      material: "metal",
+      position: [0.515, 0, -0.02],
+      rotation: [0, 0, QUARTER],
+    },
     {
       id: "crown",
-      shape: { type: "lathe", points: [[0, 0], [0.044, 0], [0.06, 0.016], [0.064, 0.038], [0.055, 0.062], [0.028, 0.075], [0, 0.079]], segments: 20 },
+      shape: {
+        type: "lathe",
+        points: [
+          [0, 0],
+          [0.044, 0],
+          [0.06, 0.016],
+          [0.064, 0.038],
+          [0.055, 0.062],
+          [0.028, 0.075],
+          [0, 0.079],
+        ],
+        segments: 20,
+      },
       material: "metal",
       position: [0.53, 0, -0.02],
       rotation: [0, 0, -QUARTER],
