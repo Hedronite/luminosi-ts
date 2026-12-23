@@ -1,0 +1,311 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-primitives": {
+      "lines_found": 224,
+      "lines_hit": 220
+    }
+  },
+  "crap": {
+    "src/catalog.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::build": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::build#2": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::build#3": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::build#4": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::build#5": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::build#6": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::build#7": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::build#8": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::build#9": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::entry": {
+      "complexity": 3,
+      "coverage": 0.8333,
+      "crap": 3.0417
+    },
+    "src/catalog.ts::isFixed": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::isPrimitiveId": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/catalog.ts::primitive": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::primitiveInfo": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::title": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptors.ts::<module>~1": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/manifest.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/manifest.ts::added": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/polyhedron.ts::convexHull": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/polyhedron.ts::dual": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/polyhedron.ts::edges": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/polyhedron.ts::hullFace": {
+      "complexity": 12,
+      "coverage": 0.9167,
+      "crap": 12.0833
+    },
+    "src/polyhedron.ts::orderAround": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/polyhedron.ts::triangulate": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/polyhedron.ts::withRadius": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::antiprism": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::archimedean": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::bipyramid": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::catalan": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::checkSides": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/solids.ts::cube": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::cycles": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::dodecahedron": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::geodesicSphere": {
+      "complexity": 9,
+      "coverage": 1,
+      "crap": 9
+    },
+    "src/solids.ts::icosahedron": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::octahedron": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::platonic": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::prism": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::ring": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::signs": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/solids.ts::tetrahedron": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::toRadius": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/three.ts::applyStudioLightsPalette": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/three.ts::createPolyhedronGeometry": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/three.ts::createStudioLights": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/three.ts::disposeObject": {
+      "complexity": 8,
+      "coverage": 1,
+      "crap": 8
+    },
+    "src/three.ts::findStudioLight": {
+      "complexity": 4,
+      "coverage": 0,
+      "crap": 20
+    },
+    "src/three.ts::isDrawable": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/three.ts::materialsOf": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/vec.ts::add": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/vec.ts::cross": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/vec.ts::dot": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/vec.ts::length": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/vec.ts::normalize": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/vec.ts::scale": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/vec.ts::sub": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-primitives",
+    "root": "packages/primitives"
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "img-to-object": {
+      "lines_found": 70,
+      "lines_hit": 0
+    }
+  },
+  "crap": {
+    "src/review.ts::measureReference": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/review.ts::python": {
+      "complexity": 6,
+      "coverage": 0,
+      "crap": 42
+    },
+    "src/review.ts::render": {
+      "complexity": 8,
+      "coverage": 0,
+      "crap": 72
+    },
+    "src/review.ts::reviewObject": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/review.ts::serve": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "img-to-object",
+    "root": "tools/img-to-object"
+  }
+}

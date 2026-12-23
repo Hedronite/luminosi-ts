@@ -2,9 +2,7 @@
 import ReactThreeTestRenderer from "@react-three/test-renderer";
 import { sceneSchema, type Scene } from "@hedronite/lts-scene";
 import { toTsx, toVanilla } from "@hedronite/lts-scene/emit";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { removeScratch, scratchDir, writeModule } from "../src/harness.js";
 import { createElement, type ReactNode } from "react";
 import { Group, type Object3D } from "three";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -19,11 +17,10 @@ vi.mock("@hedronite/lts-adapters/webgpu", () => ({
   ScreenEffectsPass: () => null,
 }));
 
-const here = fileURLToPath(new URL(".", import.meta.url));
-const dir = join(here, "..", "out-motion");
+const dir = scratchDir("out-motion");
 
 afterAll(() => {
-  rmSync(dir, { recursive: true, force: true });
+  removeScratch(dir);
 });
 
 /** A document whose motion is data: a turntable that turns with the scroll and rises once on the clock, and rests level at the origin. */
@@ -100,9 +97,7 @@ async function mounted(props: SceneProps): Promise<{
   readonly renderer: Awaited<ReturnType<typeof ReactThreeTestRenderer.create>>;
   readonly Scene: SceneComponent;
 }> {
-  mkdirSync(dir, { recursive: true });
-  const file = join(dir, "turning.tsx");
-  writeFileSync(file, toTsx(turning));
+  const file = writeModule(dir, "turning.tsx", toTsx(turning));
   const loaded: unknown = await import(/* @vite-ignore */ file);
   if (!isComponent(loaded) || !isScene(loaded.Scene)) throw new Error("the emitted module has no Scene");
   return { renderer: await ReactThreeTestRenderer.create(createElement(loaded.Scene, props)), Scene: loaded.Scene };

@@ -1,0 +1,218 @@
+{
+  "census": {
+    "eslint-disable": {
+      "count": 7,
+      "fingerprints": [
+        "fp1:0cff20edb878d189",
+        "fp1:0d476847034ddca0",
+        "fp1:3ce5a28dca8557ad",
+        "fp1:4c0d71a289d517a8",
+        "fp1:cadbc0bef978fa62",
+        "fp1:d97096aff164f809",
+        "fp1:edfaac7783b9499f"
+      ]
+    },
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-materials": {
+      "lines_found": 353,
+      "lines_hit": 342
+    }
+  },
+  "crap": {
+    "src/descriptors.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/finished.ts::applyFinishPalette": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/finished.ts::applyFinishRecord": {
+      "complexity": 3,
+      "coverage": 0.8,
+      "crap": 3.072
+    },
+    "src/finished.ts::configurePreset": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/finished.ts::createFinishedMaterial": {
+      "complexity": 19,
+      "coverage": 0.7705,
+      "crap": 23.3642
+    },
+    "src/finished.ts::createPresetNodeMaterial": {
+      "complexity": 8,
+      "coverage": 0.9583,
+      "crap": 8.0046
+    },
+    "src/finished.ts::isFinishHandle": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/finished.ts::paintUniforms": {
+      "complexity": 5,
+      "coverage": 0.8889,
+      "crap": 5.0343
+    },
+    "src/finished.ts::paletteRoles": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/finished.ts::repaintFinished": {
+      "complexity": 6,
+      "coverage": 0.7857,
+      "crap": 6.3542
+    },
+    "src/finished.ts::wireFinishGraph": {
+      "complexity": 8,
+      "coverage": 1,
+      "crap": 8
+    },
+    "src/finishes/graphAudit.ts::assertNoTextureMaps": {
+      "complexity": 4,
+      "coverage": 0.75,
+      "crap": 4.25
+    },
+    "src/finishes/graphAudit.ts::auditFinishGraph": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/finishes/graphAudit.ts::collectTslNodes": {
+      "complexity": 2,
+      "coverage": 0.8333,
+      "crap": 2.0185
+    },
+    "src/finishes/graphAudit.ts::finishOutputNodes": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/finishes/graphAudit.ts::graphContainsRef": {
+      "complexity": 4,
+      "coverage": 0.7778,
+      "crap": 4.1756
+    },
+    "src/finishes/graphAudit.ts::hasProceduralSource": {
+      "complexity": 13,
+      "coverage": 0.7778,
+      "crap": 14.8546
+    },
+    "src/finishes/graphAudit.ts::hasTraverse": {
+      "complexity": 3,
+      "coverage": 0.75,
+      "crap": 3.1406
+    },
+    "src/finishes/graphAudit.ts::isTextureInGraph": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/finishes/graphAudit.ts::readString": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/finishes/graphAudit.ts::tslNodeFromUnknown": {
+      "complexity": 11,
+      "coverage": 0.9167,
+      "crap": 11.07
+    },
+    "src/finishes/graphAudit.ts::uniformsReachGraph": {
+      "complexity": 5,
+      "coverage": 0.8333,
+      "crap": 5.1157
+    },
+    "src/finishes/graphs.ts::buildFinishGraph": {
+      "complexity": 16,
+      "coverage": 0.9878,
+      "crap": 16.0005
+    },
+    "src/finishes/graphs.ts::directionBasis": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/finishes/graphs.ts::finishDrive": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/finishes/graphs.ts::noiseNormal": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/finishes/ids.ts::isFinishId": {
+      "complexity": 3,
+      "coverage": 0.75,
+      "crap": 3.1406
+    },
+    "src/finishes/info.ts::finishDescriptor": {
+      "complexity": 2,
+      "coverage": 0.8,
+      "crap": 2.032
+    },
+    "src/finishes/info.ts::finishDescriptors": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/manifest.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/presets.ts::isMaterialId": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/presets.ts::materialPreset": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/three.ts::applyPalette": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/three.ts::createMaterial": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/three.ts::paint": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/three.ts::repaint": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-materials",
+    "root": "packages/materials"
+  }
+}

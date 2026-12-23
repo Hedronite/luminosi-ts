@@ -1,0 +1,151 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "tool-looks": {
+      "lines_found": 220,
+      "lines_hit": 87
+    }
+  },
+  "crap": {
+    "src/convert.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/convert.ts::<module>~2": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/convert.ts::convertOmarchy": {
+      "complexity": 21,
+      "coverage": 0.9362,
+      "crap": 21.1147
+    },
+    "src/convert.ts::firstReadable": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/convert.ts::nudge": {
+      "complexity": 3,
+      "coverage": 0.8333,
+      "crap": 3.0417
+    },
+    "src/convert.ts::pairLooks": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/convert.ts::worst": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/credits.ts::isFirstParty": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/credits.ts::lookCredit": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/lookgen.ts::fieldsOf": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/lookgen.ts::firstFieldDifference": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/lookgen.ts::generatedLooks": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/lookgen.ts::renderGeneratedLooks": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/looks.ts::<module>": {
+      "complexity": 9,
+      "coverage": 0,
+      "crap": 90
+    },
+    "src/looks.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/looks.ts::<module>~2": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/looks.ts::<module>~3": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/looks.ts::<module>~4": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/looks.ts::<module>~5": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/looks.ts::<module>~6": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/looks.ts::convertAll": {
+      "complexity": 18,
+      "coverage": 0,
+      "crap": 342
+    },
+    "src/looks.ts::firstGeneratedDifference": {
+      "complexity": 6,
+      "coverage": 0,
+      "crap": 42
+    },
+    "src/looks.ts::render": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/looks.ts::renderCredits": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/toml.ts::parseFlatToml": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "tool-looks",
+    "root": "tools/looks"
+  }
+}

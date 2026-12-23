@@ -1,0 +1,346 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "tool-assets": {
+      "lines_found": 431,
+      "lines_hit": 243
+    }
+  },
+  "crap": {
+    "src/budgets.ts::loadBudgets": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/build.ts::<module>": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/build.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/build.ts::<module>~2": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/build.ts::<module>~3": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/build.ts::<module>~4": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/build.ts::buildDocument": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/build.ts::buildOne": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/build.ts::fromUp": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/build.ts::linearRgb": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/build.ts::measure": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/objects.ts::countObject": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/objects.ts::isMesh": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/objects.ts::measureObjects": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/objects.ts::objectBuilders": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/objects.ts::trianglesOf": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/posterize.ts::<module>": {
+      "complexity": 8,
+      "coverage": 0,
+      "crap": 72
+    },
+    "src/posterize.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/posterize.ts::<module>~2": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/posterize.ts::<module>~3": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/posterize.ts::<module>~4": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/posterize.ts::<module>~5": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/posterize.ts::<module>~6": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/posterize.ts::<module>~7": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/posterize.ts::flag": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/posters.ts::checkPosters": {
+      "complexity": 24,
+      "coverage": 1,
+      "crap": 24
+    },
+    "src/posters.ts::hasPoster": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/posters.ts::loadPosterManifest": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/posters.ts::manifestSource": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/posters.ts::posterInputHash": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/posters.ts::rigVersion": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/posters.ts::stable": {
+      "complexity": 5,
+      "coverage": 0.8571,
+      "crap": 5.0729
+    },
+    "src/posters.ts::webpSize": {
+      "complexity": 11,
+      "coverage": 0.8333,
+      "crap": 11.5602
+    },
+    "src/sizes.ts::<module>": {
+      "complexity": 3,
+      "coverage": 0.7059,
+      "crap": 3.229
+    },
+    "src/sizes.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/sizes.ts::bundleDists": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/sizes.ts::checkAgainst": {
+      "complexity": 15,
+      "coverage": 1,
+      "crap": 15
+    },
+    "src/sizes.ts::checkSizes": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/sizes.ts::chunkNames": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/sizes.ts::chunkPattern": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/sizes.ts::closure": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/sizes.ts::gzipBytes": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/sizes.ts::linkStylesheets": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/sizes.ts::measureBundles": {
+      "complexity": 12,
+      "coverage": 0.913,
+      "crap": 12.0947
+    },
+    "src/sizes.ts::measureGoldens": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/sizes.ts::measureIcons": {
+      "complexity": 8,
+      "coverage": 0,
+      "crap": 72
+    },
+    "src/sizes.ts::measureStyles": {
+      "complexity": 4,
+      "coverage": 0,
+      "crap": 20
+    },
+    "src/sizes.ts::pageScripts": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/sizes.ts::pageStyles": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/sizes.ts::reach": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/sizes.ts::reachChunks": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/sizes.ts::reachEverything": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/sizes.ts::reachPast": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/sizes.ts::reachThreeD": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/sizes.ts::reachThreeDWalked": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/sizes.ts::unmeasuredProblems": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/sizes.ts::unmeasuredReachable": {
+      "complexity": 10,
+      "coverage": 0.9583,
+      "crap": 10.0072
+    },
+    "src/sizes.ts::validateSizes": {
+      "complexity": 2,
+      "coverage": 0.6,
+      "crap": 2.256
+    },
+    "src/sizes.ts::withOpened": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/validate.ts::<module>": {
+      "complexity": 14,
+      "coverage": 0,
+      "crap": 210
+    },
+    "src/validate.ts::<module>~1": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/validate.ts::<module>~2": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/validate.ts::<module>~3": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/validate.ts::hasBudget": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "tool-assets",
+    "root": "tools/assets"
+  }
+}

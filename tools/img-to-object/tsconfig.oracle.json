@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "noCheck": true,
+    "rootDir": "upstream/forge/tests/fixtures",
+    "outDir": "node_modules/.cache/web-tops-oracle",
+    "tsBuildInfoFile": "node_modules/.cache/web-tops-oracle/tsconfig.oracle.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": ["upstream/forge/tests/fixtures/reference_target_oracle.ts"]
+}

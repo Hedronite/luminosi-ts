@@ -1,0 +1,101 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-icon-packs": {
+      "lines_found": 17,
+      "lines_hit": 17
+    }
+  },
+  "crap": {
+    "src/index.ts::coreui": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::famicons": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::hedronite-solids": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::isocons-rounded-left": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::isocons-rounded-right": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::isocons-rounded-top": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::isocons-sharp-left": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::isocons-sharp-right": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::isocons-sharp-top": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::lucide": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::stash-duotone": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::stash-editor": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::stash-light": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::stash-regular": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/index.ts::stash-solid": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-icon-packs",
+    "root": "packages/icon-packs"
+  }
+}

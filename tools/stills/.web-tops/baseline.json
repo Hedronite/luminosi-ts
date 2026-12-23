@@ -1,0 +1,61 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "tool-stills": {
+      "lines_found": 121,
+      "lines_hit": 82
+    }
+  },
+  "crap": {
+    "src/compare.ts::<module>": {
+      "complexity": 9,
+      "coverage": 0,
+      "crap": 90
+    },
+    "src/compare.ts::names": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/diff.ts::difference": {
+      "complexity": 9,
+      "coverage": 1,
+      "crap": 9
+    },
+    "src/png.ts::decodePng": {
+      "complexity": 28,
+      "coverage": 0.9559,
+      "crap": 28.0673
+    },
+    "src/png.ts::paeth": {
+      "complexity": 4,
+      "coverage": 0.8571,
+      "crap": 4.0466
+    },
+    "src/run.ts::<module>": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/run.ts::run": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "tool-stills",
+    "root": "tools/stills"
+  }
+}

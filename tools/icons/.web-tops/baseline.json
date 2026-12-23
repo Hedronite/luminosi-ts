@@ -1,0 +1,326 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "tool-icons": {
+      "lines_found": 377,
+      "lines_hit": 201
+    }
+  },
+  "crap": {
+    "src/generate.ts::<module>": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/generate.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/generate.ts::<module>~2": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/generate.ts::<module>~3": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/generate.ts::<module>~4": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/generate.ts::build": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/generate.ts::camel": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/generate.ts::num": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/generate.ts::pascal": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/generate.ts::roundedRectsToPaths": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/generate.ts::toPaths": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/packConvert.ts::convertSvg": {
+      "complexity": 18,
+      "coverage": 0.8889,
+      "crap": 18.4444
+    },
+    "src/packConvert.ts::humanize": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/packConvert.ts::importName": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/packConvert.ts::isPaintAttribute": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/packConvert.ts::normalizeColor": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/packConvert.ts::parseAttributes": {
+      "complexity": 7,
+      "coverage": 0.9375,
+      "crap": 7.012
+    },
+    "src/packConvert.ts::roundedRectsToPaths": {
+      "complexity": 4,
+      "coverage": 0.9286,
+      "crap": 4.0058
+    },
+    "src/packConvert.ts::svgFromTsx": {
+      "complexity": 3,
+      "coverage": 0.8,
+      "crap": 3.072
+    },
+    "src/packConvert.ts::toPaint": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/packs.ts::<module>": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/packs.ts::<module>~1": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/packs.ts::<module>~2": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::<module>~3": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/packs.ts::<module>~4": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::<module>~5": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::<module>~6": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::<module>~7": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::build": {
+      "complexity": 6,
+      "coverage": 0,
+      "crap": 42
+    },
+    "src/packs.ts::buildPack": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::credits": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::emit": {
+      "complexity": 6,
+      "coverage": 0,
+      "crap": 42
+    },
+    "src/packs.ts::folderOf": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::header": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/packs.ts::isoconsVariant": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/packs.ts::kebab": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::literal": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::moduleOf": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/packs.ts::packIcons": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/packs.ts::rawDir": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/packs.ts::sources": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::sources#2": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::sources#3": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::sources#4": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::stashStyle": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::svgFiles": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/packs.ts::takenAt": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/solids.ts::add": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::canonicalLoop": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/solids.ts::dot": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::importName": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::length": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::normal": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/solids.ts::number": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/solids.ts::opacityOf": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/solids.ts::snapped": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/solids.ts::solidIcon": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::solidIconFrom": {
+      "complexity": 13,
+      "coverage": 1,
+      "crap": 13
+    },
+    "src/solids.ts::solidIcons": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/solids.ts::viewRotate": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "tool-icons",
+    "root": "tools/icons"
+  }
+}

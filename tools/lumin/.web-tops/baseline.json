@@ -1,0 +1,1270 @@
+{
+  "census": {
+    "eslint-disable": {
+      "count": 4,
+      "fingerprints": [
+        "fp1:30f34f338429629a",
+        "fp1:835cf64c5ed28fd9",
+        "fp1:9b01fec8e99481b5",
+        "fp1:ffa86116af1582b0"
+      ]
+    },
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lumin": {
+      "lines_found": 2437,
+      "lines_hit": 1945
+    }
+  },
+  "crap": {
+    "src/add/add.ts::isExistsError": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/add/add.ts::luminAdd": {
+      "complexity": 10,
+      "coverage": 0.9,
+      "crap": 10.1
+    },
+    "src/add/closure.ts::walkClosure": {
+      "complexity": 13,
+      "coverage": 0.8182,
+      "crap": 14.0158
+    },
+    "src/add/command.ts::addCommand": {
+      "complexity": 7,
+      "coverage": 0,
+      "crap": 56
+    },
+    "src/add/credits.ts::buildCreditsSection": {
+      "complexity": 11,
+      "coverage": 0.7714,
+      "crap": 12.4449
+    },
+    "src/add/credits.ts::mergeCredits": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/add/credits.ts::tryRead": {
+      "complexity": 2,
+      "coverage": 0.6667,
+      "crap": 2.1481
+    },
+    "src/add/guard.ts::assertNoSymlinkEscape": {
+      "complexity": 7,
+      "coverage": 0.9,
+      "crap": 7.049
+    },
+    "src/add/guard.ts::assertOutputUnderDir": {
+      "complexity": 6,
+      "coverage": 0.8571,
+      "crap": 6.105
+    },
+    "src/add/guard.ts::resolveConsumerDir": {
+      "complexity": 7,
+      "coverage": 0.8889,
+      "crap": 7.0672
+    },
+    "src/add/plan.ts::catalogPeers": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/add/plan.ts::planAdd": {
+      "complexity": 8,
+      "coverage": 0.9091,
+      "crap": 8.0481
+    },
+    "src/add/plan.ts::readCatalog": {
+      "complexity": 11,
+      "coverage": 0.7857,
+      "crap": 12.1906
+    },
+    "src/add/plan.ts::rewriteClosure": {
+      "complexity": 5,
+      "coverage": 0.8824,
+      "crap": 5.0407
+    },
+    "src/add/plan.ts::smokeTest": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/add/resolve.ts::externalPackageName": {
+      "complexity": 5,
+      "coverage": 0.8889,
+      "crap": 5.0343
+    },
+    "src/add/resolve.ts::isExternalPeer": {
+      "complexity": 5,
+      "coverage": 0.8,
+      "crap": 5.2
+    },
+    "src/add/resolve.ts::libOutPath": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/add/resolve.ts::packageShortFromRepoPath": {
+      "complexity": 4,
+      "coverage": 0.8,
+      "crap": 4.128
+    },
+    "src/add/resolve.ts::pickSource": {
+      "complexity": 6,
+      "coverage": 0.875,
+      "crap": 6.0703
+    },
+    "src/add/resolve.ts::readRepoSource": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/add/resolve.ts::resolveSpecifier": {
+      "complexity": 6,
+      "coverage": 0.8667,
+      "crap": 6.0853
+    },
+    "src/add/resolve.ts::scanSpecifiers": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/add/rewrite.ts::rewriteFileImports": {
+      "complexity": 1,
+      "coverage": 0.8889,
+      "crap": 1.0014
+    },
+    "src/add/rewrite.ts::rewriteSpec": {
+      "complexity": 8,
+      "coverage": 0.7368,
+      "crap": 9.1664
+    },
+    "src/add/rewrite.ts::toRelative": {
+      "complexity": 3,
+      "coverage": 0.8,
+      "crap": 3.072
+    },
+    "src/add/write.ts::applyPlan": {
+      "complexity": 8,
+      "coverage": 0.9412,
+      "crap": 8.013
+    },
+    "src/add/write.ts::refuseExisting": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/adopt.ts::adopt": {
+      "complexity": 18,
+      "coverage": 0.9107,
+      "crap": 18.2306
+    },
+    "src/adopt.ts::adoptSkill": {
+      "complexity": 13,
+      "coverage": 0.9429,
+      "crap": 13.0315
+    },
+    "src/adopt.ts::brief": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/adopt.ts::codeLicense": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/adopt.ts::filesUnder": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/adopt.ts::gate": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/adopt.ts::isAdoptKind": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/adopt.ts::isEnvelope": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/adopt.ts::licenseFor": {
+      "complexity": 10,
+      "coverage": 0.8462,
+      "crap": 10.3641
+    },
+    "src/adopt.ts::locate": {
+      "complexity": 9,
+      "coverage": 1,
+      "crap": 9
+    },
+    "src/adopt.ts::portingSteps": {
+      "complexity": 11,
+      "coverage": 1,
+      "crap": 11
+    },
+    "src/adopt.ts::ruleData": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/adopt.ts::shortWhat": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/adopt.ts::skillCredit": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/adopt.ts::study": {
+      "complexity": 11,
+      "coverage": 0.7727,
+      "crap": 12.4205
+    },
+    "src/adopt.ts::upstreamSkillFiles": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/astroFacts.ts::astroFacts": {
+      "complexity": 47,
+      "coverage": 0.7738,
+      "crap": 72.5634
+    },
+    "src/astroFacts.ts::balanced": {
+      "complexity": 14,
+      "coverage": 0.6957,
+      "crap": 19.5254
+    },
+    "src/astroFacts.ts::classesOf": {
+      "complexity": 14,
+      "coverage": 0.9286,
+      "crap": 14.0714
+    },
+    "src/astroFacts.ts::isIcon": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/astroFacts.ts::scanTag": {
+      "complexity": 23,
+      "coverage": 0.6897,
+      "crap": 38.8121
+    },
+    "src/astroFacts.ts::skipQuoted": {
+      "complexity": 7,
+      "coverage": 0.7857,
+      "crap": 7.4821
+    },
+    "src/astroFacts.ts::split": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/astroFacts.ts::textOf": {
+      "complexity": 6,
+      "coverage": 0.8846,
+      "crap": 6.0553
+    },
+    "src/bin.ts::<module>": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/bin.ts::beside": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/bin.ts::iconPacks": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/build-package.ts::<module>": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/build-package.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/catalog.ts::closestIds": {
+      "complexity": 1,
+      "coverage": 0.9,
+      "crap": 1.001
+    },
+    "src/catalog.ts::distance": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/catalog.ts::iconPacks": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::isKindFilter": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/catalog.ts::kinds": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::list": {
+      "complexity": 8,
+      "coverage": 0.8,
+      "crap": 8.512
+    },
+    "src/catalog.ts::parseKind": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/catalog.ts::row": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/catalog.ts::search": {
+      "complexity": 3,
+      "coverage": 0.875,
+      "crap": 3.0176
+    },
+    "src/catalog.ts::show": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/cli.ts::<module>": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/cli.ts::commands": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/cli.ts::iconPacks": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/cli.ts::operations": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/cli.ts::readStdin": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/cli.ts::run": {
+      "complexity": 56,
+      "coverage": 0,
+      "crap": 3192
+    },
+    "src/commands.ts::boundaries": {
+      "complexity": 3,
+      "coverage": 0.8889,
+      "crap": 3.0123
+    },
+    "src/commands.ts::budgets": {
+      "complexity": 3,
+      "coverage": 0.8889,
+      "crap": 3.0123
+    },
+    "src/commands.ts::check": {
+      "complexity": 9,
+      "coverage": 0,
+      "crap": 90
+    },
+    "src/commands.ts::field": {
+      "complexity": 5,
+      "coverage": 0.6667,
+      "crap": 5.9259
+    },
+    "src/commands.ts::iconPacks": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/commands.ts::newIcon": {
+      "complexity": 13,
+      "coverage": 0.8788,
+      "crap": 13.301
+    },
+    "src/commands.ts::numbersById": {
+      "complexity": 8,
+      "coverage": 0.9167,
+      "crap": 8.037
+    },
+    "src/commands.ts::packageDirs": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/commands.ts::packages": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/envelope.ts::fail": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/envelope.ts::ok": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/mcp/command.ts::mcpMain": {
+      "complexity": 6,
+      "coverage": 0.2941,
+      "crap": 18.6619
+    },
+    "src/mcp/command.ts::optionsFrom": {
+      "complexity": 8,
+      "coverage": 0.4,
+      "crap": 21.824
+    },
+    "src/mcp/harness.ts::ask": {
+      "complexity": 3,
+      "coverage": 0.8,
+      "crap": 3.072
+    },
+    "src/mcp/harness.ts::callTool": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/mcp/harness.ts::envelopeOf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/mcp/harness.ts::isRecord": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/mcp/harness.ts::list": {
+      "complexity": 2,
+      "coverage": 0.6667,
+      "crap": 2.1481
+    },
+    "src/mcp/harness.ts::record": {
+      "complexity": 2,
+      "coverage": 0.6667,
+      "crap": 2.1481
+    },
+    "src/mcp/harness.ts::request": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/mcp/harness.ts::session": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/mcp/harness.ts::strings": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/mcp/harness.ts::toolCall": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/mcp/roots.ts::bad": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/mcp/roots.ts::fileAt": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/mcp/roots.ts::folderOf": {
+      "complexity": 3,
+      "coverage": 0.7143,
+      "crap": 3.2099
+    },
+    "src/mcp/roots.ts::inside": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/mcp/roots.ts::locate": {
+      "complexity": 20,
+      "coverage": 0.9615,
+      "crap": 20.0228
+    },
+    "src/mcp/roots.ts::nearest": {
+      "complexity": 5,
+      "coverage": 0.8182,
+      "crap": 5.1503
+    },
+    "src/mcp/roots.ts::resolved": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/mcp/roots.ts::rootFiles": {
+      "complexity": 8,
+      "coverage": 1,
+      "crap": 8
+    },
+    "src/mcp/roots.ts::writeInJudgedFolder": {
+      "complexity": 20,
+      "coverage": 0.9565,
+      "crap": 20.0329
+    },
+    "src/mcp/server.ts::answer": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/mcp/server.ts::handle": {
+      "complexity": 30,
+      "coverage": 0.931,
+      "crap": 30.2952
+    },
+    "src/mcp/server.ts::instructions": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/mcp/server.ts::isRecord": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/mcp/server.ts::linesOf": {
+      "complexity": 11,
+      "coverage": 0.9655,
+      "crap": 11.005
+    },
+    "src/mcp/server.ts::negotiated": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/mcp/server.ts::refuse": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/mcp/server.ts::serve": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/mcp/server.ts::serverVersion": {
+      "complexity": 5,
+      "coverage": 0.8571,
+      "crap": 5.0729
+    },
+    "src/mcp/tools.ts::capped": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/mcp/tools.ts::createTools": {
+      "complexity": 22,
+      "coverage": 1,
+      "crap": 22
+    },
+    "src/mcp/tools.ts::escape": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/mcp/tools.ts::isEnvelope": {
+      "complexity": 7,
+      "coverage": 0.6667,
+      "crap": 8.8148
+    },
+    "src/mcp/tools.ts::isRecord": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/mcp/tools.ts::mcpWords": {
+      "complexity": 3,
+      "coverage": 0.6667,
+      "crap": 3.3333
+    },
+    "src/mcp/tools.ts::resultOf": {
+      "complexity": 2,
+      "coverage": 0.8,
+      "crap": 2.032
+    },
+    "src/mcp/tools.ts::schemaOf": {
+      "complexity": 6,
+      "coverage": 0.8889,
+      "crap": 6.0494
+    },
+    "src/mcp/tools.ts::scrub": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/mcp/tools.ts::scrubString": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/mcp/tools.ts::usage": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/mcp/tools.ts::withoutPaths": {
+      "complexity": 4,
+      "coverage": 0.8571,
+      "crap": 4.0466
+    },
+    "src/objects.ts::newObject": {
+      "complexity": 30,
+      "coverage": 0.8333,
+      "crap": 34.1667
+    },
+    "src/objects.ts::referenceIn": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/objects.ts::reviewObjectCommand": {
+      "complexity": 9,
+      "coverage": 0.4545,
+      "crap": 22.145
+    },
+    "src/objects.ts::run": {
+      "complexity": 2,
+      "coverage": 0.75,
+      "crap": 2.0625
+    },
+    "src/objects.ts::verdict": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/published.ts::needsCheckout": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/published.ts::publishedOperations": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/published.ts::runPublished": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/run.ts::catalog": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/run.ts::isPortable": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/run.ts::runPortable": {
+      "complexity": 21,
+      "coverage": 0.6364,
+      "crap": 42.2051
+    },
+    "src/scene/command.ts::sceneCommand": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/scene/diff.ts::byCode": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/scene/diff.ts::clipChanges": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/scene/diff.ts::diffScenes": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/scene/diff.ts::effectChanges": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/scene/diff.ts::equal": {
+      "complexity": 10,
+      "coverage": 1,
+      "crap": 10
+    },
+    "src/scene/diff.ts::isRecord": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/scene/diff.ts::motionOps": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/scene/diff.ts::nodeChanges": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/scene/diff.ts::nodeOps": {
+      "complexity": 25,
+      "coverage": 1,
+      "crap": 25
+    },
+    "src/scene/diff.ts::sceneOps": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/scene/diff.ts::trackChanges": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/scene/diff.ts::walk": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/scene/dispatch.ts::fieldsOf": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/scene/dispatch.ts::flagOf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/scene/dispatch.ts::inputFromArgs": {
+      "complexity": 10,
+      "coverage": 1,
+      "crap": 10
+    },
+    "src/scene/dispatch.ts::runScene": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/scene/dispatch.ts::usageOf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/scene/edits.ts::applyOp": {
+      "complexity": 23,
+      "coverage": 1,
+      "crap": 23
+    },
+    "src/scene/edits.ts::applyOps": {
+      "complexity": 8,
+      "coverage": 1,
+      "crap": 8
+    },
+    "src/scene/edits.ts::isRecord": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/scene/edits.ts::stepFailed": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/scene/io.ts::Stopped.constructor": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/scene/io.ts::acquire": {
+      "complexity": 6,
+      "coverage": 0.8571,
+      "crap": 6.105
+    },
+    "src/scene/io.ts::at": {
+      "complexity": 4,
+      "coverage": 0.8333,
+      "crap": 4.0741
+    },
+    "src/scene/io.ts::bad": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/scene/io.ts::closestIds": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/scene/io.ts::declaredVersion": {
+      "complexity": 8,
+      "coverage": 1,
+      "crap": 8
+    },
+    "src/scene/io.ts::decode": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/scene/io.ts::exists": {
+      "complexity": 6,
+      "coverage": 0.8571,
+      "crap": 6.105
+    },
+    "src/scene/io.ts::failureEnvelope": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/scene/io.ts::good": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/scene/io.ts::invalid": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/scene/io.ts::jsonSyntaxError": {
+      "complexity": 36,
+      "coverage": 0.9697,
+      "crap": 36.0361
+    },
+    "src/scene/io.ts::lineAndColumn": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/scene/io.ts::loadDocument": {
+      "complexity": 9,
+      "coverage": 1,
+      "crap": 9
+    },
+    "src/scene/io.ts::nodeContext": {
+      "complexity": 10,
+      "coverage": 0.8421,
+      "crap": 10.3936
+    },
+    "src/scene/io.ts::notWritten": {
+      "complexity": 6,
+      "coverage": 0.8333,
+      "crap": 6.1667
+    },
+    "src/scene/io.ts::parseText": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/scene/io.ts::read": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/scene/io.ts::readStdin": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/scene/io.ts::refIssues": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/scene/io.ts::summary": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/scene/io.ts::tooLarge": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/scene/io.ts::write": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/scene/io.ts::writeBytes": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/scene/io.ts::writeBytesInFolder": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/scene/ops.ts::credits": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/scene/ops.ts::deliver": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/scene/ops.ts::diff": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/scene/ops.ts::exportScene": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/scene/ops.ts::operationsOf": {
+      "complexity": 6,
+      "coverage": 0.9231,
+      "crap": 6.0164
+    },
+    "src/scene/ops.ts::patch": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/scene/ops.ts::textOf": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/scene/ops.ts::validate": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/scene/ops.ts::withWhich": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/scene/render.ts::checkSide": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/scene/render.ts::closeServer": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/scene/render.ts::draw": {
+      "complexity": 11,
+      "coverage": 0,
+      "crap": 132
+    },
+    "src/scene/render.ts::drawInBrowser": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/scene/render.ts::isBlank": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/scene/render.ts::launchArgs": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/scene/render.ts::renderOperation": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/scene/render.ts::renderScene": {
+      "complexity": 11,
+      "coverage": 0.92,
+      "crap": 11.062
+    },
+    "src/scene/render.ts::serve": {
+      "complexity": 6,
+      "coverage": 0.9286,
+      "crap": 6.0131
+    },
+    "src/scene/render.ts::sideOf": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/scene/rows.ts::isRecord": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/scene/rows.ts::operationsWith": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/scene/rows.ts::row": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/scene/rows.ts::usage": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/scene/table.ts::operationNamed": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/study.ts::count": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/study.ts::detect": {
+      "complexity": 21,
+      "coverage": 0.925,
+      "crap": 21.186
+    },
+    "src/study.ts::packageName": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/study.ts::readSources": {
+      "complexity": 10,
+      "coverage": 0.9231,
+      "crap": 10.0455
+    },
+    "src/study.ts::resolveLocal": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/study.ts::roleOf": {
+      "complexity": 17,
+      "coverage": 0.8947,
+      "crap": 17.3371
+    },
+    "src/study.ts::scan": {
+      "complexity": 31,
+      "coverage": 0.75,
+      "crap": 46.0156
+    },
+    "src/study.ts::studyFiles": {
+      "complexity": 11,
+      "coverage": 1,
+      "crap": 11
+    },
+    "src/study.ts::studyRoot": {
+      "complexity": 3,
+      "coverage": 0.75,
+      "crap": 3.1406
+    },
+    "src/tokens/command.ts::parseIncludeScales": {
+      "complexity": 3,
+      "coverage": 0.6,
+      "crap": 3.576
+    },
+    "src/tokens/command.ts::tokenFormat": {
+      "complexity": 3,
+      "coverage": 0.6667,
+      "crap": 3.3333
+    },
+    "src/tokens/command.ts::tokensCommand": {
+      "complexity": 4,
+      "coverage": 0.375,
+      "crap": 7.9063
+    },
+    "src/tokens/command.ts::tokensExportCommand": {
+      "complexity": 8,
+      "coverage": 0.6923,
+      "crap": 9.8644
+    },
+    "src/tokens/command.ts::tokensImportCommand": {
+      "complexity": 10,
+      "coverage": 0,
+      "crap": 110
+    },
+    "src/tokens/export.ts::serialize": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/tokens/export.ts::tokensExport": {
+      "complexity": 6,
+      "coverage": 0.9375,
+      "crap": 6.0088
+    },
+    "src/tokens/import.ts::applyIdentity": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/tokens/import.ts::serializeImported": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/tokens/import.ts::tokensImport": {
+      "complexity": 18,
+      "coverage": 0.5789,
+      "crap": 42.1854
+    },
+    "src/tokens/import.ts::validateName": {
+      "complexity": 2,
+      "coverage": 0.6667,
+      "crap": 2.1481
+    },
+    "src/tokens/import.ts::validateSlug": {
+      "complexity": 2,
+      "coverage": 0.6667,
+      "crap": 2.1481
+    },
+    "src/tokens/resolve.ts::closestLookIds": {
+      "complexity": 1,
+      "coverage": 0.8333,
+      "crap": 1.0046
+    },
+    "src/tokens/resolve.ts::lookIds": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/tokens/resolve.ts::presetById": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/uifacts.ts::classText": {
+      "complexity": 11,
+      "coverage": 0.5238,
+      "crap": 24.0655
+    },
+    "src/uifacts.ts::tagName": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/uifacts.ts::uiFacts": {
+      "complexity": 31,
+      "coverage": 1,
+      "crap": 31
+    },
+    "src/uifacts.ts::uiFactsFor": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/uirender.ts::focusRings": {
+      "complexity": 12,
+      "coverage": 0,
+      "crap": 156
+    },
+    "src/uirender.ts::measure": {
+      "complexity": 35,
+      "coverage": 0,
+      "crap": 1260
+    },
+    "src/uirender.ts::motionUnderReduce": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/uirender.ts::renderAudit": {
+      "complexity": 13,
+      "coverage": 0,
+      "crap": 182
+    },
+    "src/vendorCommand.ts::cacheName": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/vendorCommand.ts::failure": {
+      "complexity": 3,
+      "coverage": 0.6667,
+      "crap": 3.3333
+    },
+    "src/vendorCommand.ts::fetchAll": {
+      "complexity": 7,
+      "coverage": 0.9444,
+      "crap": 7.0084
+    },
+    "src/vendorCommand.ts::pinned": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/vendorCommand.ts::targets": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/vendorCommand.ts::vendorCommand": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/vendorCommand.ts::verifyAll": {
+      "complexity": 11,
+      "coverage": 0.9286,
+      "crap": 11.0441
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lumin",
+    "root": "tools/lumin"
+  }
+}

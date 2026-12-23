@@ -1,0 +1,68 @@
+# Written by `webtops init` (WEB_TOPS.md sections 4 and 9). Under `hard`, only crap, mutation, build
+# output and laws may be off for a class that maps them: they are `enabled: false` with a reason that
+# says why. A layer the class does not map is off with the class as the reason.
+protocol: 0.6.0
+version: 0.0.0
+package: site
+class: astro-site
+enforce: ratchet
+baseline: .web-tops/baseline.json
+toolchain:
+  typescript: 6.0.3
+  runtime: bun
+gates:
+  hygiene:
+    eslint:
+      config: eslint.config.js
+    format:
+      tool: prettier
+    stylelint: {}
+    audit:
+      fail_on: high
+  tests:
+    runner: vitest
+    shuffle: false
+  coverage:
+    lines_floor: 70
+  crap:
+    cap: 6
+    scope: diff
+    complexity:
+      nullish_discount: true
+  mutation:
+    engine: stryker
+    scope: diff
+    base: origin/main
+    unexplained_survivors_max: 2
+    ledger: .web-tops/survivors.yaml
+    enabled: false
+    reason: "not set up by `webtops init`: it installs no Stryker"
+layers:
+  size_limit:
+    tier: 1
+    enabled: false
+    reason: "not mapped for class: a site publishes no package entries"
+  package_exports:
+    tier: 1
+    enabled: false
+    reason: "not mapped for class: a site publishes no package exports"
+  html_validate:
+    enabled: false
+    reason: "not set up by `webtops init`: it writes no `build` and installs no html-validate"
+  axe:
+    enabled: false
+    reason: "not set up by `webtops init`: it writes no `build` and installs no @axe-core/playwright"
+  rendered:
+    enabled: false
+    reason: "not set up by `webtops init`: it writes no `build` or `routes`"
+  themes:
+    enabled: false
+    reason: "not set up by `webtops init`: it configures no `themes`"
+  custom: []
+laws:
+  select: default
+  ack_ledger: .web-tops/acks.yaml
+  enabled: false
+  reason: "not set up by `webtops init`: it writes no `build` or `routes`, and installs no @axe-core/playwright, html-validate, secretlint or knip"
+report:
+  path: .web-tops/report.json

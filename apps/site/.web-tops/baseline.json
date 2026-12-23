@@ -1,0 +1,57 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 2,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5",
+        "fp1:fb732790b9a12a76"
+      ]
+    }
+  },
+  "coverage": {
+    "site": {
+      "lines_found": 30,
+      "lines_hit": 0
+    }
+  },
+  "crap": {
+    "src/lib/wireframe.ts::rotate": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/lib/wireframe.ts::wireframe": {
+      "complexity": 4,
+      "coverage": 0,
+      "crap": 20
+    },
+    "src/sceneElement.ts::<module>": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/sceneElement.ts::<module>~1": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/sceneElement.ts::applyLook": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/sceneElement.ts::currentLook": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "site",
+    "root": "apps/site"
+  }
+}

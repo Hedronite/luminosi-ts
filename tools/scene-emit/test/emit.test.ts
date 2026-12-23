@@ -1,45 +1,21 @@
 /// <reference types="node" />
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { migrate, sceneSchema } from "@hedronite/lts-scene";
 import { toTsx, toVanilla } from "@hedronite/lts-scene/emit";
+import { checkEmitted, fixtures, removeScratch, scratchDir } from "../src/harness.js";
 
 // The emitted code, for every fixture document, is type-checked against the real packages (their built types). A planted
 // id the packages do not have must fail it, so a pass means something.
 
-const here = fileURLToPath(new URL(".", import.meta.url));
-const fixtures = join(here, "..", "..", "..", "packages", "scene", "fixtures");
-const good = join(here, "..", "out");
-const bad = join(here, "..", "out-bad");
-const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
+const good = scratchDir("out");
+const bad = scratchDir("out-bad");
 
 afterAll(() => {
-  rmSync(good, { recursive: true, force: true });
-  rmSync(bad, { recursive: true, force: true });
+  removeScratch(good);
+  removeScratch(bad);
 });
-
-/** Writes `files` to `dir` with a project file of its own, and runs the compiler on it. The text it says, and whether it passed. */
-function check(dir: string, files: ReadonlyMap<string, string>): { readonly passed: boolean; readonly output: string } {
-  rmSync(dir, { recursive: true, force: true });
-  mkdirSync(dir, { recursive: true });
-  for (const [name, code] of files) writeFileSync(join(dir, name), code);
-  writeFileSync(
-    join(dir, "tsconfig.json"),
-    JSON.stringify({ extends: "../tsconfig.json", include: ["./*.ts", "./*.tsx"] }),
-  );
-  try {
-    execFileSync(process.execPath, [tsc, "-p", dir], { encoding: "utf8", stdio: "pipe" });
-    return { passed: true, output: "" };
-  } catch (error) {
-    const output =
-      typeof error === "object" && error !== null && "stdout" in error ? String(error.stdout) : String(error);
-    return { passed: false, output };
-  }
-}
 
 /** A document whose motion is data: a turntable that turns with the scroll and rises once on the clock, and rests level. */
 const turning = sceneSchema.parse({
@@ -113,7 +89,7 @@ describe("emitted code", () => {
       ["motion.tsx", toTsx(turning)] as const,
     ]);
     expect(files.size).toBeGreaterThanOrEqual(6);
-    const run = check(good, files);
+    const run = checkEmitted(good, files);
     expect(run.output).toBe("");
     expect(run.passed).toBe(true);
   }, 30_000);
@@ -124,7 +100,7 @@ describe("emitted code", () => {
       ["motion.vanilla.ts", toVanilla(turning)] as const,
     ]);
     expect(files.size).toBeGreaterThanOrEqual(6);
-    const run = check(good, files);
+    const run = checkEmitted(good, files);
     expect(run.output).toBe("");
     expect(run.passed).toBe(true);
   }, 30_000);
@@ -167,13 +143,13 @@ describe("emitted code", () => {
     });
 
   it("fails to type-check plain three.js when the document names an id the packages do not have", () => {
-    const vanilla = check(bad, new Map([["bad.vanilla.ts", toVanilla(planted())]]));
+    const vanilla = checkEmitted(bad, new Map([["bad.vanilla.ts", toVanilla(planted())]]));
     expect(vanilla.passed).toBe(false);
     expect(vanilla.output).toMatch(/platonic-cuboid/);
   }, 30_000);
 
   it("fails to type-check React when the document names an id the packages do not have", () => {
-    const tsx = check(bad, new Map([["bad.tsx", toTsx(planted())]]));
+    const tsx = checkEmitted(bad, new Map([["bad.tsx", toTsx(planted())]]));
     expect(tsx.passed).toBe(false);
     expect(tsx.output).toMatch(/platonic-cuboid|chrome/);
   }, 30_000);
@@ -198,7 +174,7 @@ describe("emitted code", () => {
       files.set(`env-${name}.tsx`, toTsx(doc));
       files.set(`env-${name}.vanilla.ts`, toVanilla(doc));
     }
-    const run = check(good, files);
+    const run = checkEmitted(good, files);
     expect(run.output).toBe("");
     expect(run.passed).toBe(true);
   }, 30_000);
@@ -233,7 +209,7 @@ describe("emitted code", () => {
       files.set(`stage-${name}.tsx`, toTsx(doc));
       files.set(`stage-${name}.vanilla.ts`, toVanilla(doc));
     }
-    const run = check(good, files);
+    const run = checkEmitted(good, files);
     expect(run.output).toBe("");
     expect(run.passed).toBe(true);
   }, 30_000);

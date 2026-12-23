@@ -8,9 +8,7 @@ import { disposeObject } from "@hedronite/lts-primitives/three";
 import { neutral } from "@hedronite/lts-tokens";
 import { migrate } from "@hedronite/lts-scene";
 import { toTsx } from "@hedronite/lts-scene/emit";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFixture, removeScratch, scratchDir, writeModule } from "../src/harness.js";
 import { createElement, type ReactNode } from "react";
 import { Group, Mesh, type Object3D } from "three";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -27,11 +25,10 @@ vi.mock("@hedronite/lts-adapters/webgpu", () => ({
   ScreenEffectsPass: () => null,
 }));
 
-const here = fileURLToPath(new URL(".", import.meta.url));
-const dir = join(here, "..", "out-mount");
+const dir = scratchDir("out-mount");
 
 afterAll(() => {
-  rmSync(dir, { recursive: true, force: true });
+  removeScratch(dir);
 });
 
 const isComponent = (value: unknown): value is () => ReactNode => typeof value === "function";
@@ -49,13 +46,9 @@ const named = (root: Object3D, name: string): Object3D => {
 const NEON_SIGN_TEXT_TRIANGLES = 6008;
 describe("the emitted React code, mounted", () => {
   it("draws the document's nodes where it says: a parent's children stand in its group, with its transform", async () => {
-    const result = migrate(
-      readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "transform-hierarchy.json"), "utf8"),
-    );
+    const result = migrate(readFixture("transform-hierarchy.json"));
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
-    mkdirSync(dir, { recursive: true });
-    const file = join(dir, "transform-hierarchy.tsx");
-    writeFileSync(file, toTsx(result.scene));
+    const file = writeModule(dir, "transform-hierarchy.tsx", toTsx(result.scene));
     const loaded: unknown = await import(/* @vite-ignore */ file);
     const Scene: unknown =
       typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;
@@ -97,13 +90,9 @@ describe("the emitted React code, mounted", () => {
   }, 20_000);
 
   it("mounts emitted React code for the ObjectSpec v2 showcase: the neon sign builds with its operations and its shader parts", async () => {
-    const result = migrate(
-      readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "neon-sign.json"), "utf8"),
-    );
+    const result = migrate(readFixture("neon-sign.json"));
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
-    mkdirSync(dir, { recursive: true });
-    const file = join(dir, "neon-sign.tsx");
-    writeFileSync(file, toTsx(result.scene));
+    const file = writeModule(dir, "neon-sign.tsx", toTsx(result.scene));
     const loaded: unknown = await import(/* @vite-ignore */ file);
     const Scene: unknown =
       typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;
@@ -165,9 +154,7 @@ describe("the emitted React code, mounted", () => {
   }, 30_000);
 
   it("mounts emitted React code for a non-studio room with intensity, rotation, and CC0 HDRI", async () => {
-    const result = migrate(
-      readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "framed-solid-shader.json"), "utf8"),
-    );
+    const result = migrate(readFixture("framed-solid-shader.json"));
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
     const doc = {
       ...result.scene,
@@ -178,9 +165,7 @@ describe("the emitted React code, mounted", () => {
         hdri: { url: "https://example.com/dusk.hdr", license: "CC0-1.0" as const, credit: "Poly Haven" },
       },
     };
-    mkdirSync(dir, { recursive: true });
-    const file = join(dir, "dusk-room.tsx");
-    writeFileSync(file, toTsx(doc));
+    const file = writeModule(dir, "dusk-room.tsx", toTsx(doc));
     const loaded: unknown = await import(/* @vite-ignore */ file);
     const Scene: unknown =
       typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;
@@ -191,9 +176,7 @@ describe("the emitted React code, mounted", () => {
   }, 20_000);
 
   it("mounts emitted React code for a stage quality document (shadows, catcher, bloom, dof, tone mapping)", async () => {
-    const result = migrate(
-      readFileSync(join(here, "..", "..", "..", "packages", "scene", "fixtures", "framed-solid-shader.json"), "utf8"),
-    );
+    const result = migrate(readFixture("framed-solid-shader.json"));
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
     const doc = {
       ...result.scene,
@@ -206,9 +189,7 @@ describe("the emitted React code, mounted", () => {
         exposure: 1.15,
       },
     };
-    mkdirSync(dir, { recursive: true });
-    const file = join(dir, "stage-quality.tsx");
-    writeFileSync(file, toTsx(doc));
+    const file = writeModule(dir, "stage-quality.tsx", toTsx(doc));
     const loaded: unknown = await import(/* @vite-ignore */ file);
     const Scene: unknown =
       typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;

@@ -1,0 +1,51 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "tool-scene-emit": {
+      "lines_found": 20,
+      "lines_hit": 20
+    }
+  },
+  "crap": {
+    "src/harness.ts::checkEmitted": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/harness.ts::readFixture": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/harness.ts::removeScratch": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/harness.ts::scratchDir": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/harness.ts::writeModule": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "tool-scene-emit",
+    "root": "tools/scene-emit"
+  }
+}

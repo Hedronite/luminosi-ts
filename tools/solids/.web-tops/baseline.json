@@ -1,0 +1,56 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "tool-solids": {
+      "lines_found": 43,
+      "lines_hit": 0
+    }
+  },
+  "crap": {
+    "src/solids.ts::<module>": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/solids.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/solids.ts::fromLowest": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/solids.ts::isVec3": {
+      "complexity": 4,
+      "coverage": 0,
+      "crap": 20
+    },
+    "src/solids.ts::render": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/solids.ts::solids": {
+      "complexity": 10,
+      "coverage": 0,
+      "crap": 110
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "tool-solids",
+    "root": "tools/solids"
+  }
+}

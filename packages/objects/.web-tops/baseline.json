@@ -1,0 +1,541 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-objects": {
+      "lines_found": 633,
+      "lines_hit": 623
+    }
+  },
+  "crap": {
+    "src/cluster.ts::crystalCluster": {
+      "complexity": 8,
+      "coverage": 1,
+      "crap": 8
+    },
+    "src/cluster.ts::latticePoints": {
+      "complexity": 7,
+      "coverage": 0.9167,
+      "crap": 7.0284
+    },
+    "src/descriptors.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptors.ts::build": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptors.ts::build#2": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptors.ts::build#3": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptors.ts::build#4": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptors.ts::build#5": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/descriptors.ts::build#6": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/descriptors.ts::buildSpec": {
+      "complexity": 5,
+      "coverage": 0.6,
+      "crap": 6.6
+    },
+    "src/descriptors.ts::describe": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/descriptors.ts::materials": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptors.ts::stored": {
+      "complexity": 2,
+      "coverage": 0.8,
+      "crap": 2.032
+    },
+    "src/descriptors.ts::vars": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptors.ts::vars#2": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptors.ts::withPalette": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/framed.ts::createFramedSolid": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/fromSpec.ts::bake": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/fromSpec.ts::buildMaterial": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/fromSpec.ts::createGeometry": {
+      "complexity": 12,
+      "coverage": 1,
+      "crap": 12
+    },
+    "src/fromSpec.ts::createObjectFromSpec": {
+      "complexity": 19,
+      "coverage": 0.9863,
+      "crap": 19.0009
+    },
+    "src/fromSpec.ts::join": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/fromSpec.ts::mergeByMaterial": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/fromSpec.ts::needs": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/fromSpec.ts::placements": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/fromSpec.ts::usesOps": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/fromSpec.ts::usesShaders": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/gltf.ts::loadGltf": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/library.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/library.ts::objectSpecById": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/manifest.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/manifest.ts::<module>~2": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/meshes.ts::createCrystalCluster": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/meshes.ts::createLattice": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/ops.ts::Polyline.constructor": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/ops.ts::Polyline.getPoint": {
+      "complexity": 3,
+      "coverage": 0.875,
+      "crap": 3.0176
+    },
+    "src/ops.ts::Polyline.getUtoTmapping": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/ops.ts::concat": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/ops.ts::curveOf": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/ops.ts::decodeGlyph": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/ops.ts::extrude": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/ops.ts::flat": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/ops.ts::sharp": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/ops.ts::sweep": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/ops.ts::text": {
+      "complexity": 12,
+      "coverage": 0.9333,
+      "crap": 12.0427
+    },
+    "src/ops.ts::tube": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/recolor.ts::holdShaded": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/recolor.ts::recolorObject": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/recolor.ts::setPartShader": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/shaded.ts::foreignKey": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/shaded.ts::specShaders": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/spec.ts::<module>~1": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/spec.ts::<module>~10": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/spec.ts::<module>~11": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/spec.ts::<module>~12": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::<module>~13": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::<module>~14": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::<module>~15": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::<module>~16": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/spec.ts::<module>~17": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/spec.ts::<module>~2": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/spec.ts::<module>~3": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/spec.ts::<module>~4": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/spec.ts::<module>~5": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/spec.ts::<module>~6": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/spec.ts::<module>~7": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::<module>~8": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::<module>~9": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::capTriangles": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::cross": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::doubleArea": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::edgesOf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::hexByte": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::holesApart": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/spec.ts::inside": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/spec.ts::isOperation": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/spec.ts::meet": {
+      "complexity": 19,
+      "coverage": 1,
+      "crap": 19
+    },
+    "src/spec.ts::migrateObjectSpec": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::outline": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::parseObjectSpec": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::pathSteps": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/spec.ts::references": {
+      "complexity": 12,
+      "coverage": 1,
+      "crap": 12
+    },
+    "src/spec.ts::safeParseObjectSpec": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::same": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/spec.ts::segments": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/spec.ts::shadeHex": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/spec.ts::shapeTriangles": {
+      "complexity": 12,
+      "coverage": 0.8125,
+      "crap": 12.9492
+    },
+    "src/specs/dressWatch.ts::at": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/specs/dressWatch.ts::check": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/specs/dressWatch.ts::dressWatchSpec": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/specs/dressWatch.ts::globeParts": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/specs/dressWatch.ts::glyphStrokes": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/specs/dressWatch.ts::handShape": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/specs/dressWatch.ts::letterStrokes": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/specs/dressWatch.ts::numeralParts": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/specs/dressWatch.ts::polar": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/specs/dressWatch.ts::round": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/specs/dressWatch.ts::subdial": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/specs/dressWatch.ts::tickParts": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/specs/neonSign.ts::checkText": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/specs/neonSign.ts::circle": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/specs/neonSign.ts::neonSignSpec": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/specs/neonSign.ts::roundedRectangle": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-objects",
+    "root": "packages/objects"
+  }
+}
