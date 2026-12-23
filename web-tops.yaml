@@ -1,0 +1,5 @@
+protocol: "0.6.0"
+version: "0.7.1"
+package: luminosi-ts
+class: workspace-root
+enforce: ratchet

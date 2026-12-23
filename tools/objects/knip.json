@@ -1,0 +1,15 @@
+{
+  "project": ["src/**/*.ts"],
+  "ignore": [
+    ".web-tops/**",
+    "coverage/**",
+    "dist/**",
+    ".dependency-cruiser.cjs",
+    ".secretlintrc.json",
+    "eslint.config.js",
+    "knip.json",
+    "stylelint.config.js",
+    "tsconfig.strict.json",
+    "AGENTS.md"
+  ]
+}

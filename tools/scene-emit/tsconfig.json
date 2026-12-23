@@ -9,5 +9,5 @@
     "sourceMap": false,
     "types": ["node"]
   },
-  "include": ["test"]
+  "include": ["test", "src"]
 }

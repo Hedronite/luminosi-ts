@@ -1,0 +1,19 @@
+# Generated, vendored and fixture trees are not formatted by Prettier in this member.
+**/node_modules/
+**/dist/
+**/coverage/
+**/.turbo/
+**/.astro/
+**/.web-tops/
+**/__pycache__/
+playwright-report/
+test-results/
+.vendor/
+.img-to-object/
+.adopt/
+bun.lock
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+upstream/
+fixtures/*.json

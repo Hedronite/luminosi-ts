@@ -8,6 +8,7 @@ import solidsDocument from "../scene/solids.json";
 
 const icons = [arrowRight, search, copy, grid, layers, sparkle, star, tetrahedron, cube, octahedron, icosahedron, dodecahedron];
 const solids = platonicSolids.map((solid) => ({ solid, shape: platonic(solid) }));
+const safeJson = (value: unknown): string => JSON.stringify(value).replaceAll("<", "\\u003c");
 ---
 
 <Layout title="LuminosiTS" description="A progressive, modular TypeScript visual library: icons, Three.js primitives, objects, scenes, materials and shaders.">
@@ -21,12 +22,15 @@ const solids = platonicSolids.map((solid) => ({ solid, shape: platonic(solid) })
       <h2 id="icons-title" class="text-xl font-semibold">Icons</h2>
       <ul class="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-6" data-testid="icons">
         {
-          icons.map((icon) => (
-            <li class="flex flex-col items-center gap-2 rounded-lg border border-line p-3 text-xs text-fg-muted">
-              <Icon icon={icon} size={28} />
-              {icon.name}
-            </li>
-          ))
+          icons.map(
+            (icon) => (
+              /* eslint-disable-next-line @typescript-eslint/no-unsafe-return -- Astro template JSX in a map callback is typed as an error by typescript-eslint */
+              <li class="flex flex-col items-center gap-2 rounded-lg border border-line p-3 text-xs text-fg-muted">
+                <Icon icon={icon} size={28} />
+                {icon.name}
+              </li>
+            ),
+          )
         }
       </ul>
     </section>
@@ -36,12 +40,15 @@ const solids = platonicSolids.map((solid) => ({ solid, shape: platonic(solid) })
       <p class="mt-2 text-fg-muted">Drawn as static SVG at build time from <code>@hedronite/lts-primitives</code>.</p>
       <ul class="mt-4 grid grid-cols-5 gap-3" data-testid="solids">
         {
-          solids.map(({ solid, shape }) => (
-            <li class="flex flex-col items-center gap-2 rounded-lg border border-line p-3 text-xs capitalize text-fg-muted">
-              <Wireframe shape={shape} size={56} />
-              {solid}
-            </li>
-          ))
+          solids.map(
+            ({ solid, shape }) => (
+              /* eslint-disable-next-line @typescript-eslint/no-unsafe-return -- Astro template JSX in a map callback is typed as an error by typescript-eslint */
+              <li class="flex flex-col items-center gap-2 rounded-lg border border-line p-3 text-xs capitalize text-fg-muted">
+                <Wireframe shape={shape} size={56} />
+                {solid}
+              </li>
+            ),
+          )
         }
       </ul>
     </section>
@@ -50,7 +57,7 @@ const solids = platonicSolids.map((solid) => ({ solid, shape: platonic(solid) })
       <h2 id="three-title" class="text-xl font-semibold">In 3D</h2>
       <div class="mt-4 overflow-hidden rounded-xl border border-line bg-surface-raised" data-testid="island">
         <lts-scene poster="/solids-poster.png" alt="An octahedron in metal, an icosahedron in glass and a dodecahedron in satin, rendered in 3D." class="block h-72 w-full">
-          <script type="application/json" set:html={JSON.stringify(solidsDocument).replace(/</g, "\\u003c")} />
+          <script type="application/json" set:html={safeJson(solidsDocument)} />
         </lts-scene>
       </div>
     </section>

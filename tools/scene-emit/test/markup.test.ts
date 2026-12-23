@@ -1,9 +1,7 @@
 /// <reference types="node" />
 import { sceneSchema, type Scene } from "@hedronite/lts-scene";
 import { toTsx } from "@hedronite/lts-scene/emit";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { removeScratch, scratchDir, writeModule } from "../src/harness.js";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, describe, expect, it, vi } from "vitest";
@@ -19,11 +17,10 @@ vi.mock("@hedronite/lts-adapters/webgpu", () => ({
   ScreenEffectsPass: () => null,
 }));
 
-const here = fileURLToPath(new URL(".", import.meta.url));
-const dir = join(here, "..", "out-markup");
+const dir = scratchDir("out-markup");
 
 afterAll(() => {
-  rmSync(dir, { recursive: true, force: true });
+  removeScratch(dir);
 });
 
 /** A document whose motion is data: one solid that turns with the scroll and rests level. */
@@ -68,9 +65,7 @@ const isScene = (value: unknown): value is (props: Record<string, unknown>) => R
 
 describe("the emitted React module outside a renderer", () => {
   it("renders with no canvas context at all: Scene itself calls no hook of the canvas", async () => {
-    mkdirSync(dir, { recursive: true });
-    const file = join(dir, "turning.tsx");
-    writeFileSync(file, toTsx(turning));
+    const file = writeModule(dir, "turning.tsx", toTsx(turning));
     const loaded: unknown = await import(/* @vite-ignore */ file);
     const Scene = typeof loaded === "object" && loaded !== null && "Scene" in loaded ? loaded.Scene : undefined;
     if (!isScene(Scene)) throw new Error("the emitted module has no Scene");
