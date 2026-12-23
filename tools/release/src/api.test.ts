@@ -6,7 +6,8 @@ import { render, reportChanges, reportFile, reportOf } from "./api.js";
 import { pathOf, publishableFolders, root } from "./packages.js";
 
 const files: Readonly<Record<string, string>> = {
-  "dist/index.d.ts": '/** What it does. */\nexport declare function area(width: number): number;\nexport type { Size } from "./size.js";\nexport declare const kind: import("./kind.js").Kind;\n',
+  "dist/index.d.ts":
+    '/** What it does. */\nexport declare function area(width: number): number;\nexport type { Size } from "./size.js";\nexport declare const kind: import("./kind.js").Kind;\n',
   "dist/size.d.ts": "export interface Size {\n    readonly width: number;\n}\n",
   "dist/kind.d.ts": 'export type Kind = "box";\n',
   "dist/unreached.d.ts": "export declare const hidden: 1;\n",
@@ -18,12 +19,17 @@ const reportWith = (change: Readonly<Record<string, string>> = {}): string =>
     return text;
   });
 
-const edit = (path: string, from: string, to: string): string => reportWith({ [path]: (files[path] ?? "").replace(from, to) });
+const edit = (path: string, from: string, to: string): string =>
+  reportWith({ [path]: (files[path] ?? "").replace(from, to) });
 
 describe("render", () => {
   it("follows re-exports and import() types to every reachable file, in path order, without comments", () => {
     const report = reportWith();
-    expect([...report.matchAll(/^## (dist\/.*)$/gm)].map((match) => match[1])).toEqual(["dist/index.d.ts", "dist/kind.d.ts", "dist/size.d.ts"]);
+    expect([...report.matchAll(/^## (dist\/.*)$/gm)].map((match) => match[1])).toEqual([
+      "dist/index.d.ts",
+      "dist/kind.d.ts",
+      "dist/size.d.ts",
+    ]);
     expect(report).toContain(". -> dist/index.d.ts");
     expect(report).not.toContain("What it does");
     expect(report).not.toContain("hidden");
@@ -31,9 +37,15 @@ describe("render", () => {
 
   it("changes for an added export, a widened parameter and a change behind a re-export, and not for a comment", () => {
     const base = reportWith();
-    expect(reportChanges(base, edit("dist/index.d.ts", "export type", "export declare const added: 1;\nexport type"))).toContain("+ export declare const added: 1;");
-    expect(reportChanges(base, edit("dist/index.d.ts", "width: number)", "width: number | string)"))).toContain("+ export declare function area(width: number | string): number;");
-    expect(reportChanges(base, edit("dist/size.d.ts", "readonly width", "width"))).toContain("-     readonly width: number;");
+    expect(
+      reportChanges(base, edit("dist/index.d.ts", "export type", "export declare const added: 1;\nexport type")),
+    ).toContain("+ export declare const added: 1;");
+    expect(reportChanges(base, edit("dist/index.d.ts", "width: number)", "width: number | string)"))).toContain(
+      "+ export declare function area(width: number | string): number;",
+    );
+    expect(reportChanges(base, edit("dist/size.d.ts", "readonly width", "width"))).toContain(
+      "-     readonly width: number;",
+    );
     expect(reportChanges(base, edit("dist/index.d.ts", "What it does", "Said differently"))).toBe("");
   });
 });

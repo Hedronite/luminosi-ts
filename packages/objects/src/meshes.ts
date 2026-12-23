@@ -16,7 +16,10 @@ export function createCrystalCluster(crystals: readonly CrystalSpec[], material:
   for (const crystal of crystals) {
     let geometry = geometries.get(crystal.sides);
     if (geometry === undefined) {
-      geometry = createPolyhedronGeometry(bipyramid(crystal.sides, { radius: 1, height: 1 }), `bipyramid-${String(crystal.sides)}`);
+      geometry = createPolyhedronGeometry(
+        bipyramid(crystal.sides, { radius: 1, height: 1 }),
+        `bipyramid-${String(crystal.sides)}`,
+      );
       geometries.set(crystal.sides, geometry);
     }
     const mesh = new Mesh(geometry, material);
@@ -34,7 +37,11 @@ export interface LatticeMeshOptions {
 }
 
 /** One instanced mesh for a whole lattice: a single draw call however many points. */
-export function createLattice(points: readonly Vec3[], material: Material, { scale = 0.08 }: LatticeMeshOptions = {}): InstancedMesh {
+export function createLattice(
+  points: readonly Vec3[],
+  material: Material,
+  { scale = 0.08 }: LatticeMeshOptions = {},
+): InstancedMesh {
   const geometry = createPolyhedronGeometry(platonic("octahedron"), "lattice-node");
   const mesh = new InstancedMesh(geometry, material, points.length);
   mesh.name = "instanced-lattice";

@@ -28,15 +28,20 @@ export function parseJhf(text: string): JhfRecord[] {
     if (line.trim() === "") continue;
     const number = Number(line.slice(0, 5));
     const pairs = Number(line.slice(5, 8));
-    if (!Number.isInteger(number) || !Number.isInteger(pairs) || pairs < 1) throw new Error(`rowmans.jhf line ${String(at + 1)}: not a glyph record`);
+    if (!Number.isInteger(number) || !Number.isInteger(pairs) || pairs < 1)
+      throw new Error(`rowmans.jhf line ${String(at + 1)}: not a glyph record`);
     let body = line.slice(8);
     while (body.length < 2 * pairs) {
       at += 1;
       const next = lines[at];
-      if (next === undefined) throw new Error(`rowmans.jhf: record ${String(number)} ends before its ${String(pairs)} pairs`);
+      if (next === undefined)
+        throw new Error(`rowmans.jhf: record ${String(number)} ends before its ${String(pairs)} pairs`);
       body += next;
     }
-    if (body.length !== 2 * pairs) throw new Error(`rowmans.jhf: record ${String(number)} holds ${String(body.length)} characters for ${String(pairs)} pairs`);
+    if (body.length !== 2 * pairs)
+      throw new Error(
+        `rowmans.jhf: record ${String(number)} holds ${String(body.length)} characters for ${String(pairs)} pairs`,
+      );
     records.push({ number, body });
   }
   return records;
@@ -70,25 +75,48 @@ const turn = (a: Point, b: Point, c: Point): number => {
 export function simplexGlyphs(text: string): readonly JhfRecord[] {
   const records = parseJhf(text);
   const count = LAST - FIRST + 1;
-  if (records.length !== count + 1 || records[count]?.number !== 718) throw new Error(`rowmans.jhf: expected ${String(count)} glyphs and Hershey 718 at DEL, found ${String(records.length)} records`);
+  if (records.length !== count + 1 || records[count]?.number !== 718)
+    throw new Error(
+      `rowmans.jhf: expected ${String(count)} glyphs and Hershey 718 at DEL, found ${String(records.length)} records`,
+    );
   const glyphs = records.slice(0, count);
   for (const { number, body } of glyphs) {
     for (const stroke of strokesOf(body)) {
       if (stroke.length < 2) throw new Error(`rowmans.jhf: Hershey ${String(number)} has a stroke of one point`);
-      if (stroke.some((point, i) => i > 0 && point[0] === stroke[i - 1]?.[0] && point[1] === stroke[i - 1]?.[1])) throw new Error(`rowmans.jhf: Hershey ${String(number)} repeats a point`);
+      if (stroke.some((point, i) => i > 0 && point[0] === stroke[i - 1]?.[0] && point[1] === stroke[i - 1]?.[1]))
+        throw new Error(`rowmans.jhf: Hershey ${String(number)} repeats a point`);
     }
   }
   return glyphs;
 }
 
 /** What text's triangle bound is built from: the most strokes, segments and sharp turns any one glyph has. */
-export function maximaOf(glyphs: readonly JhfRecord[]): { readonly strokes: number; readonly segments: number; readonly joins: number } {
+export function maximaOf(glyphs: readonly JhfRecord[]): {
+  readonly strokes: number;
+  readonly segments: number;
+  readonly joins: number;
+} {
   const per = glyphs.map(({ body }) => {
     const strokes = strokesOf(body);
-    const joins = strokes.reduce((total, stroke) => total + stroke.slice(1, -1).filter((point, i) => turn(stroke[i] ?? point, point, stroke[i + 2] ?? point) > SHARP_TURN_DEGREES).length, 0);
-    return { strokes: strokes.length, segments: strokes.reduce((total, stroke) => total + stroke.length - 1, 0), joins };
+    const joins = strokes.reduce(
+      (total, stroke) =>
+        total +
+        stroke
+          .slice(1, -1)
+          .filter((point, i) => turn(stroke[i] ?? point, point, stroke[i + 2] ?? point) > SHARP_TURN_DEGREES).length,
+      0,
+    );
+    return {
+      strokes: strokes.length,
+      segments: strokes.reduce((total, stroke) => total + stroke.length - 1, 0),
+      joins,
+    };
   });
-  return { strokes: Math.max(...per.map((g) => g.strokes)), segments: Math.max(...per.map((g) => g.segments)), joins: Math.max(...per.map((g) => g.joins)) };
+  return {
+    strokes: Math.max(...per.map((g) => g.strokes)),
+    segments: Math.max(...per.map((g) => g.segments)),
+    joins: Math.max(...per.map((g) => g.joins)),
+  };
 }
 
 /** The acknowledgements the Hershey Fonts use notice asks to travel with the font data, verbatim. */
@@ -119,7 +147,10 @@ export function hersheyModules(rawDir: string, root: string): ReadonlyMap<string
     ' * with " R" where the pen lifts between strokes.',
     " */",
     "export const simplexGlyphs: readonly string[] = [",
-    ...glyphs.map(({ number, body }, i) => `  ${JSON.stringify(body)}, // ${JSON.stringify(String.fromCharCode(FIRST + i))} Hershey ${String(number)}`),
+    ...glyphs.map(
+      ({ number, body }, i) =>
+        `  ${JSON.stringify(body)}, // ${JSON.stringify(String.fromCharCode(FIRST + i))} Hershey ${String(number)}`,
+    ),
     "];",
     "",
   ].join("\n");

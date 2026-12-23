@@ -25,18 +25,48 @@ export function planted(scene: Scene, plant: PlantName): Scene | undefined {
     case "changed-parameter": {
       // A screen effect's parameter shows across the whole picture, a surface's across its node, an asset's in the node: the widest first.
       for (const [index, effect] of scene.effects.entries()) {
-        const [key, value] = Object.entries(effect.params ?? {}).find((entry): entry is [string, number] => typeof entry[1] === "number") ?? [];
-        if (key !== undefined && value !== undefined) return { ...scene, effects: scene.effects.map((each, at) => (at === index ? { ...effect, params: { ...effect.params, [key]: nudged(value) } } : each)) };
+        const [key, value] =
+          Object.entries(effect.params ?? {}).find(
+            (entry): entry is [string, number] => typeof entry[1] === "number",
+          ) ?? [];
+        if (key !== undefined && value !== undefined)
+          return {
+            ...scene,
+            effects: scene.effects.map((each, at) =>
+              at === index ? { ...effect, params: { ...effect.params, [key]: nudged(value) } } : each,
+            ),
+          };
       }
       for (const [index, node] of scene.nodes.entries()) {
         const surface = node.surface;
         if (surface?.params !== undefined) {
-          const [key, value] = Object.entries(surface.params).find((entry): entry is [string, number] => typeof entry[1] === "number") ?? [];
-          if (key !== undefined && value !== undefined) return { ...scene, nodes: scene.nodes.map((each, at) => (at === index ? { ...node, surface: { ...surface, params: { ...surface.params, [key]: nudged(value) } } } : each)) };
+          const [key, value] =
+            Object.entries(surface.params).find((entry): entry is [string, number] => typeof entry[1] === "number") ??
+            [];
+          if (key !== undefined && value !== undefined)
+            return {
+              ...scene,
+              nodes: scene.nodes.map((each, at) =>
+                at === index
+                  ? { ...node, surface: { ...surface, params: { ...surface.params, [key]: nudged(value) } } }
+                  : each,
+              ),
+            };
         }
         if (node.asset.params !== undefined) {
-          const [key, value] = Object.entries(node.asset.params).find((entry): entry is [string, number] => typeof entry[1] === "number") ?? [];
-          if (key !== undefined && value !== undefined) return { ...scene, nodes: scene.nodes.map((each, at) => (at === index ? { ...node, asset: { ...node.asset, params: { ...node.asset.params, [key]: nudged(value) } } } : each)) };
+          const [key, value] =
+            Object.entries(node.asset.params).find(
+              (entry): entry is [string, number] => typeof entry[1] === "number",
+            ) ?? [];
+          if (key !== undefined && value !== undefined)
+            return {
+              ...scene,
+              nodes: scene.nodes.map((each, at) =>
+                at === index
+                  ? { ...node, asset: { ...node.asset, params: { ...node.asset.params, [key]: nudged(value) } } }
+                  : each,
+              ),
+            };
         }
       }
       return undefined;

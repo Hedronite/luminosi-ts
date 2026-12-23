@@ -13,7 +13,10 @@ export interface Tarball {
 export const trustedPublishingNpm = [11, 5, 1] as const;
 
 export function npmIsTooOld(version: string): boolean {
-  const parts = version.trim().split(".").map((part) => Number.parseInt(part, 10));
+  const parts = version
+    .trim()
+    .split(".")
+    .map((part) => Number.parseInt(part, 10));
   for (const [at, least] of trustedPublishingNpm.entries()) {
     const part = parts[at] ?? 0;
     if (!Number.isInteger(part) || part < least) return true;
@@ -48,4 +51,11 @@ export function publishOrder(tarballs: readonly Tarball[]): readonly Tarball[] {
 }
 
 /** The command that sends one tarball. Packing is never npm's: it would leave workspace ranges in the manifest. */
-export const publishCommand = (file: string): readonly string[] => ["npm", "publish", file, "--provenance", "--access", "public"];
+export const publishCommand = (file: string): readonly string[] => [
+  "npm",
+  "publish",
+  file,
+  "--provenance",
+  "--access",
+  "public",
+];

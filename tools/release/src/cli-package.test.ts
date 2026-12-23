@@ -16,24 +16,55 @@ export function packListDrift(copy: unknown, index: readonly { readonly id: stri
   const rows = z.array(z.looseObject({ id: z.string() })).parse(copy);
   const copied = new Map(rows.map((row) => [row.id, JSON.stringify(row)]));
   const current = new Map(index.map((row) => [row.id, JSON.stringify(row)]));
-  const changed = [...new Set([...copied.keys(), ...current.keys()])].filter((id) => copied.get(id) !== current.get(id));
-  return changed.length === 0 && rows.map((row) => row.id).join() !== index.map((row) => row.id).join() ? ["the order"] : changed;
+  const changed = [...new Set([...copied.keys(), ...current.keys()])].filter(
+    (id) => copied.get(id) !== current.get(id),
+  );
+  return changed.length === 0 && rows.map((row) => row.id).join() !== index.map((row) => row.id).join()
+    ? ["the order"]
+    : changed;
 }
 
 /** The packages a built module imports, statically or on demand. */
 function importsOf(code: string): readonly string[] {
-  const specifiers = [...code.matchAll(/(?:^|[;\n}])\s*(?:import|export)\s[^'"`;]*?from\s*["']([^"']+)["']|(?:^|[;\n}])\s*import\s*["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/g)]
+  const specifiers = [
+    ...code.matchAll(
+      /(?:^|[;\n}])\s*(?:import|export)\s[^'"`;]*?from\s*["']([^"']+)["']|(?:^|[;\n}])\s*import\s*["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']\s*\)/g,
+    ),
+  ]
     .map((match) => match[1] ?? match[2] ?? match[3] ?? "")
-    .filter((specifier) => !specifier.startsWith(".") && !specifier.startsWith("node:") && !builtinModules.includes(specifier));
-  return [...new Set(specifiers.map((specifier) => specifier.split("/").slice(0, specifier.startsWith("@") ? 2 : 1).join("/")))];
+    .filter(
+      (specifier) =>
+        !specifier.startsWith(".") && !specifier.startsWith("node:") && !builtinModules.includes(specifier),
+    );
+  return [
+    ...new Set(
+      specifiers.map((specifier) =>
+        specifier
+          .split("/")
+          .slice(0, specifier.startsWith("@") ? 2 : 1)
+          .join("/"),
+      ),
+    ),
+  ];
 }
 
 describe("packListDrift", () => {
-  const index = [{ id: "a", count: 1 }, { id: "b", count: 2 }];
+  const index = [
+    { id: "a", count: 1 },
+    { id: "b", count: 2 },
+  ];
 
   it("is empty for a true copy and names what differs otherwise", () => {
     expect(packListDrift(index, index)).toEqual([]);
-    expect(packListDrift([{ id: "a", count: 1 }, { id: "b", count: 3 }], index)).toEqual(["b"]);
+    expect(
+      packListDrift(
+        [
+          { id: "a", count: 1 },
+          { id: "b", count: 3 },
+        ],
+        index,
+      ),
+    ).toEqual(["b"]);
     expect(packListDrift([{ id: "a", count: 1 }], index)).toEqual(["b"]);
     expect(packListDrift([...index, { id: "c" }], index)).toEqual(["c"]);
     expect(packListDrift([...index].reverse(), index)).toEqual(["the order"]);
@@ -62,8 +93,14 @@ describe("the packed command line", () => {
   });
 
   it("imports, in what it runs, only what it declares: no private tool", () => {
-    const declared = new Set(Object.keys(z.looseObject({ dependencies: z.record(z.string(), z.string()) }).parse(lumin().manifest).dependencies));
-    const code = lumin().files.filter((file) => file.startsWith("dist/") && !file.startsWith("dist/snapshot/") && file.endsWith(".js"));
+    const declared = new Set(
+      Object.keys(
+        z.looseObject({ dependencies: z.record(z.string(), z.string()) }).parse(lumin().manifest).dependencies,
+      ),
+    );
+    const code = lumin().files.filter(
+      (file) => file.startsWith("dist/") && !file.startsWith("dist/snapshot/") && file.endsWith(".js"),
+    );
     expect(code).toContain("dist/bin.js");
     const imported = [...new Set(code.flatMap((file) => importsOf(text(file))))].sort();
     expect(imported.filter((name) => !declared.has(name))).toEqual([]);
@@ -81,7 +118,10 @@ describe("the packed command line", () => {
       .filter((asset) => {
         const packedPlan = planAdd(asset.id, snapshot);
         const repoPlan = planAdd(asset.id, root);
-        return JSON.stringify(packedPlan.files) !== JSON.stringify(repoPlan.files) || JSON.stringify(packedPlan.peerDependencies) !== JSON.stringify(repoPlan.peerDependencies);
+        return (
+          JSON.stringify(packedPlan.files) !== JSON.stringify(repoPlan.files) ||
+          JSON.stringify(packedPlan.peerDependencies) !== JSON.stringify(repoPlan.peerDependencies)
+        );
       })
       .map((asset) => asset.id);
     expect(different).toEqual([]);

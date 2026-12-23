@@ -13,23 +13,39 @@ const usageOf = (operations: readonly Operation[]): string =>
 function fieldsOf(operation: Operation): { readonly names: readonly string[]; readonly booleans: ReadonlySet<string> } {
   const schema = z.toJSONSchema(operation.input, { io: "input", unrepresentable: "any" });
   const properties = schema.properties ?? {};
-  return { names: Object.keys(properties), booleans: new Set(Object.entries(properties).filter(([, property]) => typeof property === "object" && property.type === "boolean").map(([name]) => name)) };
+  return {
+    names: Object.keys(properties),
+    booleans: new Set(
+      Object.entries(properties)
+        .filter(([, property]) => typeof property === "object" && property.type === "boolean")
+        .map(([name]) => name),
+    ),
+  };
 }
 
 /** The flag that fills a field: its name in kebab case, so the field noCredits is --no-credits. */
 export const flagOf = (field: string): string => field.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 /** The input a row is given from the words after its name: positionals in the row's order, then flags by field name. */
-export function inputFromArgs(operation: Operation, args: readonly string[]): { readonly ok: true; readonly input: Record<string, unknown> } | { readonly ok: false; readonly error: string } {
+export function inputFromArgs(
+  operation: Operation,
+  args: readonly string[],
+): { readonly ok: true; readonly input: Record<string, unknown> } | { readonly ok: false; readonly error: string } {
   const { names, booleans } = fieldsOf(operation);
-  const options: NonNullable<ParseArgsConfig["options"]> = Object.fromEntries(names.map((name) => [flagOf(name), { type: booleans.has(name) ? ("boolean" as const) : ("string" as const) }]));
+  const options: NonNullable<ParseArgsConfig["options"]> = Object.fromEntries(
+    names.map((name) => [flagOf(name), { type: booleans.has(name) ? ("boolean" as const) : ("string" as const) }]),
+  );
   let parsed;
   try {
     parsed = parseArgs({ args: [...args], allowPositionals: true, options });
   } catch (error: unknown) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }
-  if (parsed.positionals.length > operation.positional.length) return { ok: false, error: `scene ${operation.name} takes ${operation.positional.length === 0 ? "no positional arguments" : operation.positional.join(" ")}; unexpected "${parsed.positionals[operation.positional.length] ?? ""}"` };
+  if (parsed.positionals.length > operation.positional.length)
+    return {
+      ok: false,
+      error: `scene ${operation.name} takes ${operation.positional.length === 0 ? "no positional arguments" : operation.positional.join(" ")}; unexpected "${parsed.positionals[operation.positional.length] ?? ""}"`,
+    };
   const input: Record<string, unknown> = {};
   for (const name of names) {
     const value = parsed.values[flagOf(name)];
@@ -48,7 +64,8 @@ export async function runScene(argv: readonly string[], operations: readonly Ope
   const [name, ...rest] = argv;
   if (name === undefined) return fail("scene", "usage", usageOf(operations));
   const operation = operations.find((candidate) => candidate.name === name);
-  if (operation === undefined) return fail("scene", "usage", `unknown scene operation "${name}". ${usageOf(operations)}`);
+  if (operation === undefined)
+    return fail("scene", "usage", `unknown scene operation "${name}". ${usageOf(operations)}`);
   const input = inputFromArgs(operation, rest);
   if (!input.ok) return fail(`scene ${operation.name}`, "usage", input.error);
   return operation.run(input.input, await nodeContext());

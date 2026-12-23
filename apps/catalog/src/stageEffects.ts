@@ -4,7 +4,8 @@ import { loadDescriptors } from "@hedronite/lts-registry";
 import { useEffect, useMemo, useState } from "react";
 
 /** Whether `value` is an effect as a stack takes it: its id with parameters that pass that effect's own schema. */
-const isStackEntry = (value: { readonly id: ScreenEffectId; readonly params?: unknown }): value is ScreenEffectConfig => screenEffectSchemas[value.id].safeParse(value.params ?? {}).success;
+const isStackEntry = (value: { readonly id: ScreenEffectId; readonly params?: unknown }): value is ScreenEffectConfig =>
+  screenEffectSchemas[value.id].safeParse(value.params ?? {}).success;
 
 /** One effect as a stack takes it: with the parameters its descriptor's preview names for a stage, or with none. */
 function entry(id: ScreenEffectId, stage: Readonly<Record<string, unknown>> | undefined): ScreenEffectConfig {

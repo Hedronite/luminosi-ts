@@ -18,5 +18,6 @@ const side = (name: string): number | undefined => {
 };
 const doc = params.get("doc");
 if (scene !== null) mountSceneStill(root, scene, params.get("via") ?? "doc", params.get("plant"));
-else if (doc !== null) mountDocumentStill(root, doc === "" ? null : doc, { width: side("width"), height: side("height") });
+else if (doc !== null)
+  mountDocumentStill(root, doc === "" ? null : doc, { width: side("width"), height: side("height") });
 else mountStill(root, params.get("still") ?? "");

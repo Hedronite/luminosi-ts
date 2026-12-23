@@ -53,7 +53,10 @@ async function framesHeld(host: Locator): Promise<number> {
 }
 
 /** Paused stage counters after owed = 0 and a steady frame count. */
-async function heldCounters(host: Locator, steadySamples = 2): Promise<{ readonly frames: number; readonly time: number }> {
+async function heldCounters(
+  host: Locator,
+  steadySamples = 2,
+): Promise<{ readonly frames: number; readonly time: number }> {
   const frames = await waitFrameCounterSettled(host, { sampleMs: 400, steadySamples, timeout: 15_000 });
   return { frames, time: await number(host, "data-time") };
 }
@@ -66,10 +69,16 @@ async function expectCanvasLive(host: Locator): Promise<void> {
     .poll(async () =>
       canvas.evaluate((element) => {
         let opacity = 1;
-        for (let node: Element | null = element; node !== null; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
+        for (let node: Element | null = element; node !== null; node = node.parentElement)
+          opacity *= Number(getComputedStyle(node).opacity);
         const box = element.getBoundingClientRect();
         const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-        return { opacity, visibility: getComputedStyle(element).visibility, sized: box.width > 50 && box.height > 50, onTop: top === element };
+        return {
+          opacity,
+          visibility: getComputedStyle(element).visibility,
+          sized: box.width > 50 && box.height > 50,
+          onTop: top === element,
+        };
       }),
     )
     .toEqual({ opacity: 1, visibility: "visible", sized: true, onTop: true });
@@ -151,7 +160,13 @@ const effectsStage = stages[0];
 const hologramStage = stages[2];
 const playgroundStage = stages[3];
 const primitiveStage = stages[4];
-if (effectsStage === undefined || hologramStage === undefined || playgroundStage === undefined || primitiveStage === undefined) throw new Error("the stage list changed");
+if (
+  effectsStage === undefined ||
+  hologramStage === undefined ||
+  playgroundStage === undefined ||
+  primitiveStage === undefined
+)
+  throw new Error("the stage list changed");
 
 const ready = async (stage: Stage, page: Page): Promise<void> => {
   await page.goto(stage.path);
@@ -262,14 +277,18 @@ test("a paused stage still orbits from the keyboard, redraws, and keeps its time
   expect(errors).toEqual([]);
 });
 
-test("a paused surface shader reads no time: its clock holds through key orbit, and resumes from where it stopped", async ({ page }) => {
+test("a paused surface shader reads no time: its clock holds through key orbit, and resumes from where it stopped", async ({
+  page,
+}) => {
   const errors = errorsOn(page);
   const stage = hologramStage;
   await ready(stage, page);
   const host = stage.host(page);
   // The shader reads the stage's own clock, not the wall clock: the two move together.
   await expect.poll(async () => number(host, "data-shader-time")).toBeGreaterThan(0.3);
-  await expect.poll(async () => (await host.getAttribute("data-shader-time")) === (await host.getAttribute("data-time"))).toBe(true);
+  await expect
+    .poll(async () => (await host.getAttribute("data-shader-time")) === (await host.getAttribute("data-time")))
+    .toBe(true);
   await stage.scope(page).getByRole("button", { name: "Pause motion" }).click();
   await expect(stage.scope(page).getByRole("button", { name: "Resume motion" })).toBeVisible();
   const { frames: heldFrames, time: heldTime } = await heldCounters(host);
@@ -299,7 +318,9 @@ const setParams = (page: Page, value: string): Promise<void> =>
     window.dispatchEvent(new PopStateEvent("popstate"));
   }, value);
 
-test("a surface shader's parameters move live from the address: frames keep coming, the program count stays flat, the picture changes", async ({ page }) => {
+test("a surface shader's parameters move live from the address: frames keep coming, the program count stays flat, the picture changes", async ({
+  page,
+}) => {
   const errors = errorsOn(page);
   const stage = hologramStage;
   await ready(stage, page);
@@ -311,18 +332,21 @@ test("a surface shader's parameters move live from the address: frames keep comi
   const programs = await number(host, "data-programs");
   const built = await settledBuilds(host);
   const first = await host.locator("canvas").screenshot();
-  await ["density=300", "density=300,intensity=8,speed=0", '{"density":8,"intensity":0.5}'].reduce<Promise<Buffer>>(async (before, value) => {
-    const picture = await before;
-    const frames = await number(host, "data-frames");
-    await setParams(page, value);
-    await expect.poll(async () => number(host, "data-frames")).toBeGreaterThan(frames);
-    await page.waitForTimeout(500);
-    expect(await builds(host), `builds after ${value}`).toBe(built);
-    expect(await number(host, "data-programs"), `programs after ${value}`).toBe(programs);
-    const next = await host.locator("canvas").screenshot();
-    expect(next.equals(picture), `the picture after ${value}`).toBe(false);
-    return next;
-  }, Promise.resolve(first));
+  await ["density=300", "density=300,intensity=8,speed=0", '{"density":8,"intensity":0.5}'].reduce<Promise<Buffer>>(
+    async (before, value) => {
+      const picture = await before;
+      const frames = await number(host, "data-frames");
+      await setParams(page, value);
+      await expect.poll(async () => number(host, "data-frames")).toBeGreaterThan(frames);
+      await page.waitForTimeout(500);
+      expect(await builds(host), `builds after ${value}`).toBe(built);
+      expect(await number(host, "data-programs"), `programs after ${value}`).toBe(programs);
+      const next = await host.locator("canvas").screenshot();
+      expect(next.equals(picture), `the picture after ${value}`).toBe(false);
+      return next;
+    },
+    Promise.resolve(first),
+  );
   expect(errors).toEqual([]);
 });
 
@@ -347,7 +371,11 @@ for (const stage of stages) {
     await expect(host).toHaveAttribute("data-azimuth", /^-?\d/);
     await expect(host).toHaveAttribute("data-polar", /^-?\d/);
     await expect(host).toHaveAttribute("data-distance", /^\d/);
-    const start = { azimuth: await number(host, "data-azimuth"), polar: await number(host, "data-polar"), distance: await number(host, "data-distance") };
+    const start = {
+      azimuth: await number(host, "data-azimuth"),
+      polar: await number(host, "data-polar"),
+      distance: await number(host, "data-distance"),
+    };
 
     await page.keyboard.press("ArrowRight");
     await expect.poll(async () => number(host, "data-azimuth")).not.toBe(start.azimuth);
@@ -398,7 +426,10 @@ test("the camera keys are heard only from the stage", async ({ page }) => {
   // In the playground a slider takes the arrows.
   await ready(playgroundStage, page);
   const playground = playgroundStage.host(page);
-  const before = { azimuth: await number(playground, "data-azimuth"), distance: await number(playground, "data-distance") };
+  const before = {
+    azimuth: await number(playground, "data-azimuth"),
+    distance: await number(playground, "data-distance"),
+  };
   const slider = page.getByRole("slider").first();
   await slider.focus();
   const level = await slider.inputValue();
@@ -464,7 +495,9 @@ test("the Effects stage's pause and keyboard controls pass axe", async ({ page }
   await ready(effectsStage, page);
   await effectsStage.group(page).focus();
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual(
+    [],
+  );
 });
 
 test("a stage in a detail dialog passes axe", async ({ page }) => {
@@ -472,14 +505,21 @@ test("a stage in a detail dialog passes axe", async ({ page }) => {
   await hologramStage.group(page).focus();
   await expect(hologramStage.scope(page).getByRole("button", { name: "Pause motion" })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual(
+    [],
+  );
 });
-
 
 const openSourceSkillPages = [
   ["/?view=open-source&set=jakubkrehel-skills&item=better-ui&page=skills/better-ui/SKILL.md", "UI polish"],
-  ["/?view=open-source&set=ai-design-skills&item=landing-page-design&page=skills/landing-page-design/SKILL.md", "Landing Page Design"],
-  ["/?view=open-source&set=mengto-skills&item=3d-metal-material&page=agent-skills/3d/3d-metal-material/SKILL.md", "3D Metal Material"],
+  [
+    "/?view=open-source&set=ai-design-skills&item=landing-page-design&page=skills/landing-page-design/SKILL.md",
+    "Landing Page Design",
+  ],
+  [
+    "/?view=open-source&set=mengto-skills&item=3d-metal-material&page=agent-skills/3d/3d-metal-material/SKILL.md",
+    "3D Metal Material",
+  ],
 ] as const;
 
 for (const [url, title] of openSourceSkillPages) {

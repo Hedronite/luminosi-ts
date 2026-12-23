@@ -194,7 +194,9 @@ export class SceneElement extends ElementBase {
   #source(): DocumentSource | undefined {
     const src = this.getAttribute("src");
     if (src !== null && src !== "") return { kind: "url", url: new URL(src, this.baseURI).href };
-    const inline = [...this.children].find((child) => child.localName === "script" && child.getAttribute("type") === "application/json");
+    const inline = [...this.children].find(
+      (child) => child.localName === "script" && child.getAttribute("type") === "application/json",
+    );
     return inline === undefined ? undefined : { kind: "text", text: inline.textContent };
   }
 
@@ -210,7 +212,19 @@ export class SceneElement extends ElementBase {
     this.#setState("loading");
     const source = this.#source();
     if (source === undefined) {
-      this.#fail({ ok: false, issues: [{ path: ["src"], code: "no-source", message: "give the element a src, or one child script of type application/json" }] }, true);
+      this.#fail(
+        {
+          ok: false,
+          issues: [
+            {
+              path: ["src"],
+              code: "no-source",
+              message: "give the element a src, or one child script of type application/json",
+            },
+          ],
+        },
+        true,
+      );
       return;
     }
     const stage = this.#stage;
@@ -220,9 +234,26 @@ export class SceneElement extends ElementBase {
       // The one dynamic import: three, the scene builder and zod come with it.
       const draw = await import("./draw.js");
       if (controller.signal.aborted) return;
-      result = await draw.mount({ host: this, stage, source, look: this.getAttribute("look"), reduced: this.#motion?.matches ?? false, visible: this.#inView, signal: controller.signal });
+      result = await draw.mount({
+        host: this,
+        stage,
+        source,
+        look: this.getAttribute("look"),
+        reduced: this.#motion?.matches ?? false,
+        visible: this.#inView,
+        signal: controller.signal,
+      });
     } catch (error) {
-      result = { ok: false as const, issues: [{ path: [], code: "load-failed", message: `the scene code could not be loaded: ${error instanceof Error ? error.message : String(error)}` }] };
+      result = {
+        ok: false as const,
+        issues: [
+          {
+            path: [],
+            code: "load-failed",
+            message: `the scene code could not be loaded: ${error instanceof Error ? error.message : String(error)}`,
+          },
+        ],
+      };
     }
     if (controller.signal.aborted) {
       if (result.ok) result.mounted.dispose();

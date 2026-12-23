@@ -1,7 +1,3 @@
 {
-  "claudeMdExcludes": [
-    "**/assets/vendor/**",
-    "**/tools/img-to-object/upstream/**",
-    "**/.vendor/**"
-  ]
+  "claudeMdExcludes": ["**/assets/vendor/**", "**/tools/img-to-object/upstream/**", "**/.vendor/**"]
 }

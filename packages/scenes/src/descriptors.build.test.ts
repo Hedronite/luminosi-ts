@@ -15,7 +15,9 @@ describe("scene kit descriptors, built", () => {
 
   it("name the kit, not the asset id, in the snippet", () => {
     for (const descriptor of descriptors) {
-      expect(descriptor.snippets()[0]?.code).toContain(`createSceneKit("${descriptor.meta.id.replace(/^scene-/, "")}")`);
+      expect(descriptor.snippets()[0]?.code).toContain(
+        `createSceneKit("${descriptor.meta.id.replace(/^scene-/, "")}")`,
+      );
     }
   });
 });

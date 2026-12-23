@@ -1,5 +1,20 @@
 import { neutral, sceneLighting, type ScenePalette } from "@hedronite/lts-tokens";
-import { AmbientLight, BatchedMesh, BufferAttribute, BufferGeometry, DirectionalLight, Group, InstancedMesh, Light, Line, Mesh, Points, Texture, type Material, type Object3D } from "three";
+import {
+  AmbientLight,
+  BatchedMesh,
+  BufferAttribute,
+  BufferGeometry,
+  DirectionalLight,
+  Group,
+  InstancedMesh,
+  Light,
+  Line,
+  Mesh,
+  Points,
+  Texture,
+  type Material,
+  type Object3D,
+} from "three";
 import type { Polyhedron } from "./polyhedron.js";
 import { triangulate } from "./polyhedron.js";
 
@@ -30,7 +45,13 @@ export function createStudioLights({ intensity = 1, palette = neutral.scene }: S
   const lighting = sceneLighting(palette);
   const rig = new Group();
   rig.name = "studio-lights";
-  const light = (strength: number, x: number, y: number, z: number, role: Exclude<StudioLightRole, "ambient">): DirectionalLight => {
+  const light = (
+    strength: number,
+    x: number,
+    y: number,
+    z: number,
+    role: Exclude<StudioLightRole, "ambient">,
+  ): DirectionalLight => {
     const l = new DirectionalLight(lighting[role], strength * intensity);
     l.position.set(x, y, z);
     l.name = role;
@@ -45,10 +66,11 @@ export function createStudioLights({ intensity = 1, palette = neutral.scene }: S
   return rig;
 }
 
-
-
 /** The studio light with role, if root holds one from createStudioLights. */
-export function findStudioLight(root: Object3D, role: Exclude<StudioLightRole, "ambient">): DirectionalLight | undefined {
+export function findStudioLight(
+  root: Object3D,
+  role: Exclude<StudioLightRole, "ambient">,
+): DirectionalLight | undefined {
   let found: DirectionalLight | undefined;
   root.traverse((child) => {
     if (found !== undefined) return;
@@ -67,11 +89,16 @@ export function applyStudioLightsPalette(target: Object3D, palette: ScenePalette
 }
 
 /** Anything that draws a geometry with a material: meshes (instanced and batched too), lines (segments and loops too) and points. */
-type Drawable = Mesh<BufferGeometry, Material | Material[]> | Line<BufferGeometry, Material | Material[]> | Points<BufferGeometry, Material | Material[]>;
+type Drawable =
+  | Mesh<BufferGeometry, Material | Material[]>
+  | Line<BufferGeometry, Material | Material[]>
+  | Points<BufferGeometry, Material | Material[]>;
 
-const isDrawable = (object: Object3D): object is Drawable => object instanceof Mesh || object instanceof Line || object instanceof Points;
+const isDrawable = (object: Object3D): object is Drawable =>
+  object instanceof Mesh || object instanceof Line || object instanceof Points;
 
-const materialsOf = (drawable: Drawable): readonly Material[] => (Array.isArray(drawable.material) ? drawable.material : [drawable.material]);
+const materialsOf = (drawable: Drawable): readonly Material[] =>
+  Array.isArray(drawable.material) ? drawable.material : [drawable.material];
 
 /**
  * Frees every geometry and material under `root`, and every texture those materials use. That covers

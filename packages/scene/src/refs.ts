@@ -46,16 +46,30 @@ export function checkRefs(scene: Scene, resolve: Resolve): readonly SceneIssue[]
     return found;
   };
 
-  const checkParams = (found: Resolved | undefined, given: Readonly<Record<string, unknown>> | undefined, path: Path): void => {
+  const checkParams = (
+    found: Resolved | undefined,
+    given: Readonly<Record<string, unknown>> | undefined,
+    path: Path,
+  ): void => {
     if (found === undefined || given === undefined) return;
     const schema = found.parameters;
     const names = schema === undefined ? [] : Object.keys(schema.shape);
     const strangers = Object.keys(given).filter((key) => !names.includes(key));
-    for (const key of strangers) add([...path, key], "unknown-param", `"${key}" is not a parameter here${names.length === 0 ? " (there are none)" : `; they are ${names.join(", ")}`}`);
+    for (const key of strangers)
+      add(
+        [...path, key],
+        "unknown-param",
+        `"${key}" is not a parameter here${names.length === 0 ? " (there are none)" : `; they are ${names.join(", ")}`}`,
+      );
     if (schema === undefined) return;
     const parsed = schema.safeParse(Object.fromEntries(Object.entries(given).filter(([key]) => names.includes(key))));
     if (parsed.success) return;
-    for (const issue of parsed.error.issues) add([...path, ...issue.path.filter((key): key is string | number => typeof key !== "symbol")], "invalid-param", issue.message);
+    for (const issue of parsed.error.issues)
+      add(
+        [...path, ...issue.path.filter((key): key is string | number => typeof key !== "symbol")],
+        "invalid-param",
+        issue.message,
+      );
   };
 
   if (typeof scene.look === "string") known("look", scene.look, ["look"]);
@@ -63,7 +77,8 @@ export function checkRefs(scene: Scene, resolve: Resolve): readonly SceneIssue[]
   const ids = new Map<string, number>();
   scene.nodes.forEach((node, index) => {
     const at: Path = ["nodes", index];
-    if (ids.has(node.id)) add([...at, "id"], "duplicate-id", `id "${node.id}" is already node ${String(ids.get(node.id))}`);
+    if (ids.has(node.id))
+      add([...at, "id"], "duplicate-id", `id "${node.id}" is already node ${String(ids.get(node.id))}`);
     else ids.set(node.id, index);
 
     const { asset, surface } = node;
@@ -72,18 +87,29 @@ export function checkRefs(scene: Scene, resolve: Resolve): readonly SceneIssue[]
     if (asset.kind === "framed") known("material", asset.edges.material, [...at, "asset", "edges", "material"]);
 
     if (surface !== undefined && asset.kind === "object") {
-      add([...at, "surface"], "surface-on-object", "an object has no surface: it brings its own, and its material is one of its parameters");
+      add(
+        [...at, "surface"],
+        "surface-on-object",
+        "an object has no surface: it brings its own, and its material is one of its parameters",
+      );
     } else if (surface !== undefined) {
-      const [which, id] = "material" in surface ? (["material", surface.material] as const) : (["shader", surface.shader] as const);
+      const [which, id] =
+        "material" in surface ? (["material", surface.material] as const) : (["shader", surface.shader] as const);
       checkParams(known(which, id, [...at, "surface", which]), surface.params, [...at, "surface", "params"]);
       if ("material" in surface && surface.finish !== undefined) {
-        checkParams(known("finish", surface.finish.id, [...at, "surface", "finish", "id"]), surface.finish.params, [...at, "surface", "finish", "params"]);
+        checkParams(known("finish", surface.finish.id, [...at, "surface", "finish", "id"]), surface.finish.params, [
+          ...at,
+          "surface",
+          "finish",
+          "params",
+        ]);
       }
     }
   });
 
   scene.nodes.forEach((node, index) => {
-    if (node.parent !== null && !ids.has(node.parent)) add(["nodes", index, "parent"], "missing-parent", `no node has the id "${node.parent}"`);
+    if (node.parent !== null && !ids.has(node.parent))
+      add(["nodes", index, "parent"], "missing-parent", `no node has the id "${node.parent}"`);
   });
 
   // A node is in a cycle when walking up its parents comes back to it. Each cycle is reported once, at its first node.
@@ -112,32 +138,50 @@ export function checkRefs(scene: Scene, resolve: Resolve): readonly SceneIssue[]
       const node = scene.nodes.find((candidate) => candidate.id === target.node);
       const surface = node?.surface;
       if (surface === undefined) return;
-      const [which, id] = "material" in surface ? (["material", surface.material] as const) : (["shader", surface.shader] as const);
+      const [which, id] =
+        "material" in surface ? (["material", surface.material] as const) : (["shader", surface.shader] as const);
       if (track.target.includes(".surface.finish.params.")) {
         const finish = "material" in surface ? surface.finish : undefined;
-        if (finish === undefined) add(at, "bad-target", `the node "${target.node}" has no finish, so it has no finish parameters`);
+        if (finish === undefined)
+          add(at, "bad-target", `the node "${target.node}" has no finish, so it has no finish parameters`);
         else {
           const found = known("finish", finish.id, at);
           const names = found?.parameters === undefined ? [] : Object.keys(found.parameters.shape);
-          if (found?.parameters !== undefined && !names.includes(target.param)) add(at, "unknown-param", `"${target.param}" is not a parameter of finish "${finish.id}"${names.length === 0 ? " (it has none)" : `; it has ${names.join(", ")}`}`);
+          if (found?.parameters !== undefined && !names.includes(target.param))
+            add(
+              at,
+              "unknown-param",
+              `"${target.param}" is not a parameter of finish "${finish.id}"${names.length === 0 ? " (it has none)" : `; it has ${names.join(", ")}`}`,
+            );
         }
         return;
       }
       const found = known(which, id, [...at]);
       const names = found?.parameters === undefined ? [] : Object.keys(found.parameters.shape);
-      if (found?.parameters !== undefined && !names.includes(target.param)) add(at, "unknown-param", `"${target.param}" is not a parameter of "${id}"${names.length === 0 ? " (it has none)" : `; it has ${names.join(", ")}`}`);
+      if (found?.parameters !== undefined && !names.includes(target.param))
+        add(
+          at,
+          "unknown-param",
+          `"${target.param}" is not a parameter of "${id}"${names.length === 0 ? " (it has none)" : `; it has ${names.join(", ")}`}`,
+        );
       return;
     }
     if (target.effect !== undefined) {
       const found = known("effect", target.effect, [...at]);
       const names = found?.parameters === undefined ? [] : Object.keys(found.parameters.shape);
-      if (found?.parameters !== undefined && !names.includes(target.param)) add(at, "unknown-param", `"${target.param}" is not a parameter of "${target.effect}"${names.length === 0 ? " (it has none)" : `; it has ${names.join(", ")}`}`);
+      if (found?.parameters !== undefined && !names.includes(target.param))
+        add(
+          at,
+          "unknown-param",
+          `"${target.param}" is not a parameter of "${target.effect}"${names.length === 0 ? " (it has none)" : `; it has ${names.join(", ")}`}`,
+        );
     }
   });
 
   const seen = new Set<string>();
   scene.effects.forEach((effect, index) => {
-    if (seen.has(effect.id)) add(["effects", index, "id"], "duplicate-effect", `"${effect.id}" is already in the stack`);
+    if (seen.has(effect.id))
+      add(["effects", index, "id"], "duplicate-effect", `"${effect.id}" is already in the stack`);
     seen.add(effect.id);
     checkParams(known("effect", effect.id, ["effects", index, "id"]), effect.params, ["effects", index, "params"]);
   });

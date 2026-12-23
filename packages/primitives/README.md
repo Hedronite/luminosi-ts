@@ -6,6 +6,6 @@ Polyhedra as data, built from a convex hull: the 5 Platonic solids, the 13 Archi
 import { archimedean, catalan, platonic, primitive } from "@hedronite/lts-primitives";
 import { createPolyhedronGeometry, disposeObject } from "@hedronite/lts-primitives/three";
 const geometry = createPolyhedronGeometry(primitive("platonic-icosahedron")); // you own it: geometry.dispose()
-const shape = platonic("dodecahedron", 2);                                       // vertices and faces, no WebGL
-const football = archimedean("truncated-icosahedron");                           // and catalan("truncated-icosahedron"), its dual
+const shape = platonic("dodecahedron", 2); // vertices and faces, no WebGL
+const football = archimedean("truncated-icosahedron"); // and catalan("truncated-icosahedron"), its dual
 ```

@@ -1,9 +1,4 @@
-import {
-  finishDefaultParams,
-  finishList,
-  isFinishId,
-  type FinishId,
-} from "@hedronite/lts-materials/finishes/ids";
+import { finishDefaultParams, finishList, isFinishId, type FinishId } from "@hedronite/lts-materials/finishes/ids";
 import { type MaterialId } from "@hedronite/lts-materials";
 import { useId } from "react";
 

@@ -22,7 +22,8 @@ export interface Diff {
   readonly unexpressed: readonly Path[];
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const byCode = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
 
@@ -77,8 +78,15 @@ function effectChanges(a: readonly SceneEffect[], b: readonly SceneEffect[], out
     else if (now === undefined) out.push({ path: ["effects", id], kind: "removed", before: was });
     else walk(was, now, ["effects", id], out);
   }
-  const kept = (list: readonly SceneEffect[], other: ReadonlyMap<string, SceneEffect>): string[] => list.filter((effect) => other.has(effect.id)).map((effect) => effect.id);
-  if (!equal(kept(a, after), kept(b, before))) out.push({ path: ["effects"], kind: "changed", before: a.map((effect) => effect.id), after: b.map((effect) => effect.id) });
+  const kept = (list: readonly SceneEffect[], other: ReadonlyMap<string, SceneEffect>): string[] =>
+    list.filter((effect) => other.has(effect.id)).map((effect) => effect.id);
+  if (!equal(kept(a, after), kept(b, before)))
+    out.push({
+      path: ["effects"],
+      kind: "changed",
+      before: a.map((effect) => effect.id),
+      after: b.map((effect) => effect.id),
+    });
 }
 
 /**
@@ -89,8 +97,16 @@ function effectChanges(a: readonly SceneEffect[], b: readonly SceneEffect[], out
 function nodeOps(a: Scene, b: Scene): Op[] {
   const after = new Map(b.nodes.map((node) => [node.id, node] as const));
   const children = new Map<string, string[]>();
-  for (const node of a.nodes) if (node.parent !== null) children.set(node.parent, [...(children.get(node.parent) ?? []), node.id]);
-  const replaced = new Set(a.nodes.filter((node) => { const now = after.get(node.id); return now !== undefined && (node.parent !== now.parent || !equal(node.asset, now.asset)); }).map((node) => node.id));
+  for (const node of a.nodes)
+    if (node.parent !== null) children.set(node.parent, [...(children.get(node.parent) ?? []), node.id]);
+  const replaced = new Set(
+    a.nodes
+      .filter((node) => {
+        const now = after.get(node.id);
+        return now !== undefined && (node.parent !== now.parent || !equal(node.asset, now.asset));
+      })
+      .map((node) => node.id),
+  );
   const gone = new Set<string>();
   const drop = (id: string): void => {
     if (gone.has(id)) return;
@@ -107,9 +123,14 @@ function nodeOps(a: Scene, b: Scene): Op[] {
   for (const node of a.nodes) {
     const now = after.get(node.id);
     if (now === undefined || gone.has(node.id)) continue;
-    const change = { ...(equal(node.position, now.position) ? {} : { position: now.position }), ...(equal(node.rotation, now.rotation) ? {} : { rotation: now.rotation }), ...(equal(node.scale, now.scale) ? {} : { scale: now.scale }) };
+    const change = {
+      ...(equal(node.position, now.position) ? {} : { position: now.position }),
+      ...(equal(node.rotation, now.rotation) ? {} : { rotation: now.rotation }),
+      ...(equal(node.scale, now.scale) ? {} : { scale: now.scale }),
+    };
     if (Object.keys(change).length > 0) ops.push({ op: "setTransform", id: node.id, change });
-    if (!equal(node.surface, now.surface)) ops.push({ op: "setSurface", id: node.id, ...(now.surface === undefined ? {} : { surface: now.surface }) });
+    if (!equal(node.surface, now.surface))
+      ops.push({ op: "setSurface", id: node.id, ...(now.surface === undefined ? {} : { surface: now.surface }) });
   }
   const present = new Set(a.nodes.filter((node) => !gone.has(node.id)).map((node) => node.id));
   const pending = b.nodes.filter((node) => !present.has(node.id));
@@ -212,7 +233,9 @@ export function diffScenes(a: Scene, b: Scene): Diff {
   clipChanges(a.clips, b.clips, changes);
   walk(a.rest, b.rest, ["rest"], changes);
   walk(a.ink, b.ink, ["ink"], changes);
-  const unexpressed = changes.filter((change) => INEXPRESSIBLE.has(String(change.path[0]))).map((change) => change.path);
+  const unexpressed = changes
+    .filter((change) => INEXPRESSIBLE.has(String(change.path[0])))
+    .map((change) => change.path);
   const motion = motionOps(a, b);
   return {
     same: changes.length === 0,

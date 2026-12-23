@@ -54,7 +54,12 @@ function Subject({
       if (meta.kind === "material" && isMaterialId(meta.id) && finish !== undefined) {
         const { createFinishedMaterial } = await import("@hedronite/lts-materials/finished");
         if (controller.signal.aborted) return undefined;
-        const handle = createFinishedMaterial(meta.id, finish.id, finishSchemas[finish.id].parse(finish.params), look.current);
+        const handle = createFinishedMaterial(
+          meta.id,
+          finish.id,
+          finishSchemas[finish.id].parse(finish.params),
+          look.current,
+        );
         const geometry = new SphereGeometry(0.95, 64, 32);
         return new Mesh(geometry, handle.material);
       }
@@ -111,7 +116,9 @@ function Subject({
     };
   }, [object, isKit, palette, invalidate]);
   // Scene kits are composed upright; single assets get a three-quarter turn.
-  return object === undefined ? null : <primitive object={object} rotation={meta.kind === "scene" ? [0.25, 0, 0] : [0.35, 0.6, 0]} />;
+  return object === undefined ? null : (
+    <primitive object={object} rotation={meta.kind === "scene" ? [0.25, 0, 0] : [0.35, 0.6, 0]} />
+  );
 }
 
 /** The room and stage quality chosen for one asset. */
@@ -129,7 +136,15 @@ const DISTANCE = 3.4;
  * An interactive 3D view of a primitive, material, object or kit, built with `params` (every parameter in force), with the controls
  * for the room it stands in and its stage quality under it. Renders only when something changes.
  */
-export function Viewport({ meta, palette, params }: { readonly meta: AssetMeta; readonly palette: ScenePalette; readonly params: Readonly<Record<string, unknown>> }) {
+export function Viewport({
+  meta,
+  palette,
+  params,
+}: {
+  readonly meta: AssetMeta;
+  readonly palette: ScenePalette;
+  readonly params: Readonly<Record<string, unknown>>;
+}) {
   const [finish, setFinish] = useState<FinishChoice | undefined>(undefined);
   // Renders only on change, so nothing here moves on its own.
   const group = useRef<HTMLDivElement>(null);
@@ -153,43 +168,55 @@ export function Viewport({ meta, palette, params }: { readonly meta: AssetMeta; 
     noteEffectTargets(group.current, ids);
   }, []);
   // Stable, so the pass's pipeline effect (keyed on the runner and this callback) does not fire on a re-render.
-  const notePipeline = useCallback((ids: readonly string[]) => {
-    noteTargets(ids);
-    effectsPass.current = { built: effectsPass.current.built + 1, drawn: effectsPass.current.drawn };
-  }, [noteTargets]);
+  const notePipeline = useCallback(
+    (ids: readonly string[]) => {
+      noteTargets(ids);
+      effectsPass.current = { built: effectsPass.current.built + 1, drawn: effectsPass.current.drawn };
+    },
+    [noteTargets],
+  );
   const noteFirstPass = useCallback(() => {
     effectsPass.current = { ...effectsPass.current, drawn: effectsPass.current.built };
   }, []);
   // May shrink: the box around it is a grid that clips, and the canvas's own width would otherwise hold it wider than a narrow screen.
   return (
     <div className="w-full min-w-0">
-      <StageFrame group={group} motion={motion} label={`${meta.name}, rendered in 3D.`} className="h-72 w-full" testId="viewport">
+      <StageFrame
+        group={group}
+        motion={motion}
+        label={`${meta.name}, rendered in 3D.`}
+        className="h-72 w-full"
+        testId="viewport"
+      >
         <WebGPUCanvas frameloop="demand" dpr={[1, 2]} camera={{ position: [0, 0, DISTANCE], fov: 35 }}>
           <WebGPUEnvironment kind={environment.kind} />
           {meta.kind === "scene" ? null : <Lights />}
           <Controls keys={group} />
-          <Subject key={meta.id} meta={meta} palette={palette} params={params} finish={meta.kind === "material" ? finish : undefined} onObject={setArrived} />
-          <WebGPUStage stage={staged} palette={palette} />
-          {postfx ? <ScreenEffectsPass
-            stage={stage}
+          <Subject
+            key={meta.id}
+            meta={meta}
             palette={palette}
-            onPipeline={notePipeline}
-            onFirstPass={noteFirstPass}
-          /> : null}
+            params={params}
+            finish={meta.kind === "material" ? finish : undefined}
+            onObject={setArrived}
+          />
+          <WebGPUStage stage={staged} palette={palette} />
+          {postfx ? (
+            <ScreenEffectsPass stage={stage} palette={palette} onPipeline={notePipeline} onFirstPass={noteFirstPass} />
+          ) : null}
           <GpuCounts target={group} screenEffects={postfx} effectsPass={effectsPass} />
         </WebGPUCanvas>
       </StageFrame>
       <div className="border-t border-line bg-surface p-4">
-        {meta.kind === "material" && isMaterialId(meta.id)
-          ? (
-            <FinishControls
-                material={meta.id}
-                value={finish}
-                onChange={(next) => {
-                  setFinish(next);
-                }}
-              />
-            ) : null}
+        {meta.kind === "material" && isMaterialId(meta.id) ? (
+          <FinishControls
+            material={meta.id}
+            value={finish}
+            onChange={(next) => {
+              setFinish(next);
+            }}
+          />
+        ) : null}
         <StageControls
           environment={environment}
           stage={stage}

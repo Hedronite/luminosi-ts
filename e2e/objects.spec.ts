@@ -31,7 +31,9 @@ async function openDetail(page: Page): Promise<Locator> {
   const view = detail(page);
   await expectRenderer(view.locator("canvas"));
   await expect(view).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: STAGE_WAIT });
-  await expect.poll(() => counted(view, "data-builds"), { message: "the sign is built", timeout: STAGE_WAIT }).toBeGreaterThanOrEqual(15);
+  await expect
+    .poll(() => counted(view, "data-builds"), { message: "the sign is built", timeout: STAGE_WAIT })
+    .toBeGreaterThanOrEqual(15);
   return view;
 }
 
@@ -44,7 +46,9 @@ async function openPlayground(page: Page): Promise<Locator> {
   const starter = await settledBuilds(host);
   await page.getByLabel("Open scene").setInputFiles(FIXTURE);
   await expect(page.getByText(/Opened neon-sign/)).toBeVisible({ timeout: STAGE_WAIT });
-  await expect.poll(() => counted(host, "data-builds"), { message: "the sign is built", timeout: STAGE_WAIT }).toBeGreaterThanOrEqual(starter + 15);
+  await expect
+    .poll(() => counted(host, "data-builds"), { message: "the sign is built", timeout: STAGE_WAIT })
+    .toBeGreaterThanOrEqual(starter + 15);
   await settledBuilds(host);
   return host;
 }
@@ -63,11 +67,16 @@ const neonMask = ({ rgba }: Picture): number[] => {
 
 /** How far, on average over the pixels at `mask`, one picture's colour is from another's. */
 const shift = (mask: readonly number[], a: Picture, b: Picture): number =>
-  mask.reduce((total, i) => total + [0, 1, 2].reduce((sum, c) => sum + Math.abs((a.rgba[i + c] ?? 0) - (b.rgba[i + c] ?? 0)), 0) / 3, 0) / Math.max(1, mask.length);
+  mask.reduce(
+    (total, i) =>
+      total + [0, 1, 2].reduce((sum, c) => sum + Math.abs((a.rgba[i + c] ?? 0) - (b.rgba[i + c] ?? 0)), 0) / 3,
+    0,
+  ) / Math.max(1, mask.length);
 
 const meanLuminance = ({ rgba }: Picture): number => {
   let sum = 0;
-  for (let at = 0; at < rgba.length; at += 4) sum += 0.2126 * (rgba[at] ?? 0) + 0.7152 * (rgba[at + 1] ?? 0) + 0.0722 * (rgba[at + 2] ?? 0);
+  for (let at = 0; at < rgba.length; at += 4)
+    sum += 0.2126 * (rgba[at] ?? 0) + 0.7152 * (rgba[at + 1] ?? 0) + 0.0722 * (rgba[at + 2] ?? 0);
   return sum / (rgba.length / 4);
 };
 
@@ -81,7 +90,9 @@ async function holdsIdle(host: Locator, what: string): Promise<void> {
   const held = await settledFrames(host);
   await host.page().waitForTimeout(IDLE);
   expect(await frames(host), `${what}: no frames of its own while idle`).toBe(held);
-  expect((await host.locator("canvas").screenshot()).equals(before), `${what}: the picture holds while idle`).toBe(true);
+  expect((await host.locator("canvas").screenshot()).equals(before), `${what}: the picture holds while idle`).toBe(
+    true,
+  );
 }
 
 test.describe("the neon sign's detail view", () => {
@@ -101,10 +112,17 @@ test.describe("the neon sign's detail view", () => {
     const neon = neonMask(before);
     expect(neon.length).toBeGreaterThan(400);
     await page.getByLabel("Look").selectOption("hedronite");
-    await expect.poll(async () => shift(neon, before, await picture(view)), { message: "the neon takes the new look's colour", timeout: STAGE_WAIT }).toBeGreaterThan(30);
+    await expect
+      .poll(async () => shift(neon, before, await picture(view)), {
+        message: "the neon takes the new look's colour",
+        timeout: STAGE_WAIT,
+      })
+      .toBeGreaterThan(30);
     expect(await settledBuilds(view), "a look builds nothing").toBe(built);
     await page.getByLabel("Look").selectOption("neutral");
-    await expect.poll(async () => shift(neon, before, await picture(view)), { message: "and back", timeout: STAGE_WAIT }).toBeLessThan(4);
+    await expect
+      .poll(async () => shift(neon, before, await picture(view)), { message: "and back", timeout: STAGE_WAIT })
+      .toBeLessThan(4);
     expect(await settledBuilds(view)).toBe(built);
   });
 
@@ -127,16 +145,25 @@ test.describe("the neon sign in the playground", () => {
     await expect(objects.locator("option", { hasText: "Your neon sign" })).toHaveCount(1);
     await objects.selectOption(SIGN);
     await page.getByRole("button", { name: "Add to scene" }).click();
-    await expect(page.locator("code").filter({ hasText: `<LibraryObject object="${SIGN}"` })).toBeVisible({ timeout: STAGE_WAIT });
+    await expect(page.locator("code").filter({ hasText: `<LibraryObject object="${SIGN}"` })).toBeVisible({
+      timeout: STAGE_WAIT,
+    });
   });
 
-  test("draws no frames of its own while idle, its shader time does not run, and a transform edit builds nothing", async ({ page }) => {
+  test("draws no frames of its own while idle, its shader time does not run, and a transform edit builds nothing", async ({
+    page,
+  }) => {
     const host = await openPlayground(page);
     const time = await host.getAttribute("data-shader-time");
     await holdsIdle(host, "the playground");
     expect(await host.getAttribute("data-shader-time"), "no shader time runs").toBe(time);
     const built = await settledBuilds(host);
-    await page.getByRole("list", { name: "Scene" }).getByRole("listitem").first().getByRole("button", { name: /^Edit transform of / }).click();
+    await page
+      .getByRole("list", { name: "Scene" })
+      .getByRole("listitem")
+      .first()
+      .getByRole("button", { name: /^Edit transform of / })
+      .click();
     const x = page.getByRole("region", { name: "Transform", exact: true }).getByLabel("Position X", { exact: true });
     await x.fill("0.4");
     await x.press("Enter");
@@ -155,7 +182,9 @@ test.describe("the neon sign in the playground", () => {
     // A screen effect makes the playground animate: now there are frames for being out of view to stop.
     await page.getByRole("checkbox", { name: "Dither" }).check();
     const on = await frames(host);
-    await expect.poll(() => frames(host), { message: "the stage animates", timeout: STAGE_WAIT }).toBeGreaterThan(on + 3);
+    await expect
+      .poll(() => frames(host), { message: "the stage animates", timeout: STAGE_WAIT })
+      .toBeGreaterThan(on + 3);
     await page.addStyleTag({ content: "body::after { content: ''; display: block; height: 4000px; }" });
     await page.evaluate(() => {
       window.scrollTo(0, document.body.scrollHeight);
@@ -166,6 +195,8 @@ test.describe("the neon sign in the playground", () => {
     expect(await frames(host), "no frames out of view").toBe(away);
     await host.scrollIntoViewIfNeeded();
     await expect(host).toBeInViewport();
-    await expect.poll(() => frames(host), { message: "it draws again in view", timeout: STAGE_WAIT }).toBeGreaterThan(away);
+    await expect
+      .poll(() => frames(host), { message: "it draws again in view", timeout: STAGE_WAIT })
+      .toBeGreaterThan(away);
   });
 });

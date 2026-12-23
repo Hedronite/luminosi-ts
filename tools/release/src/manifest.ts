@@ -43,7 +43,11 @@ const rangeProblems = (manifest: Manifest): readonly string[] =>
   (["dependencies", "peerDependencies", "optionalDependencies", "devDependencies"] as const).flatMap((field) =>
     Object.entries(manifest[field] ?? {})
       .filter(([, range]) => !semverRange.test(range))
-      .map(([name, range]) => (local.test(range) ? `${field}.${name} is still "${range}": pack with \`bun pm pack\`` : `${field}.${name} is "${range}", not a semver range: an installer outside this repository cannot resolve it`)),
+      .map(([name, range]) =>
+        local.test(range)
+          ? `${field}.${name} is still "${range}": pack with \`bun pm pack\``
+          : `${field}.${name} is "${range}", not a semver range: an installer outside this repository cannot resolve it`,
+      ),
   );
 
 const escaped = (text: string): string => text.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
@@ -52,10 +56,12 @@ const escaped = (text: string): string => text.replace(/[.+?^${}()|[\]\\]/g, "\\
 function matches(target: string, files: readonly string[]): ReadonlyMap<string, string> {
   const path = target.replace(/^\.\//, "");
   const pattern = new RegExp(`^${path.split("*").map(escaped).join("(.+)")}$`);
-  return new Map(files.flatMap((file) => {
-    const found = pattern.exec(file);
-    return found === null ? [] : [[found[1] ?? "", file] as const];
-  }));
+  return new Map(
+    files.flatMap((file) => {
+      const found = pattern.exec(file);
+      return found === null ? [] : [[found[1] ?? "", file] as const];
+    }),
+  );
 }
 
 const published = (target: string, entries: readonly string[]): boolean => {
@@ -75,24 +81,38 @@ function exportProblems(folder: string, manifest: Manifest, files: readonly stri
   // A package is imported through its exports or run through its bin; it has to offer one.
   if (exported.length === 0) return Object.keys(manifest.bin ?? {}).length > 0 ? [] : ["no exports"];
   return exported.flatMap(([entry, conditions]) => {
-    const found = Object.entries(conditions).map(([condition, target]) => ({ condition, target, files: matches(target, files) }));
+    const found = Object.entries(conditions).map(([condition, target]) => ({
+      condition,
+      target,
+      files: matches(target, files),
+    }));
     const missing = found.flatMap(({ condition, target, files: hits }) => [
       ...(hits.size === 0 ? [`exports["${entry}"].${condition}: ${target} is not in the tarball`] : []),
-      ...(published(target, manifest.files ?? []) ? [] : [`exports["${entry}"].${condition}: ${target} is outside "files"`]),
+      ...(published(target, manifest.files ?? [])
+        ? []
+        : [`exports["${entry}"].${condition}: ${target} is outside "files"`]),
     ]);
     if (untypedExports.has(`${folder} ${entry}`)) return missing;
     const types = found.find((one) => one.condition === "types");
     if (types === undefined) return [...missing, `exports["${entry}"] has no types`];
     // A `*` entry: every module it exports has its declaration.
     const untyped = found.flatMap((one) =>
-      one.condition === "types" ? [] : [...one.files.keys()].filter((key) => !types.files.has(key)).map((key) => `exports["${entry}"]: no types for "${key}"`),
+      one.condition === "types"
+        ? []
+        : [...one.files.keys()]
+            .filter((key) => !types.files.has(key))
+            .map((key) => `exports["${entry}"]: no types for "${key}"`),
     );
     return [...missing, ...untyped];
   });
 }
 
 /** Everything wrong with one packed package; an empty list is a pass. */
-export function manifestProblems({ folder, manifest: raw, files }: Pick<Packed, "folder" | "manifest" | "files">): readonly string[] {
+export function manifestProblems({
+  folder,
+  manifest: raw,
+  files,
+}: Pick<Packed, "folder" | "manifest" | "files">): readonly string[] {
   const parsed = manifestShape.safeParse(raw);
   if (!parsed.success) return [`package.json does not parse: ${z.prettifyError(parsed.error)}`];
   const manifest = parsed.data;
@@ -100,7 +120,8 @@ export function manifestProblems({ folder, manifest: raw, files }: Pick<Packed, 
   const directory = pathOf(folder);
   const problems: string[] = [...rangeProblems(manifest)];
   if (name?.startsWith("@hedronite/") !== true) problems.push(`name "${name ?? ""}" is not under @hedronite/`);
-  if (license === undefined || licenseTerms(license) === undefined) problems.push(`license "${license ?? ""}" is not a license expression this repository knows`);
+  if (license === undefined || licenseTerms(license) === undefined)
+    problems.push(`license "${license ?? ""}" is not a license expression this repository knows`);
   if (repository?.type !== "git" || repository.url !== repositoryUrl || repository.directory !== directory) {
     problems.push(`repository must be {type: "git", url: "${repositoryUrl}", directory: "${directory}"}`);
   }
@@ -110,7 +131,10 @@ export function manifestProblems({ folder, manifest: raw, files }: Pick<Packed, 
   if (manifest.private !== true) problems.push("private must stay true until a publish is ruled");
   if (!files.includes("LICENSE")) problems.push("no LICENSE in the tarball");
   const maps = files.filter((file) => file.endsWith(".map"));
-  if (maps.length > 0) problems.push(`${String(maps.length)} source maps in the tarball (their sources are not shipped; remove dist/ and rebuild)`);
+  if (maps.length > 0)
+    problems.push(
+      `${String(maps.length)} source maps in the tarball (their sources are not shipped; remove dist/ and rebuild)`,
+    );
   const tests = files.filter((file) => /\.test\./.test(file));
   if (tests.length > 0) problems.push(`test files in the tarball: ${tests.join(", ")}`);
   return [...problems, ...binProblems(manifest, files), ...exportProblems(folder, manifest, files)];

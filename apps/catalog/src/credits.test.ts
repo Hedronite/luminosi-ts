@@ -12,7 +12,17 @@ const scene = (change: Partial<Scene>): Scene => ({
   rest: {},
   look: "neutral",
   seed: 0,
-  nodes: [{ id: "node-1", parent: null, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], asset: { kind: "primitive", id: "platonic-cube" }, surface: { material: "satin" } }],
+  nodes: [
+    {
+      id: "node-1",
+      parent: null,
+      position: [0, 0, 0],
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+      asset: { kind: "primitive", id: "platonic-cube" },
+      surface: { material: "satin" },
+    },
+  ],
   lights: { rig: "studio", intensity: 1 },
   environment: { kind: "studio" },
   camera: { position: [0, 2.2, 5.5], target: [0, 0, 0], fov: 40 },
@@ -24,7 +34,17 @@ const scene = (change: Partial<Scene>): Scene => ({
 /** A scene that uses three credited things: the tokyo-night look, the soap-film shader and the crt screen effect. */
 const credited = scene({
   look: "tokyo-night",
-  nodes: [{ id: "node-1", parent: null, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], asset: { kind: "primitive", id: "platonic-cube" }, surface: { shader: "soap-film" } }],
+  nodes: [
+    {
+      id: "node-1",
+      parent: null,
+      position: [0, 0, 0],
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+      asset: { kind: "primitive", id: "platonic-cube" },
+      surface: { shader: "soap-film" },
+    },
+  ],
   effects: [{ id: "crt" }],
 });
 
@@ -62,7 +82,10 @@ describe("creditsOf, the Playground's credits", () => {
   });
 
   it("puts the credits in the code the Playground shows", () => {
-    for (const code of [toTsx(credited, { credits: creditsOf(credited) }), toVanilla(credited, { credits: creditsOf(credited) })]) {
+    for (const code of [
+      toTsx(credited, { credits: creditsOf(credited) }),
+      toVanilla(credited, { credits: creditsOf(credited) }),
+    ]) {
       expect(code).toContain("// This scene uses the work of others, credited here:");
       expect(code).toContain("// - soap-film (shader)");
       expect(code).toContain("export const credits = [");
@@ -70,6 +93,23 @@ describe("creditsOf, the Playground's credits", () => {
   });
 
   it("finds nothing under a name Object.prototype has", () => {
-    expect(creditsOf(scene({ look: "__proto__", nodes: [{ id: "node-1", parent: null, position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], asset: { kind: "primitive", id: "constructor" }, surface: { material: "toString" } }] }))).toEqual([]);
+    expect(
+      creditsOf(
+        scene({
+          look: "__proto__",
+          nodes: [
+            {
+              id: "node-1",
+              parent: null,
+              position: [0, 0, 0],
+              rotation: [0, 0, 0],
+              scale: [1, 1, 1],
+              asset: { kind: "primitive", id: "constructor" },
+              surface: { material: "toString" },
+            },
+          ],
+        }),
+      ),
+    ).toEqual([]);
   });
 });

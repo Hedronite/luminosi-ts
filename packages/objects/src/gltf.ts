@@ -13,7 +13,10 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  * Meshopt-compressed geometry decodes with the decoder bundled in three, so nothing is fetched from a CDN.
  */
 export async function loadGltf(source: string | ArrayBuffer, { signal }: GltfOptions = {}): Promise<Object3D> {
-  const bytes = typeof source === "string" ? await (await fetch(source, signal === undefined ? {} : { signal })).arrayBuffer() : source;
+  const bytes =
+    typeof source === "string"
+      ? await (await fetch(source, signal === undefined ? {} : { signal })).arrayBuffer()
+      : source;
   signal?.throwIfAborted();
   const gltf = await loader.parseAsync(bytes, "");
   return gltf.scene;

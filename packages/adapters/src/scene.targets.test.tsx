@@ -68,7 +68,9 @@ const flush = async (): Promise<void> => {
 beforeEach(() => {
   made.length = 0;
   withTargets = true;
-  vi.stubGlobal("window", { matchMedia: () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }) });
+  vi.stubGlobal("window", {
+    matchMedia: () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }),
+  });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -77,7 +79,9 @@ afterEach(() => {
 describe("Scene onEffectTargets", () => {
   it("is told what the pipelines hold once the scene has built, and again after each update, a list that only grows", async () => {
     const told: (readonly string[])[] = [];
-    const renderer = await ReactThreeTestRenderer.create(<Scene doc={doc} palette={neutral.scene} onEffectTargets={(ids) => told.push(ids)} />);
+    const renderer = await ReactThreeTestRenderer.create(
+      <Scene doc={doc} palette={neutral.scene} onEffectTargets={(ids) => told.push(ids)} />,
+    );
     await flush();
     expect(told).toEqual([[]]);
 
@@ -88,7 +92,9 @@ describe("Scene onEffectTargets", () => {
     await flush();
     expect(told).toEqual([[], ["target-a", "target-b"]]);
 
-    await renderer.update(<Scene doc={{ ...doc, seed: 2 }} palette={neutral.scene} onEffectTargets={(ids) => told.push(ids)} />);
+    await renderer.update(
+      <Scene doc={{ ...doc, seed: 2 }} palette={neutral.scene} onEffectTargets={(ids) => told.push(ids)} />,
+    );
     only?.targets.push("target-c");
     only?.updates[1]?.resolve();
     await flush();
@@ -98,7 +104,9 @@ describe("Scene onEffectTargets", () => {
 
   it("tells nothing about a scene that was freed before its update landed", async () => {
     const told: (readonly string[])[] = [];
-    const renderer = await ReactThreeTestRenderer.create(<Scene doc={doc} palette={neutral.scene} onEffectTargets={(ids) => told.push(ids)} />);
+    const renderer = await ReactThreeTestRenderer.create(
+      <Scene doc={doc} palette={neutral.scene} onEffectTargets={(ids) => told.push(ids)} />,
+    );
     await flush();
     const before = told.length;
     made[0]?.targets.push("late");
@@ -112,7 +120,9 @@ describe("Scene onEffectTargets", () => {
   it("is never told by a scene with no renderer, whose handle has no list", async () => {
     withTargets = false;
     const told: (readonly string[])[] = [];
-    const renderer = await ReactThreeTestRenderer.create(<Scene doc={doc} palette={neutral.scene} onEffectTargets={(ids) => told.push(ids)} />);
+    const renderer = await ReactThreeTestRenderer.create(
+      <Scene doc={doc} palette={neutral.scene} onEffectTargets={(ids) => told.push(ids)} />,
+    );
     await flush();
     made[0]?.updates[0]?.resolve();
     await flush();
@@ -124,7 +134,9 @@ describe("Scene onEffectTargets", () => {
 describe("Scene onBuildsInFlight", () => {
   it("hands the scene's own builds-in-flight reader over, and takes it back when the scene is freed", async () => {
     const readings: ((() => number) | undefined)[] = [];
-    const renderer = await ReactThreeTestRenderer.create(<Scene doc={doc} palette={neutral.scene} onBuildsInFlight={(read) => readings.push(read)} />);
+    const renderer = await ReactThreeTestRenderer.create(
+      <Scene doc={doc} palette={neutral.scene} onBuildsInFlight={(read) => readings.push(read)} />,
+    );
     await flush();
     expect(readings).toHaveLength(1);
     expect(readings[0]?.()).toBe(0);

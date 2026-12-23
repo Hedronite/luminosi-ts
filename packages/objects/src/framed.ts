@@ -1,6 +1,16 @@
 import { edges, type Polyhedron } from "@hedronite/lts-primitives";
 import { createPolyhedronGeometry } from "@hedronite/lts-primitives/three";
-import { CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, Quaternion, Vector3, type Material } from "three";
+import {
+  CylinderGeometry,
+  Group,
+  IcosahedronGeometry,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  Quaternion,
+  Vector3,
+  type Material,
+} from "three";
 
 export interface FramedSolidOptions {
   /** The faces' material, often glass. */
@@ -37,7 +47,11 @@ export function createFramedSolid(polyhedron: Polyhedron, options: FramedSolidOp
   if (edgeRadius > 0) {
     const pairs = edges(polyhedron);
     // A unit-height tube along y, stretched and turned onto each edge.
-    const tubes = new InstancedMesh(new CylinderGeometry(edgeRadius * radius, edgeRadius * radius, 1, 10, 1), options.edges, pairs.length);
+    const tubes = new InstancedMesh(
+      new CylinderGeometry(edgeRadius * radius, edgeRadius * radius, 1, 10, 1),
+      options.edges,
+      pairs.length,
+    );
     tubes.name = "edges";
     pairs.forEach(([i, j], index) => {
       const a = new Vector3(...(polyhedron.vertices[i] ?? [0, 0, 0]));
@@ -51,7 +65,11 @@ export function createFramedSolid(polyhedron: Polyhedron, options: FramedSolidOp
   }
 
   if (vertexRadius > 0) {
-    const beads = new InstancedMesh(new IcosahedronGeometry(vertexRadius * radius, 2), options.vertices ?? options.faces, polyhedron.vertices.length);
+    const beads = new InstancedMesh(
+      new IcosahedronGeometry(vertexRadius * radius, 2),
+      options.vertices ?? options.faces,
+      polyhedron.vertices.length,
+    );
     beads.name = "vertices";
     const still = new Quaternion();
     const one = new Vector3(1, 1, 1);

@@ -25,7 +25,8 @@ export function literal(value: unknown): string {
       .filter(([, item]) => item !== undefined)
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     if (entries.length === 0) return "{}";
-    const key = (name: string): string => (name === "__proto__" ? '["__proto__"]' : IDENTIFIER.test(name) ? name : JSON.stringify(name));
+    const key = (name: string): string =>
+      name === "__proto__" ? '["__proto__"]' : IDENTIFIER.test(name) ? name : JSON.stringify(name);
     return `{ ${entries.map(([name, item]) => `${key(name)}: ${literal(item)}`).join(", ")} }`;
   }
   throw new TypeError(`${typeof value} has no source form`);
@@ -75,25 +76,45 @@ export function assetScale(node: SceneNode): number | undefined {
 }
 
 /** The look as `const palette` source, and the names it needs from the tokens package. */
-export function lookSource(look: SceneLook): { readonly values: readonly string[]; readonly types: readonly string[]; readonly lines: readonly string[] } {
+export function lookSource(look: SceneLook): {
+  readonly values: readonly string[];
+  readonly types: readonly string[];
+  readonly lines: readonly string[];
+} {
   if (typeof look !== "string") {
     const { base, accent, metal, glass, emissive } = look;
-    return { values: [], types: ["ScenePalette"], lines: ["const palette: ScenePalette = {", ...Object.entries({ base, accent, metal, glass, emissive }).map(([name, hex]) => `  ${name}: ${JSON.stringify(hex)},`), "};"] };
+    return {
+      values: [],
+      types: ["ScenePalette"],
+      lines: [
+        "const palette: ScenePalette = {",
+        ...Object.entries({ base, accent, metal, glass, emissive }).map(
+          ([name, hex]) => `  ${name}: ${JSON.stringify(hex)},`,
+        ),
+        "};",
+      ],
+    };
   }
   if (look === "neutral") return { values: ["neutral"], types: [], lines: ["const palette = neutral.scene;"] };
   // A look the tokens do not have is an error in the module, as it is in `createScene`, not a quiet change of look.
   return {
     values: ["presets"],
     types: [],
-    lines: [`const chosen = presets.find((preset) => preset.id === ${JSON.stringify(look)});`, `if (chosen === undefined) throw new Error(${JSON.stringify(`no look named "${look}"`)});`, "const palette = chosen.scene;"],
+    lines: [
+      `const chosen = presets.find((preset) => preset.id === ${JSON.stringify(look)});`,
+      `if (chosen === undefined) throw new Error(${JSON.stringify(`no look named "${look}"`)});`,
+      "const palette = chosen.scene;",
+    ],
   };
 }
 
 /** `{ a, b, type C }`, the names in order. */
-export const names = (values: readonly string[], types: readonly string[] = []): string => `{ ${[...values, ...types.map((name) => `type ${name}`)].join(", ")} }`;
+export const names = (values: readonly string[], types: readonly string[] = []): string =>
+  `{ ${[...values, ...types.map((name) => `type ${name}`)].join(", ")} }`;
 
 /** One import line. The module comes in as a value, so this package's own source never reads like an import of it. */
-export const importLine = (clause: string, module: string): string => `import ${clause} from ${JSON.stringify(module)};`;
+export const importLine = (clause: string, module: string): string =>
+  `import ${clause} from ${JSON.stringify(module)};`;
 
 /** What an emitter is given besides the document: the credits of what it uses (`creditsFor`), which the code carries. None, and the code has none. */
 export interface EmitOptions {
@@ -101,7 +122,11 @@ export interface EmitOptions {
 }
 
 /** Text as one line of a `//` comment: every line break (and every other control character) becomes a space, so nothing a credit says can end the comment and start code. */
-const oneLine = (text: string): string => text.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim();
+const oneLine = (text: string): string =>
+  text
+    .replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 /** How the scene stands to the credited work, as the label of its line. */
 const RELATION = { ported: "ported", adopted: "adopted", inspired: "inspired by" } as const;
@@ -113,7 +138,9 @@ export function creditHeader(credits: readonly Credit[]): readonly string[] {
     "// This scene uses the work of others, credited here:",
     ...credits.map(({ subject, kind, relation, work, source, pin, license, licenseUrl, credit }) => {
       const terms = licenseUrl === undefined ? license : `${license} (${licenseUrl})`;
-      return oneLine(`// - ${subject} (${kind}) ${RELATION[relation]}: ${work}; ${source}, pin ${pin}; license ${terms}; credit ${credit}.`);
+      return oneLine(
+        `// - ${subject} (${kind}) ${RELATION[relation]}: ${work}; ${source}, pin ${pin}; license ${terms}; credit ${credit}.`,
+      );
     }),
   ];
 }
@@ -121,7 +148,12 @@ export function creditHeader(credits: readonly Credit[]): readonly string[] {
 /** The same credits as data the module exports, whole: JSON values in a literal, so no text of theirs is ever code. */
 export function creditExport(credits: readonly Credit[]): readonly string[] {
   if (credits.length === 0) return [];
-  return ["// The credits above, as data.", "export const credits = [", ...credits.map((credit) => `  ${literal(credit)},`), "] as const;"];
+  return [
+    "// The credits above, as data.",
+    "export const credits = [",
+    ...credits.map((credit) => `  ${literal(credit)},`),
+    "] as const;",
+  ];
 }
 
 /** Whether a document has motion to emit: a track, and with it the player both emitters carry. */
@@ -129,7 +161,9 @@ export const hasMotion = (scene: Scene): boolean => scene.tracks.length > 0;
 
 /** Whether any node wears a procedural finish (the finished builder loads only then). */
 export const usesFinish = (scene: Scene): boolean =>
-  scene.nodes.some((node) => node.surface !== undefined && "material" in node.surface && node.surface.finish !== undefined);
+  scene.nodes.some(
+    (node) => node.surface !== undefined && "material" in node.surface && node.surface.finish !== undefined,
+  );
 
 /**
  * The document's motion as source: the tracks, the clips and the rest pose as data, and a player with the same

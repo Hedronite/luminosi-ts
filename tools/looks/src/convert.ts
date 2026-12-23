@@ -1,4 +1,16 @@
-import { BLACK, contrastRatio, hydratePreset, mixHex, relativeLuminance, WHITE, type BasePalette, type Hex, type LookCategoryId, type Preset, type ScenePalette } from "@hedronite/lts-tokens";
+import {
+  BLACK,
+  contrastRatio,
+  hydratePreset,
+  mixHex,
+  relativeLuminance,
+  WHITE,
+  type BasePalette,
+  type Hex,
+  type LookCategoryId,
+  type Preset,
+  type ScenePalette,
+} from "@hedronite/lts-tokens";
 import { z } from "zod";
 
 /**
@@ -58,7 +70,6 @@ const omarchyColorsSchema = z.object({
   blue: hex,
 });
 
-
 export interface LookMeta {
   readonly id: string;
   readonly name: string;
@@ -76,11 +87,16 @@ export interface Conversion {
 export const mix = mixHex;
 
 /** The lowest contrast `color` has on any of `backgrounds`, for the notes. */
-const worst = (color: Hex, backgrounds: readonly Hex[]): string => `${Math.min(...backgrounds.map((bg) => contrastRatio(color, bg))).toFixed(2)}:1 at worst`;
+const worst = (color: Hex, backgrounds: readonly Hex[]): string =>
+  `${Math.min(...backgrounds.map((bg) => contrastRatio(color, bg))).toFixed(2)}:1 at worst`;
 const STEPS = Array.from({ length: 21 }, (_, i) => i / 20);
 
 /** The first of `candidates` that reads at `min` on every background, or undefined. */
-function firstReadable(candidates: readonly (readonly [string, Hex])[], backgrounds: readonly Hex[], min: number): readonly [string, Hex] | undefined {
+function firstReadable(
+  candidates: readonly (readonly [string, Hex])[],
+  backgrounds: readonly Hex[],
+  min: number,
+): readonly [string, Hex] | undefined {
   return candidates.find(([, color]) => backgrounds.every((bg) => contrastRatio(color, bg) >= min));
 }
 
@@ -107,28 +123,53 @@ export function convertOmarchy(input: unknown, meta: LookMeta): Conversion {
 
   // Text.
   let fg: Hex;
-  const fgPick = firstReadable([["foreground", colors.foreground], ["bright_foreground", colors.bright_foreground]], surfaces, TEXT);
+  const fgPick = firstReadable(
+    [
+      ["foreground", colors.foreground],
+      ["bright_foreground", colors.bright_foreground],
+    ],
+    surfaces,
+    TEXT,
+  );
   if (fgPick !== undefined) {
     fg = fgPick[1];
-    if (fgPick[0] !== "foreground") adjustments.push(`fg: foreground ${colors.foreground} (${worst(colors.foreground, surfaces)}) is too faint; used bright_foreground ${fg}`);
+    if (fgPick[0] !== "foreground")
+      adjustments.push(
+        `fg: foreground ${colors.foreground} (${worst(colors.foreground, surfaces)}) is too faint; used bright_foreground ${fg}`,
+      );
   } else {
     const moved = nudge(colors.foreground, extreme, surfaces, TEXT);
-    if (moved === undefined) throw new RangeError(`${meta.id}: no foreground reaches ${String(TEXT)}:1 on its surfaces`);
+    if (moved === undefined)
+      throw new RangeError(`${meta.id}: no foreground reaches ${String(TEXT)}:1 on its surfaces`);
     fg = moved[0];
-    adjustments.push(`fg: foreground ${colors.foreground} moved ${String(Math.round(moved[1] * 100))}% toward ${extreme} → ${fg}`);
+    adjustments.push(
+      `fg: foreground ${colors.foreground} moved ${String(Math.round(moved[1] * 100))}% toward ${extreme} → ${fg}`,
+    );
   }
 
   let fgMuted: Hex;
-  const mutedPick = firstReadable([["dark_foreground", colors.dark_foreground], ["muted", colors.muted]], surfaces, TEXT);
+  const mutedPick = firstReadable(
+    [
+      ["dark_foreground", colors.dark_foreground],
+      ["muted", colors.muted],
+    ],
+    surfaces,
+    TEXT,
+  );
   if (mutedPick !== undefined) {
     fgMuted = mutedPick[1];
-    if (mutedPick[0] !== "dark_foreground") adjustments.push(`fgMuted: dark_foreground ${colors.dark_foreground} (${worst(colors.dark_foreground, surfaces)}) is too faint; used muted ${fgMuted}`);
+    if (mutedPick[0] !== "dark_foreground")
+      adjustments.push(
+        `fgMuted: dark_foreground ${colors.dark_foreground} (${worst(colors.dark_foreground, surfaces)}) is too faint; used muted ${fgMuted}`,
+      );
   } else {
     // fg passes by construction, so moving toward it always ends.
     const moved = nudge(colors.dark_foreground, fg, surfaces, TEXT);
     if (moved === undefined) throw new RangeError(`${meta.id}: fgMuted cannot reach ${String(TEXT)}:1`);
     fgMuted = moved[0];
-    adjustments.push(`fgMuted: dark_foreground ${colors.dark_foreground} (${worst(colors.dark_foreground, surfaces)}) moved ${String(Math.round(moved[1] * 100))}% toward fg → ${fgMuted}`);
+    adjustments.push(
+      `fgMuted: dark_foreground ${colors.dark_foreground} (${worst(colors.dark_foreground, surfaces)}) moved ${String(Math.round(moved[1] * 100))}% toward fg → ${fgMuted}`,
+    );
   }
 
   // The accent must stand out from the surface and carry readable text.
@@ -142,11 +183,15 @@ export function convertOmarchy(input: unknown, meta: LookMeta): Conversion {
     if (surfaces.every((bg) => contrastRatio(candidate, bg) >= UI) && text !== undefined) {
       accent = candidate;
       onAccent = text;
-      if (t > 0) adjustments.push(`accent: ${colors.accent} (${worst(colors.accent, surfaces)} on the surfaces) moved ${String(Math.round(t * 100))}% toward ${extreme} → ${candidate}`);
+      if (t > 0)
+        adjustments.push(
+          `accent: ${colors.accent} (${worst(colors.accent, surfaces)} on the surfaces) moved ${String(Math.round(t * 100))}% toward ${extreme} → ${candidate}`,
+        );
       break;
     }
   }
-  if (accent === undefined || onAccent === undefined) throw new RangeError(`${meta.id}: no accent reaches ${String(UI)}:1 with readable text on it`);
+  if (accent === undefined || onAccent === undefined)
+    throw new RangeError(`${meta.id}: no accent reaches ${String(UI)}:1 with readable text on it`);
 
   const palette: BasePalette = {
     surface,
@@ -194,6 +239,9 @@ export function pairLooks(dark: Conversion, light: Conversion, meta: LookMeta): 
     dark: dark.preset.dark,
     scene: dark.preset.scene,
   };
-  const adjustments = [...dark.adjustments.map((note) => `dark (${dark.preset.id}): ${note}`), ...light.adjustments.map((note) => `light (${light.preset.id}): ${note}`)];
+  const adjustments = [
+    ...dark.adjustments.map((note) => `dark (${dark.preset.id}): ${note}`),
+    ...light.adjustments.map((note) => `light (${light.preset.id}): ${note}`),
+  ];
   return { preset, adjustments };
 }

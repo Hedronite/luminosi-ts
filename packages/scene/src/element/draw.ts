@@ -20,7 +20,10 @@ const COUNTER_INTERVAL = 150;
 /** What each host has ever attached, by `uuid`. It lives outside the mount, so an element that is connected again keeps counting where it was and the count never goes down. */
 const builds = new WeakMap<HTMLElement, Set<string>>();
 
-const fail = (code: string, message: string, path: readonly (string | number)[] = []): ElementFailure => ({ ok: false, issues: [{ path, code, message }] });
+const fail = (code: string, message: string, path: readonly (string | number)[] = []): ElementFailure => ({
+  ok: false,
+  issues: [{ path, code, message }],
+});
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
@@ -32,7 +35,8 @@ const isHex = (value: string): value is Hex => /^#[0-9a-f]{6}$/.test(value);
 const paletteOfDocument = (look: Scene["look"]): ScenePalette => {
   if (typeof look !== "string") {
     const { base, accent, metal, glass, emissive } = look;
-    if (!isHex(base) || !isHex(accent) || !isHex(metal) || !isHex(glass) || !isHex(emissive)) throw new RangeError("the scene's look has a color that is not #rrggbb");
+    if (!isHex(base) || !isHex(accent) || !isHex(metal) || !isHex(glass) || !isHex(emissive))
+      throw new RangeError("the scene's look has a color that is not #rrggbb");
     return { base, accent, metal, glass, emissive };
   }
   const found = presetOf(look);
@@ -44,7 +48,8 @@ async function textOf(source: DocumentSource, signal: AbortSignal): Promise<stri
   if (source.kind === "text") return source.text;
   try {
     const response = await fetch(source.url, { signal });
-    if (!response.ok) return fail("fetch-failed", `could not load ${source.url}: HTTP ${String(response.status)}`, ["src"]);
+    if (!response.ok)
+      return fail("fetch-failed", `could not load ${source.url}: HTTP ${String(response.status)}`, ["src"]);
     return await response.text();
   } catch (error) {
     return fail("fetch-failed", `could not load ${source.url}: ${messageOf(error)}`, ["src"]);
@@ -94,7 +99,13 @@ export async function mount(options: MountOptions): Promise<MountResult> {
 
   // The shaders read this clock, which moves while the scene runs and stays at 0 for the rest pose.
   const clock = createEffectClock(0);
-  const handle = createScene(doc, { renderer, clock, reducedMotion: options.reduced, motion: { reducedMotion: options.reduced }, ...(palette === undefined ? {} : { palette }) });
+  const handle = createScene(doc, {
+    renderer,
+    clock,
+    reducedMotion: options.reduced,
+    motion: { reducedMotion: options.reduced },
+    ...(palette === undefined ? {} : { palette }),
+  });
   const seen = builds.get(host) ?? new Set<string>();
   builds.set(host, seen);
 
@@ -111,7 +122,10 @@ export async function mount(options: MountOptions): Promise<MountResult> {
   const onPointerMove = (event: PointerEvent): void => {
     const box = host.getBoundingClientRect();
     if (box.width === 0 || box.height === 0) return;
-    pointer = { x: ((event.clientX - box.left) / box.width) * 2 - 1, y: ((event.clientY - box.top) / box.height) * 2 - 1 };
+    pointer = {
+      x: ((event.clientX - box.left) / box.width) * 2 - 1,
+      y: ((event.clientY - box.top) / box.height) * 2 - 1,
+    };
     hovered = true;
   };
   const onPointerLeave = (): void => {
@@ -190,7 +204,9 @@ export async function mount(options: MountOptions): Promise<MountResult> {
     if (aborted()) throw new Error("the element was disconnected or reloaded");
   } catch (error) {
     free();
-    return aborted() ? fail("aborted", "the element was disconnected or reloaded") : fail("build-failed", `the scene could not be built: ${messageOf(error)}`);
+    return aborted()
+      ? fail("aborted", "the element was disconnected or reloaded")
+      : fail("build-failed", `the scene could not be built: ${messageOf(error)}`);
   }
   publish();
   globalThis.document.addEventListener("visibilitychange", sync);

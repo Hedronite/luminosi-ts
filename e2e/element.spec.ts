@@ -31,14 +31,16 @@ const scripts = (urls: readonly string[]): string[] => urls.filter((url) => new 
 /** The canvas the element draws on, inside its shadow root. */
 const canvasOf = (host: Locator): Locator => host.locator("canvas");
 
-const ready = (host: Locator): Promise<void> => expect(host).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
+const ready = (host: Locator): Promise<void> =>
+  expect(host).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
 
 /**
  * A counter the element publishes, as a number. A read waits for the page's main thread, which a loaded runner keeps busy drawing in software: a 1 s
  * wait timed out on CI (run 44893506157, shard 4: the reduced-motion, look and out-of-view tests), and under a 4x CPU throttle the slowest read took
  * 2,201 ms. Three times that, rounded up to the next 5 s, is 10 s.
  */
-const count = async (host: Locator, name: string): Promise<number> => Number(await host.getAttribute(`data-${name}`, { timeout: 10_000 }));
+const count = async (host: Locator, name: string): Promise<number> =>
+  Number(await host.getAttribute(`data-${name}`, { timeout: 10_000 }));
 
 /** How many distinct colours (4 bits a channel) the canvas shows: a cleared or blank canvas shows one or two. */
 const coloursOn = async (page: Page, canvas: Locator): Promise<number> => {
@@ -51,7 +53,8 @@ const coloursOn = async (page: Page, canvas: Locator): Promise<number> => {
     context.drawImage(bitmap, 0, 0);
     const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
     const seen = new Set<number>();
-    for (let at = 0; at < data.length; at += 4) seen.add(((data[at] ?? 0) >> 4) * 256 + ((data[at + 1] ?? 0) >> 4) * 16 + ((data[at + 2] ?? 0) >> 4));
+    for (let at = 0; at < data.length; at += 4)
+      seen.add(((data[at] ?? 0) >> 4) * 256 + ((data[at + 1] ?? 0) >> 4) * 16 + ((data[at + 2] ?? 0) >> 4));
     return seen.size;
   }, png.toString("base64"));
 };
@@ -63,9 +66,12 @@ const holdsStill = async (host: Locator, ms: number): Promise<void> => {
   expect(await count(host, "frames"), "frames drawn while the element should be still").toBe(before);
 };
 
-const field = (value: unknown, name: string): unknown => (typeof value === "object" && value !== null ? Reflect.get(value, name) : undefined);
+const field = (value: unknown, name: string): unknown =>
+  typeof value === "object" && value !== null ? Reflect.get(value, name) : undefined;
 
-test("a page with one element far down loads no three, no builder and no zod before it is in view, shows the poster, then builds on scrolling", async ({ page }) => {
+test("a page with one element far down loads no three, no builder and no zod before it is in view, shows the poster, then builds on scrolling", async ({
+  page,
+}) => {
   const urls: string[] = [];
   page.on("request", (request) => urls.push(request.url()));
   await page.goto("/element.html?only=far");
@@ -75,8 +81,14 @@ test("a page with one element far down loads no three, no builder and no zod bef
   await page.waitForTimeout(500);
   const before = scripts(urls);
   expect(before.length, "the trace saw the page's own scripts").toBeGreaterThan(0);
-  expect(before.filter((url) => !bootstrapFile.test(url)), "scripts other than the bootstrap, before the element is near").toEqual([]);
-  expect(urls.filter((url) => url.endsWith("solids.json")), "the document is not fetched before it is needed").toEqual([]);
+  expect(
+    before.filter((url) => !bootstrapFile.test(url)),
+    "scripts other than the bootstrap, before the element is near",
+  ).toEqual([]);
+  expect(
+    urls.filter((url) => url.endsWith("solids.json")),
+    "the document is not fetched before it is needed",
+  ).toEqual([]);
   // What the bootstrap holds: the class and the observers. Three's renderer, three's core and zod are not in it, whatever the file is called.
   for (const url of before) {
     // eslint-disable-next-line no-await-in-loop -- one file, read once
@@ -84,7 +96,11 @@ test("a page with one element far down loads no three, no builder and no zod bef
     expect(text, `the bootstrap file ${url}`).not.toMatch(/isObject3D|isWebGPURenderer|ZodError/);
   }
   // The poster is the first paint: an image that has loaded, with no canvas yet.
-  expect(await host.locator("img").evaluate((image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0)).toBe(true);
+  expect(
+    await host
+      .locator("img")
+      .evaluate((image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0),
+  ).toBe(true);
   await expect(canvasOf(host)).toHaveCount(0);
   await host.scrollIntoViewIfNeeded();
   await ready(host);
@@ -95,7 +111,9 @@ test("a page with one element far down loads no three, no builder and no zod bef
   expect(urls.some((url) => url.endsWith("solids.json"))).toBe(true);
 });
 
-test("an inline document and a src document each reach ready on the backend this run allows, with a picture on the canvas and the counters the island has", async ({ page }) => {
+test("an inline document and a src document each reach ready on the backend this run allows, with a picture on the canvas and the counters the island has", async ({
+  page,
+}) => {
   await page.goto("/element.html?only=inline,src");
   await Promise.all(
     ["inline", "src"].map(async (id) => {
@@ -125,7 +143,8 @@ test("the canvas replaces the poster only after the first frame is drawn", async
       const host = document.querySelector("lts-scene");
       const canvas = host?.shadowRoot?.querySelector("canvas");
       const state = host?.getAttribute("data-state") ?? null;
-      if (host !== null && canvas !== null && canvas !== undefined) log.push({ state, canvas: canvas.style.visibility, frames: host.getAttribute("data-frames") });
+      if (host !== null && canvas !== null && canvas !== undefined)
+        log.push({ state, canvas: canvas.style.visibility, frames: host.getAttribute("data-frames") });
       if (state !== "ready") requestAnimationFrame(sample);
     };
     requestAnimationFrame(sample);
@@ -139,11 +158,19 @@ test("the canvas replaces the poster only after the first frame is drawn", async
   expect(last?.canvas).toBe("visible");
   expect(Number(last?.frames), "frames drawn when the canvas was shown").toBeGreaterThan(0);
   // The canvas exists from the moment the renderer starts and stays hidden until the first frame is drawn: never shown with no frame behind it.
-  expect(rows.filter((row) => row.canvas === "visible" && !(Number(row.frames) > 0)), "a canvas shown before its first frame").toEqual([]);
-  expect(rows.some((row) => row.canvas === "hidden"), "the samples saw the canvas hidden while it was built").toBe(true);
+  expect(
+    rows.filter((row) => row.canvas === "visible" && !(Number(row.frames) > 0)),
+    "a canvas shown before its first frame",
+  ).toEqual([]);
+  expect(
+    rows.some((row) => row.canvas === "hidden"),
+    "the samples saw the canvas hidden while it was built",
+  ).toBe(true);
 });
 
-test("under reduced motion it draws the rest pose once and asks for no animation frames, and follows the setting live", async ({ page }) => {
+test("under reduced motion it draws the rest pose once and asks for no animation frames, and follows the setting live", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     window.__elementRafs = 0;
@@ -176,7 +203,9 @@ test("under reduced motion it draws the rest pose once and asks for no animation
   await holdsStill(host, 800);
 });
 
-test("a change of look recolours in place: the same builds and the same programs, and a different picture", async ({ page }) => {
+test("a change of look recolours in place: the same builds and the same programs, and a different picture", async ({
+  page,
+}) => {
   await page.goto("/element.html?only=src");
   const host = page.locator("#src");
   await ready(host);
@@ -202,7 +231,9 @@ test("a change of look recolours in place: the same builds and the same programs
   expect(await count(host, "builds")).toBe(builds);
 });
 
-test("a document that is not valid, and one that is not there, keep the poster, set the error state and dispatch an error event with the issues", async ({ page }) => {
+test("a document that is not valid, and one that is not there, keep the poster, set the error state and dispatch an error event with the issues", async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     const errors: ErrorRow[] = [];
     window.__elementErrors = errors;
@@ -210,7 +241,8 @@ test("a document that is not valid, and one that is not there, keep the poster, 
     document.addEventListener(
       "error",
       (event) => {
-        if (event instanceof CustomEvent && event.target instanceof Element) errors.push({ id: event.target.id, detail: event.detail });
+        if (event instanceof CustomEvent && event.target instanceof Element)
+          errors.push({ id: event.target.id, detail: event.detail });
       },
       true,
     );
@@ -221,7 +253,14 @@ test("a document that is not valid, and one that is not there, keep the poster, 
       const host = page.locator(`#${id}`);
       await expect(host).toHaveAttribute("data-state", "error", { timeout: 30_000 });
       await expect(canvasOf(host), "a canvas shown for a scene that did not load").toHaveCount(0);
-      expect(await host.locator("img").evaluate((image) => image instanceof HTMLImageElement && image.complete && getComputedStyle(image).visibility !== "hidden")).toBe(true);
+      expect(
+        await host
+          .locator("img")
+          .evaluate(
+            (image) =>
+              image instanceof HTMLImageElement && image.complete && getComputedStyle(image).visibility !== "hidden",
+          ),
+      ).toBe(true);
     }),
   );
   const errors = await page.evaluate(() => window.__elementErrors ?? []);
@@ -233,7 +272,12 @@ test("a document that is not valid, and one that is not there, keep the poster, 
   };
   const bad = issuesOf("bad");
   expect(bad.length).toBeGreaterThan(0);
-  for (const issue of bad) expect(typeof issue === "object" && issue !== null ? Object.keys(issue).sort() : []).toEqual(["code", "message", "path"]);
+  for (const issue of bad)
+    expect(typeof issue === "object" && issue !== null ? Object.keys(issue).sort() : []).toEqual([
+      "code",
+      "message",
+      "path",
+    ]);
   expect(bad.map((issue) => field(issue, "code"))).toContain("missing-field");
   expect(issuesOf("missing").map((issue) => field(issue, "code"))).toEqual(["fetch-failed"]);
 });
@@ -266,17 +310,22 @@ test("it draws no frames while fully out of view, and draws again when it return
   await expect.poll(() => count(host, "frames")).toBeGreaterThan(frames + 5);
 });
 
-test("on a page whose policy is style-src 'self' the element keeps its layout: no policy error, the canvas inside the host", async ({ page }) => {
+test("on a page whose policy is style-src 'self' the element keeps its layout: no policy error, the canvas inside the host", async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error" && /Content Security Policy/i.test(message.text())) errors.push(message.text());
   });
   // The site's policy, as a <meta> in the test page. The host is sized through the CSSOM, which the policy allows.
-  const policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'";
+  const policy =
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'";
   await page.route("**/element.html*", async (route) => {
     const response = await route.fetch();
     // The page's own <style> is left out: the policy would refuse it, and the test is about what the element does.
-    const body = (await response.text()).replace(/<style>[\s\S]*?<\/style>/, "").replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="${policy}">`);
+    const body = (await response.text())
+      .replace(/<style>[\s\S]*?<\/style>/, "")
+      .replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="${policy}">`);
     await route.fulfill({ response, body });
   });
   await page.goto("/element.html?only=inline");
@@ -291,10 +340,14 @@ test("on a page whose policy is style-src 'self' the element keeps its layout: n
   const hostBox = await host.boundingBox();
   const canvasBox = await canvasOf(host).boundingBox();
   const posterBox = await host.locator("img").boundingBox();
-  if (hostBox === null || canvasBox === null || posterBox === null) throw new Error("the host, its canvas or its poster has no box");
+  if (hostBox === null || canvasBox === null || posterBox === null)
+    throw new Error("the host, its canvas or its poster has no box");
   expect(hostBox.width, "the host takes the size it was given").toBeGreaterThan(300);
   // The canvas and the poster fill the host and nothing more.
-  for (const [name, box] of [["canvas", canvasBox], ["poster", posterBox]] as const) {
+  for (const [name, box] of [
+    ["canvas", canvasBox],
+    ["poster", posterBox],
+  ] as const) {
     expect(box.x, `${name} left`).toBeCloseTo(hostBox.x, 0);
     expect(box.y, `${name} top`).toBeCloseTo(hostBox.y, 0);
     expect(box.width, `${name} width`).toBeCloseTo(hostBox.width, 0);
@@ -303,7 +356,9 @@ test("on a page whose policy is style-src 'self' the element keeps its layout: n
   expect(errors, "the page's policy refused something the element did").toEqual([]);
 });
 
-test("twenty cycles of disconnecting and connecting leave the renderer holding what an empty scene leaves, and each connection builds the scene again", async ({ page }) => {
+test("twenty cycles of disconnecting and connecting leave the renderer holding what an empty scene leaves, and each connection builds the scene again", async ({
+  page,
+}) => {
   // Each connection starts a renderer and builds the scene: twenty of them on software GL take their time.
   test.setTimeout(180_000);
   await page.goto("/element.html?only=empty,inline");
@@ -336,7 +391,10 @@ test("twenty cycles of disconnecting and connecting leave the renderer holding w
     }
     return { empty, seen };
   });
-  expect(cycles.seen.every((row) => row.state === "poster"), "an element taken out of the page shows its poster").toBe(true);
+  expect(
+    cycles.seen.every((row) => row.state === "poster"),
+    "an element taken out of the page shows its poster",
+  ).toBe(true);
   // An empty scene leaves the renderer's own things (its environment, a quad, its targets). A scene that frees all it built leaves the same; one that does not leaves more.
   expect(cycles.empty.leftovers).not.toBeNull();
   expect(cycles.seen.map((row) => row.leftovers)).toEqual(Array.from({ length: 20 }, () => cycles.empty.leftovers));

@@ -1,5 +1,22 @@
 import { hedronite, neutral } from "@hedronite/lts-tokens";
-import { BatchedMesh, BufferAttribute, BufferGeometry, Color, Group, InstancedMesh, Light, Line, LineBasicMaterial, LineLoop, LineSegments, Mesh, MeshStandardMaterial, Points, PointsMaterial, Texture } from "three";
+import {
+  BatchedMesh,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  Group,
+  InstancedMesh,
+  Light,
+  Line,
+  LineBasicMaterial,
+  LineLoop,
+  LineSegments,
+  Mesh,
+  MeshStandardMaterial,
+  Points,
+  PointsMaterial,
+  Texture,
+} from "three";
 import { describe, expect, it, vi, type Mock } from "vitest";
 import { primitive } from "./catalog.js";
 import { applyStudioLightsPalette, createPolyhedronGeometry, createStudioLights, disposeObject } from "./three.js";
@@ -38,7 +55,9 @@ describe("createStudioLights", () => {
     expect(rig.children).toEqual(before);
     for (const role of ["key", "fill", "rim", "ambient"] as const) {
       const light = rig.getObjectByName(role);
-      expect(light instanceof Light && light.color.getHexString()).toBe(new Color(hedronite.scene[role]).getHexString());
+      expect(light instanceof Light && light.color.getHexString()).toBe(
+        new Color(hedronite.scene[role]).getHexString(),
+      );
     }
   });
 });
@@ -64,10 +83,16 @@ describe("disposeObject", () => {
 });
 
 describe("disposeObject beyond plain meshes", () => {
-  const geometry = (): BufferGeometry => new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+  const geometry = (): BufferGeometry =>
+    new BufferGeometry().setAttribute(
+      "position",
+      new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]), 3),
+    );
 
   /** Counts `dispose` events on each resource, so a miss or a double free both show. */
-  const watch = (...resources: readonly { addEventListener: (type: "dispose", listener: () => void) => void }[]): readonly Mock[] =>
+  const watch = (
+    ...resources: readonly { addEventListener: (type: "dispose", listener: () => void) => void }[]
+  ): readonly Mock[] =>
     resources.map((resource) => {
       const listener = vi.fn();
       resource.addEventListener("dispose", listener);

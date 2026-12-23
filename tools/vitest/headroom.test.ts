@@ -16,7 +16,8 @@ describe("headroom", () => {
   });
 
   it("never fails a test on a limit it cannot trust: zero, negative, NaN and infinite limits are ok", () => {
-    for (const timeout of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(headroom(9000, timeout)).toEqual({ ratio: 0, level: "ok" });
+    for (const timeout of [0, -1, Number.NaN, Number.POSITIVE_INFINITY])
+      expect(headroom(9000, timeout)).toEqual({ ratio: 0, level: "ok" });
     expect(headroom(Number.NaN, 5000)).toEqual({ ratio: 0, level: "ok" });
     expect(headroom(Number.POSITIVE_INFINITY, 5000)).toEqual({ ratio: 0, level: "ok" });
     // A negative duration is a clock's mistake, not a fast test: it reads as no time used rather than as a pass at the top.
@@ -32,10 +33,18 @@ describe("headroom", () => {
 });
 
 describe("violations", () => {
-  const seen = (name: string, ratio: number): Seen => ({ file: "x.test.ts", name, duration: ratio * 1000, timeout: 1000, ratio });
+  const seen = (name: string, ratio: number): Seen => ({
+    file: "x.test.ts",
+    name,
+    duration: ratio * 1000,
+    timeout: 1000,
+    ratio,
+  });
 
   it("keeps the tests at or past the failing line, and drops the warnings below it", () => {
-    expect(violations([seen("ok", 0.2), seen("warn", 0.7), seen("fail", 0.85), seen("past", 1.2)]).map((one) => one.name)).toEqual(["fail", "past"]);
+    expect(
+      violations([seen("ok", 0.2), seen("warn", 0.7), seen("fail", 0.85), seen("past", 1.2)]).map((one) => one.name),
+    ).toEqual(["fail", "past"]);
     expect(violations([])).toEqual([]);
   });
 });
@@ -68,7 +77,9 @@ describe("HeadroomReporter", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const reporter = new HeadroomReporter();
     reporter.onTestCaseResult(reported("a slow one", 4000));
-    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual(["headroom warn: src/example.test.ts § a slow one: 4000 / 5000 ms (80%)"]);
+    expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
+      "headroom warn: src/example.test.ts § a slow one: 4000 / 5000 ms (80%)",
+    ]);
     reporter.onTestRunEnd();
   });
 
@@ -87,6 +98,8 @@ describe("HeadroomReporter", () => {
     const reporter = new HeadroomReporter();
     // The run's own exit code is proven by the planted 4.5 s run recorded in READY, never by setting it inside a test.
     reporter.onTestCaseResult(reported("a failing one", 4500));
-    expect(error.mock.calls.map((call) => String(call[0]))).toEqual(["headroom fail: src/example.test.ts § a failing one: 4500 / 5000 ms (90%)"]);
+    expect(error.mock.calls.map((call) => String(call[0]))).toEqual([
+      "headroom fail: src/example.test.ts § a failing one: 4500 / 5000 ms (90%)",
+    ]);
   });
 });

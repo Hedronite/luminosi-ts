@@ -8,13 +8,16 @@ import { identityOf, publishableFolders, root } from "./packages.js";
 import { headRef, isReleaseBranch, ownRepo, releaseExemption } from "./versions.js";
 
 const read = (path: string): string => readFileSync(join(root, path), "utf8");
-const rootManifest = z.looseObject({ scripts: z.record(z.string(), z.string()), devDependencies: z.record(z.string(), z.string()) }).parse(JSON.parse(read("package.json")));
+const rootManifest = z
+  .looseObject({ scripts: z.record(z.string(), z.string()), devDependencies: z.record(z.string(), z.string()) })
+  .parse(JSON.parse(read("package.json")));
 
 const packages = [
   { name: "@hedronite/lts-a", version: "0.0.0" },
   { name: "@hedronite/lts-b", version: "0.2.0" },
 ];
-const problems = (...lines: readonly string[]): string => changesetProblems([parseChangeset("one.md", `---\n${lines.join("\n")}\n---\n\nA change.\n`)], packages).join("\n");
+const problems = (...lines: readonly string[]): string =>
+  changesetProblems([parseChangeset("one.md", `---\n${lines.join("\n")}\n---\n\nA change.\n`)], packages).join("\n");
 
 describe("changesetProblems", () => {
   it("passes a minor or patch for packages that exist", () => {
@@ -23,7 +26,9 @@ describe("changesetProblems", () => {
 
   it("refuses a major at 0.x, a package that is not publishable, and a new package left out", () => {
     expect(problems('"@hedronite/lts-a": major')).toContain("never major");
-    expect(problems('"@hedronite/lts-a": minor', '"catalog": patch')).toContain('"catalog" is not a publishable package');
+    expect(problems('"@hedronite/lts-a": minor', '"catalog": patch')).toContain(
+      '"catalog" is not a publishable package',
+    );
     expect(problems('"@hedronite/lts-b": patch')).toContain('"@hedronite/lts-a" has never been released');
     expect(changesetProblems([], [{ name: "@hedronite/lts-b", version: "0.2.0" }])).toEqual([]);
   });
@@ -45,7 +50,17 @@ describe("isReleaseBranch", () => {
     expect(isReleaseBranch("release/next", 1, before, moved)).toBe(false);
     expect(isReleaseBranch("release/next", 0, before, new Map([["a", "0.0.0"]]))).toBe(false);
     // A package that is new on the branch is a change to describe, not a release.
-    expect(isReleaseBranch("release/next", 0, before, new Map([["a", "0.0.0"], ["b", "0.0.0"]]))).toBe(false);
+    expect(
+      isReleaseBranch(
+        "release/next",
+        0,
+        before,
+        new Map([
+          ["a", "0.0.0"],
+          ["b", "0.0.0"],
+        ]),
+      ),
+    ).toBe(false);
   });
 
   it("is no other branch, whatever its versions did", () => {
@@ -66,7 +81,8 @@ describe("the release branch's repository", () => {
   const moved = new Map([["a", "0.1.0"]]);
   const base = { full_name: "Hedronite/luminosi-ts" };
   const of = (head: string): unknown => ({ repository: base, pull_request: { head: { repo: { full_name: head } } } });
-  const exempt = (payload: unknown, head = "release/next"): boolean => releaseExemption({ head, pending: 0, before, now: moved, payload });
+  const exempt = (payload: unknown, head = "release/next"): boolean =>
+    releaseExemption({ head, pending: 0, before, now: moved, payload });
 
   it("exempts release/next on our own pull request, and on no payload at all", () => {
     expect(exempt(undefined)).toBe(true);
@@ -80,7 +96,14 @@ describe("the release branch's repository", () => {
     expect(exempt({})).toBe(false);
     expect(exempt({ repository: base, pull_request: { head: { repo: {} } } })).toBe(false);
     // The same refusal through the head ref the runner reports: the name alone is never enough.
-    expect(isReleaseBranch(headRef({ GITHUB_HEAD_REF: "release/next" }, () => "unused"), 0, before, moved) && ownRepo(of("someone/luminosi-ts"))).toBe(false);
+    expect(
+      isReleaseBranch(
+        headRef({ GITHUB_HEAD_REF: "release/next" }, () => "unused"),
+        0,
+        before,
+        moved,
+      ) && ownRepo(of("someone/luminosi-ts")),
+    ).toBe(false);
   });
 });
 

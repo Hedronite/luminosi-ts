@@ -5,10 +5,16 @@ import { checkHost } from "./live.js";
 
 const [catalog, site] = process.argv.slice(2);
 if (catalog === undefined || site === undefined || !catalog.startsWith("https://") || !site.startsWith("https://")) {
-  console.error("verify: usage: bun tools/release/src/deploy/verify.ts https://<catalog address> https://<site address>");
+  console.error(
+    "verify: usage: bun tools/release/src/deploy/verify.ts https://<catalog address> https://<site address>",
+  );
   process.exit(2);
 }
 const problems = [...(await checkHost(catalog, "catalog", "pages")), ...(await checkHost(site, "site", "pages"))];
 for (const problem of problems) console.error(`verify: ${problem}`);
-console.log(problems.length === 0 ? "verify: both sites answer every row of the hosting table" : `verify: ${String(problems.length)} differences from the hosting table`);
+console.log(
+  problems.length === 0
+    ? "verify: both sites answer every row of the hosting table"
+    : `verify: ${String(problems.length)} differences from the hosting table`,
+);
 process.exit(problems.length === 0 ? 0 : 1);

@@ -233,7 +233,10 @@ export function createFinishedMaterial<Id extends FinishId>(
 /**
  * Recolors a finished material in place: same uuid and program, only palette-driven color uniforms change.
  */
-export function applyFinishPalette(target: FinishHandle | NodeMaterial | readonly Material[] | Object3D, palette: ScenePalette): void {
+export function applyFinishPalette(
+  target: FinishHandle | NodeMaterial | readonly Material[] | Object3D,
+  palette: ScenePalette,
+): void {
   repaintFinished(target, palette);
 }
 

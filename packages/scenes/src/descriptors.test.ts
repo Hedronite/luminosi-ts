@@ -11,7 +11,12 @@ vi.mock("three", () => {
 
 describe("scene kit descriptors", () => {
   it("describe every scene kit in the manifest exactly once", () => {
-    expect(compareDescriptors(manifest, descriptors)).toEqual({ missing: [], extra: [], duplicate: [], mismatched: [] });
+    expect(compareDescriptors(manifest, descriptors)).toEqual({
+      missing: [],
+      extra: [],
+      duplicate: [],
+      mismatched: [],
+    });
     expect(descriptors).toHaveLength(manifest.assets.length);
   });
 

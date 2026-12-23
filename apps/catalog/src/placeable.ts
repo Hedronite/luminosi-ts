@@ -18,12 +18,19 @@ export async function loadPlaceable(): Promise<readonly Placeable[]> {
   return registry
     .list({ kind: "object" })
     .filter((descriptor) => !descriptor.fields.some((field) => field.key === "url"))
-    .map((descriptor) => ({ id: descriptor.meta.id, name: descriptor.meta.name, takesMaterial: descriptor.fields.some((field) => field.key === "material") }));
+    .map((descriptor) => ({
+      id: descriptor.meta.id,
+      name: descriptor.meta.name,
+      takesMaterial: descriptor.fields.some((field) => field.key === "material"),
+    }));
 }
 
 /** The placeable objects, empty until their descriptors have loaded, and `failed` when they could not be. */
 export function usePlaceable(): { readonly objects: readonly Placeable[]; readonly failed: boolean } {
-  const [state, setState] = useState<{ readonly objects: readonly Placeable[]; readonly failed: boolean }>({ objects: [], failed: false });
+  const [state, setState] = useState<{ readonly objects: readonly Placeable[]; readonly failed: boolean }>({
+    objects: [],
+    failed: false,
+  });
   useEffect(() => {
     let current = true;
     loadPlaceable().then(

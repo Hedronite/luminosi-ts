@@ -29,7 +29,9 @@ function countedFiles(folder: string, pin: Pin): readonly string[] {
   return filesUnder(found.dir).filter((path) => hashed(path, pin.kept));
 }
 const expression = (pin: Pin): string =>
-  [...new Set((pin.licenses ?? []).map((entry) => (entry.spdx.includes(" ") ? `(${entry.spdx})` : entry.spdx)))].join(" AND ");
+  [...new Set((pin.licenses ?? []).map((entry) => (entry.spdx.includes(" ") ? `(${entry.spdx})` : entry.spdx)))].join(
+    " AND ",
+  );
 const entryOf = (folder: string) => {
   const entry = vendorProvenance[folder];
   if (entry === undefined) throw new Error(`${folder} has no provenance`);
@@ -66,7 +68,8 @@ describe("the generated vendor provenance", () => {
       const row = entry.policies.find(
         (candidate) => candidate.spdx === license.spdx && candidate.files.join(",") === (license.paths ?? []).join(","),
       );
-      if (row === undefined) throw new Error(`${folder}: no policy row for ${license.spdx} (${(license.paths ?? []).join(", ")})`);
+      if (row === undefined)
+        throw new Error(`${folder}: no policy row for ${license.spdx} (${(license.paths ?? []).join(", ")})`);
     }
   });
   it.each(folders)("%s counts its files per policy row, and the rows add up", (folder) => {
@@ -91,7 +94,9 @@ describe("the generated vendor provenance", () => {
     const pin = pinOf(folder);
     const record = vendorCreditRecords[folder];
     if (record === undefined) throw new Error(`${folder} has no credit record`);
-    expect(record.sources).toEqual(pin.kept ? [] : pin.sources.map((source) => ({ repo: source.source, commit: source.commit })));
+    expect(record.sources).toEqual(
+      pin.kept ? [] : pin.sources.map((source) => ({ repo: source.source, commit: source.commit })),
+    );
     expect(record.licenseId).toBe(expression(pin));
   });
 });

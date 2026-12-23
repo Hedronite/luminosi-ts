@@ -22,7 +22,6 @@ const posterFiles = (): readonly string[] =>
  * (a hash of their bytes), so a poster that changed is fetched again.
  */
 
-
 /** Missing JSON under `/element/` is a real 404 in preview and dev, like deploy/Caddyfile. */
 function elementJson404(): Plugin {
   const serve = (root: string, request: IncomingMessage, response: ServerResponse, next: () => void): void => {
@@ -43,11 +42,15 @@ function elementJson404(): Plugin {
     name: "lts-element-json-404",
     configureServer(server) {
       const root = server.config.root;
-      server.middlewares.use((request, response, next) => { serve(root, request, response, next); });
+      server.middlewares.use((request, response, next) => {
+        serve(root, request, response, next);
+      });
     },
     configurePreviewServer(server) {
       const root = join(server.config.root, server.config.build.outDir);
-      server.middlewares.use((request, response, next) => { serve(root, request, response, next); });
+      server.middlewares.use((request, response, next) => {
+        serve(root, request, response, next);
+      });
     },
   };
 }
@@ -67,7 +70,8 @@ function posters(): Plugin {
       });
     },
     generateBundle() {
-      for (const name of posterFiles()) this.emitFile({ type: "asset", fileName: `posters/${name}`, source: readFileSync(join(postersDir, name)) });
+      for (const name of posterFiles())
+        this.emitFile({ type: "asset", fileName: `posters/${name}`, source: readFileSync(join(postersDir, name)) });
     },
   };
 }

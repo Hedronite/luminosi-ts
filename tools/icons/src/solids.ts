@@ -103,7 +103,10 @@ export function solidIcon(id: PrimitiveId): PackIcon {
 }
 
 /** The same renderer over a supplied polyhedron, so a test can hand it the same solid with its loops rotated. */
-export function solidIconFrom(id: PrimitiveId, polyhedron: { readonly vertices: readonly Vec[]; readonly faces: readonly (readonly number[])[] }): PackIcon {
+export function solidIconFrom(
+  id: PrimitiveId,
+  polyhedron: { readonly vertices: readonly Vec[]; readonly faces: readonly (readonly number[])[] },
+): PackIcon {
   const { vertices, faces } = polyhedron;
   const source = vertices.map((v): Vec => [snapped(v[0]), snapped(v[1]), snapped(v[2])]);
   const rotated = source.map(rotate);
@@ -189,7 +192,10 @@ export function solidIconFrom(id: PrimitiveId, polyhedron: { readonly vertices: 
     .map(({ a, b }) => {
       const [ax, ay] = point(a);
       const [bx, by] = point(b);
-      return { key: `${number(ax)} ${number(ay)} ${number(bx)} ${number(by)}`, d: `M${number(ax)} ${number(ay)}L${number(bx)} ${number(by)}` };
+      return {
+        key: `${number(ax)} ${number(ay)} ${number(bx)} ${number(by)}`,
+        d: `M${number(ax)} ${number(ay)}L${number(bx)} ${number(by)}`,
+      };
     })
     .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 
@@ -214,7 +220,13 @@ export function solidIconFrom(id: PrimitiveId, polyhedron: { readonly vertices: 
     name,
     importName: importName(id),
     viewBox: VIEW_BOX,
-    paint: { fill: "none", stroke: "currentColor", strokeWidth: STROKE, strokeLinecap: "round", strokeLinejoin: "round" },
+    paint: {
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: STROKE,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+    },
     paths,
   };
 }

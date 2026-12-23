@@ -18,15 +18,30 @@ const meshes = (root: Object3D): Drawn[] => {
   });
   return found;
 };
-const triangles = (root: Object3D): number => meshes(root).reduce((total, { geometry }) => total + (geometry.index?.count ?? geometry.getAttribute("position").count) / 3, 0);
-const build = (merge?: "material") => createObjectFromSpec(neonSignSpec(), { palette: neutral.scene, ops: specOps, shaders: specShaders(), ...(merge === undefined ? {} : { merge }) });
+const triangles = (root: Object3D): number =>
+  meshes(root).reduce(
+    (total, { geometry }) => total + (geometry.index?.count ?? geometry.getAttribute("position").count) / 3,
+    0,
+  );
+const build = (merge?: "material") =>
+  createObjectFromSpec(neonSignSpec(), {
+    palette: neutral.scene,
+    ops: specOps,
+    shaders: specShaders(),
+    ...(merge === undefined ? {} : { merge }),
+  });
 
 describe("neonSignSpec, the ObjectSpec v2 showcase", () => {
   it("is a version 2 spec that uses every operation, both kinds of repeat, and parts drawn with a shader", () => {
     const spec = neonSignSpec();
     expect(spec.version).toBe(2);
-    expect(new Set(spec.parts.map((part) => part.shape.type))).toEqual(new Set(["extrude", "text", "tube", "box", "sweep", "cylinder", "torus"]));
-    expect(spec.parts.flatMap((part) => (part.repeat === undefined ? [] : [part.repeat.kind])).sort()).toEqual(["linear", "radial"]);
+    expect(new Set(spec.parts.map((part) => part.shape.type))).toEqual(
+      new Set(["extrude", "text", "tube", "box", "sweep", "cylinder", "torus"]),
+    );
+    expect(spec.parts.flatMap((part) => (part.repeat === undefined ? [] : [part.repeat.kind])).sort()).toEqual([
+      "linear",
+      "radial",
+    ]);
     expect(spec.parts.filter((part) => part.shader !== undefined).map((part) => [part.id, part.shader?.id])).toEqual([
       ["word", "pulse"],
       ["border", "pulse"],
@@ -47,7 +62,8 @@ describe("neonSignSpec, the ObjectSpec v2 showcase", () => {
   });
 
   it("refuses text that is not 1 to 12 printable characters, and a glow outside 0 to 10", () => {
-    for (const text of ["", " ", "x".repeat(13), "café", "a\nb"]) expect(() => neonSignSpec({ text })).toThrow(RangeError);
+    for (const text of ["", " ", "x".repeat(13), "café", "a\nb"])
+      expect(() => neonSignSpec({ text })).toThrow(RangeError);
     expect(() => neonSignSpec({ text: "x".repeat(12) })).not.toThrow();
     for (const glow of [-0.1, 10.1, Number.NaN]) expect(() => neonSignSpec({ glow })).toThrow(RangeError);
   });
@@ -56,7 +72,11 @@ describe("neonSignSpec, the ObjectSpec v2 showcase", () => {
     const root = build();
     expect(meshes(root)).toHaveLength(NEON_SIGN_DRAW.draws);
     expect(triangles(root)).toBe(NEON_SIGN_DRAW.triangles);
-    expect(meshes(root).every(({ geometry }) => Array.from(geometry.getAttribute("position").array).every((value) => Number.isFinite(value)))).toBe(true);
+    expect(
+      meshes(root).every(({ geometry }) =>
+        Array.from(geometry.getAttribute("position").array).every((value) => Number.isFinite(value)),
+      ),
+    ).toBe(true);
     const box = new Box3().setFromObject(root, true);
     expect(box.max.x - box.min.x).toBeCloseTo(1.22, 1);
     disposeObject(root);
@@ -64,7 +84,11 @@ describe("neonSignSpec, the ObjectSpec v2 showcase", () => {
 
   it("fits its text to the plate: a long word scales down, the default keeps its size", () => {
     const wordBox = (text: string): { halfWidth: number; height: number; triangles: number } => {
-      const root = createObjectFromSpec(neonSignSpec({ text }), { palette: neutral.scene, ops: specOps, shaders: specShaders() });
+      const root = createObjectFromSpec(neonSignSpec({ text }), {
+        palette: neutral.scene,
+        ops: specOps,
+        shaders: specShaders(),
+      });
       const word = meshes(root).find((mesh) => mesh.name === "word");
       if (word === undefined) throw new Error("no word");
       const box = new Box3().setFromObject(word, true);
@@ -88,7 +112,12 @@ describe("neonSignSpec, the ObjectSpec v2 showcase", () => {
     }
     // Scaling changes no triangle: it is the same strokes, drawn smaller.
     const wide = neonSignSpec({ text: "W".repeat(12) });
-    const free = { ...wide, parts: wide.parts.map((part) => (part.shape.type === "text" ? { ...part, shape: { ...part.shape, maxWidth: undefined } } : part)) };
+    const free = {
+      ...wide,
+      parts: wide.parts.map((part) =>
+        part.shape.type === "text" ? { ...part, shape: { ...part.shape, maxWidth: undefined } } : part,
+      ),
+    };
     const fitted = createObjectFromSpec(wide, { palette: neutral.scene, ops: specOps, shaders: specShaders() });
     const unfitted = createObjectFromSpec(free, { palette: neutral.scene, ops: specOps, shaders: specShaders() });
     expect(triangles(fitted)).toBe(triangles(unfitted));
@@ -97,17 +126,35 @@ describe("neonSignSpec, the ObjectSpec v2 showcase", () => {
   });
   it("merges to one mesh per material and one per shader part, with the same triangles", () => {
     const root = build("material");
-    expect(meshes(root).map((mesh) => mesh.name)).toEqual(["material:plate", "shader:word", "shader:border", "material:metal"]);
+    expect(meshes(root).map((mesh) => mesh.name)).toEqual([
+      "material:plate",
+      "shader:word",
+      "shader:border",
+      "material:metal",
+    ]);
     expect(triangles(root)).toBe(NEON_SIGN_DRAW.triangles);
     disposeObject(root);
   });
 
   it("takes a look in place, glow included, and is freed once", () => {
     const root = build();
-    const before = meshes(root).flatMap((mesh) => [mesh.uuid, ...(Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material) => material.uuid)]);
+    const before = meshes(root).flatMap((mesh) => [
+      mesh.uuid,
+      ...(Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material) => material.uuid),
+    ]);
     recolorObject(root, hedronite.scene);
-    expect(meshes(root).flatMap((mesh) => [mesh.uuid, ...(Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material) => material.uuid)])).toEqual(before);
-    const resources = new Set<BufferGeometry | Material>(meshes(root).flatMap((mesh) => [mesh.geometry, ...(Array.isArray(mesh.material) ? mesh.material : [mesh.material])]));
+    expect(
+      meshes(root).flatMap((mesh) => [
+        mesh.uuid,
+        ...(Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material) => material.uuid),
+      ]),
+    ).toEqual(before);
+    const resources = new Set<BufferGeometry | Material>(
+      meshes(root).flatMap((mesh) => [
+        mesh.geometry,
+        ...(Array.isArray(mesh.material) ? mesh.material : [mesh.material]),
+      ]),
+    );
     const spies = [...resources].map((resource) => {
       const spy = vi.fn();
       resource.addEventListener("dispose", spy);

@@ -8,7 +8,13 @@ describe("convertSvg", () => {
       "lucide/sample",
     );
     expect(icon.viewBox).toBe("0 0 24 24");
-    expect(icon.paint).toEqual({ fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" });
+    expect(icon.paint).toEqual({
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "2",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+    });
     expect(icon.paths.length).toBeGreaterThanOrEqual(1);
     for (const path of icon.paths) expect(path.d).toMatch(/^[Mm]/);
   });
@@ -19,7 +25,9 @@ describe("convertSvg", () => {
       "famicons/sample",
     );
     expect(icon.viewBox).toBe("0 0 512 512");
-    expect(icon.paths.some((p) => p.fill === "none" && p.stroke === "currentColor" && p.strokeWidth === "32")).toBe(true);
+    expect(icon.paths.some((p) => p.fill === "none" && p.stroke === "currentColor" && p.strokeWidth === "32")).toBe(
+      true,
+    );
     expect(icon.paths.some((p) => p.stroke === undefined)).toBe(true);
   });
 
@@ -28,21 +36,36 @@ describe("convertSvg", () => {
       '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><line x1="256" y1="112" x2="256" y2="400" style="fill:none;stroke:#000;stroke-linecap:round;stroke-linejoin:round;stroke-width:32px"/></svg>',
       "famicons/add-outline",
     );
-    expect(icon.paths[0]).toMatchObject({ fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "32" });
+    expect(icon.paths[0]).toMatchObject({
+      fill: "none",
+      stroke: "currentColor",
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+      strokeWidth: "32",
+    });
   });
 
   it("lets an inline style beat a presentation attribute", () => {
-    const icon = convertSvg('<svg viewBox="0 0 24 24"><path d="M0 0h4v4H0z" fill="red" style="fill:#000"/></svg>', "x/style");
+    const icon = convertSvg(
+      '<svg viewBox="0 0 24 24"><path d="M0 0h4v4H0z" fill="red" style="fill:#000"/></svg>',
+      "x/style",
+    );
     expect(icon.paths[0]?.fill).toBe("currentColor");
   });
 
   it("reads CoreUI's CSS-variable color as currentColor", () => {
-    const icon = convertSvg('<svg viewBox="0 0 512 512"><path fill="var(--ci-primary-color, currentcolor)" d="M0 0h10v10H0z"/></svg>', "coreui/sample");
+    const icon = convertSvg(
+      '<svg viewBox="0 0 512 512"><path fill="var(--ci-primary-color, currentcolor)" d="M0 0h10v10H0z"/></svg>',
+      "coreui/sample",
+    );
     expect(icon.paths[0]?.fill).toBe("currentColor");
   });
 
   it("keeps an isocons icon's black strokes as currentColor and its own grid", () => {
-    const icon = convertSvg('<svg width="103" height="101" viewBox="0 0 103 101" fill="none"><path d="M1 1L50 50" stroke="black" stroke-width="2" stroke-linecap="round"/></svg>', "isocons/sample");
+    const icon = convertSvg(
+      '<svg width="103" height="101" viewBox="0 0 103 101" fill="none"><path d="M1 1L50 50" stroke="black" stroke-width="2" stroke-linecap="round"/></svg>',
+      "isocons/sample",
+    );
     expect(icon.viewBox).toBe("0 0 103 101");
     expect(icon.paths[0]).toMatchObject({ stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round" });
   });
@@ -60,13 +83,18 @@ describe("convertSvg", () => {
 
   it("refuses what it can't keep, naming the icon", () => {
     expect(() => convertSvg('<svg viewBox="0 0 24 24"><text>hi</text></svg>', "x/text")).toThrow(/x\/text/);
-    expect(() => convertSvg("<svg><path d=\"M0 0h1\"/></svg>", "x/no-viewbox")).toThrow(/viewBox/);
+    expect(() => convertSvg('<svg><path d="M0 0h1"/></svg>', "x/no-viewbox")).toThrow(/viewBox/);
     // Root attributes are read from the source as written (SVGO already drops invalid values on paths).
-    expect(() => convertSvg('<svg viewBox="0 0 24 24" stroke-linecap="wobbly"><path d="M0 0h1"/></svg>', "x/cap")).toThrow(/stroke-linecap/);
+    expect(() =>
+      convertSvg('<svg viewBox="0 0 24 24" stroke-linecap="wobbly"><path d="M0 0h1"/></svg>', "x/cap"),
+    ).toThrow(/stroke-linecap/);
   });
 
   it("does not mistake stroke-width for a rectangle's width", () => {
-    const icon = convertSvg('<svg viewBox="0 0 24 24"><rect x="2" y="7" width="19" height="10" rx="3" stroke="#000" stroke-width="1.5"/></svg>', "stash/rect");
+    const icon = convertSvg(
+      '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="19" height="10" rx="3" stroke="#000" stroke-width="1.5"/></svg>',
+      "stash/rect",
+    );
     expect(icon.paths[0]?.strokeWidth).toBe("1.5");
   });
 });
@@ -99,7 +127,8 @@ describe("names", () => {
   });
 
   it("normalizes the blacks", () => {
-    for (const black of ["black", "#000", "#000000", "currentcolor", "currentColor", "var(--x, currentcolor)"]) expect(normalizeColor(black)).toBe("currentColor");
+    for (const black of ["black", "#000", "#000000", "currentcolor", "currentColor", "var(--x, currentcolor)"])
+      expect(normalizeColor(black)).toBe("currentColor");
     expect(normalizeColor("#fff")).toBe("#fff");
   });
 });

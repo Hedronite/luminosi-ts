@@ -58,7 +58,9 @@ export function createConductor(): Conductor {
       previousY = input.scrollY;
       const direction: -1 | 0 | 1 = Math.abs(delta) > 0.25 ? (delta > 0 ? 1 : -1) : state.direction;
       const dt = clamp(seconds, 0, LONGEST_STEP);
-      const smooth = reducedMotion ? progress : state.smooth + (progress - state.smooth) * (1 - Math.exp(-DAMPING * dt));
+      const smooth = reducedMotion
+        ? progress
+        : state.smooth + (progress - state.smooth) * (1 - Math.exp(-DAMPING * dt));
       state = { progress, smooth: Math.abs(smooth - progress) < 0.0001 ? progress : smooth, direction };
       return state;
     },
@@ -66,10 +68,17 @@ export function createConductor(): Conductor {
 }
 
 /** The anchors of a document's sections, measured from their offsets: the first is the top, each other its midpoint, the last the end. */
-export function anchorsOf(sections: readonly { readonly offsetTop: number; readonly offsetHeight: number }[], viewport: number, maxScroll: number): number[] {
+export function anchorsOf(
+  sections: readonly { readonly offsetTop: number; readonly offsetHeight: number }[],
+  viewport: number,
+  maxScroll: number,
+): number[] {
   if (sections.length === 0) return [0, Math.max(1, maxScroll)];
-  const found = sections.map((section, index) => (index === 0 ? 0 : clamp(section.offsetTop + section.offsetHeight / 2 - viewport / 2, 0, maxScroll)));
+  const found = sections.map((section, index) =>
+    index === 0 ? 0 : clamp(section.offsetTop + section.offsetHeight / 2 - viewport / 2, 0, maxScroll),
+  );
   const rising: number[] = [];
-  for (const [index, anchor] of found.entries()) rising.push(index === 0 ? anchor : Math.max(anchor, (rising[index - 1] ?? 0) + 1));
+  for (const [index, anchor] of found.entries())
+    rising.push(index === 0 ? anchor : Math.max(anchor, (rising[index - 1] ?? 0) + 1));
   return rising;
 }

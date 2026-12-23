@@ -28,7 +28,11 @@ import { shadeHex, type ObjectMaterial, type ObjectRepeat, type ObjectShape, typ
 type OperationShape = Extract<ObjectShape, { readonly type: "extrude" | "sweep" | "tube" | "text" }>;
 
 /** The geometry operations: `specOps` from `@hedronite/lts-objects/ops`. */
-export type SpecOps = { readonly [Type in OperationShape["type"]]: (shape: Extract<OperationShape, { readonly type: Type }>) => BufferGeometry };
+export type SpecOps = {
+  readonly [Type in OperationShape["type"]]: (
+    shape: Extract<OperationShape, { readonly type: Type }>,
+  ) => BufferGeometry;
+};
 
 const operationTypes: ReadonlySet<string> = new Set<OperationShape["type"]>(["extrude", "sweep", "tube", "text"]);
 
@@ -55,7 +59,10 @@ export interface ObjectFromSpecOptions {
 }
 
 const needs = (ops: SpecOps | undefined, type: string): SpecOps => {
-  if (ops === undefined) throw new RangeError(`a ${type} shape needs the geometry operations: pass { ops } (specOps from @hedronite/lts-objects/ops)`);
+  if (ops === undefined)
+    throw new RangeError(
+      `a ${type} shape needs the geometry operations: pass { ops } (specOps from @hedronite/lts-objects/ops)`,
+    );
   return ops;
 };
 
@@ -98,7 +105,11 @@ const axes = { x: new Vector3(1, 0, 0), y: new Vector3(0, 1, 0), z: new Vector3(
 
 /** Where each copy of a part's shape sits in its pivot: the shape's own placement, then the copy's move or turn. */
 function placements(part: ObjectSpec["parts"][number], repeat: ObjectRepeat): Matrix4[] {
-  const local = new Matrix4().compose(new Vector3(...part.shapePosition), new Quaternion().setFromEuler(new Euler(...part.shapeRotation)), new Vector3(...part.scale));
+  const local = new Matrix4().compose(
+    new Vector3(...part.shapePosition),
+    new Quaternion().setFromEuler(new Euler(...part.shapeRotation)),
+    new Vector3(...part.scale),
+  );
   return Array.from({ length: repeat.count }, (_, i) =>
     (repeat.kind === "linear"
       ? new Matrix4().makeTranslation(repeat.offset[0] * i, repeat.offset[1] * i, repeat.offset[2] * i)
@@ -147,7 +158,10 @@ function buildMaterial(spec: ObjectMaterial, palette: ScenePalette): Material {
  *
  * Takes a spec that has been through `parseObjectSpec`; throws if a parent is missing.
  */
-export function createObjectFromSpec(spec: ObjectSpec, { palette = neutral.scene, merge, ops, shaders }: ObjectFromSpecOptions = {}): Group {
+export function createObjectFromSpec(
+  spec: ObjectSpec,
+  { palette = neutral.scene, merge, ops, shaders }: ObjectFromSpecOptions = {},
+): Group {
   const root = new Group();
   root.name = spec.id;
   const materials = new Map<string, Material>();
@@ -159,7 +173,10 @@ export function createObjectFromSpec(spec: ObjectSpec, { palette = neutral.scene
   /** A part's material and the mesh it merges into: a spec material, shared, or a shader of its own. */
   const surfaceOf = (part: ObjectSpec["parts"][number]): { readonly material: Material; readonly group: string } => {
     if (part.shader !== undefined) {
-      if (shaders === undefined) throw new RangeError(`part "${part.id}" is drawn with a shader: pass { shaders } (specShaders() from @hedronite/lts-objects/shaders)`);
+      if (shaders === undefined)
+        throw new RangeError(
+          `part "${part.id}" is drawn with a shader: pass { shaders } (specShaders() from @hedronite/lts-objects/shaders)`,
+        );
       let made: ShadedPart;
       try {
         made = shaders.create(part.shader.id, part.shader.params, palette);
@@ -174,7 +191,8 @@ export function createObjectFromSpec(spec: ObjectSpec, { palette = neutral.scene
     }
     const name = part.material;
     const definition = name === undefined ? undefined : spec.materials[name];
-    if (name === undefined || definition === undefined) throw new Error(`part "${part.id}" uses unknown material "${String(name)}"`);
+    if (name === undefined || definition === undefined)
+      throw new Error(`part "${part.id}" uses unknown material "${String(name)}"`);
     let material = materials.get(name);
     if (material === undefined) {
       material = buildMaterial(definition, palette);
@@ -187,7 +205,8 @@ export function createObjectFromSpec(spec: ObjectSpec, { palette = neutral.scene
   const parentOf = (owner: string, parent: string | undefined): Object3D => {
     if (parent === undefined) return root;
     const node = nodes.get(parent);
-    if (node === undefined) throw new Error(`"${owner}" names parent "${parent}", which is not a part declared before it`);
+    if (node === undefined)
+      throw new Error(`"${owner}" names parent "${parent}", which is not a part declared before it`);
     return node;
   };
 
@@ -267,17 +286,26 @@ interface Deferred {
 }
 
 /** Adds one baked mesh per spec material (and one per shader part) under the root, in the order they first appear, and frees the shared shapes it baked from. */
-function mergeByMaterial(root: Group, deferred: readonly Deferred[], sources: ReadonlyMap<string, BufferGeometry>): void {
+function mergeByMaterial(
+  root: Group,
+  deferred: readonly Deferred[],
+  sources: ReadonlyMap<string, BufferGeometry>,
+): void {
   root.updateMatrixWorld(true);
   const baked = new Map<string, { readonly material: Material; readonly geometries: BufferGeometry[] }>();
   const local = new Matrix4();
   for (const { part, pivot, material, group: name, geometry, copies } of deferred) {
     const group = baked.get(name) ?? { material, geometries: [] };
     if (copies === undefined) {
-      local.compose(new Vector3(...part.shapePosition), new Quaternion().setFromEuler(new Euler(...part.shapeRotation)), new Vector3(...part.scale));
+      local.compose(
+        new Vector3(...part.shapePosition),
+        new Quaternion().setFromEuler(new Euler(...part.shapeRotation)),
+        new Vector3(...part.scale),
+      );
       group.geometries.push(bake(geometry, local.premultiply(pivot.matrixWorld)));
     } else {
-      for (const placement of copies) group.geometries.push(bake(geometry, placement.clone().premultiply(pivot.matrixWorld)));
+      for (const placement of copies)
+        group.geometries.push(bake(geometry, placement.clone().premultiply(pivot.matrixWorld)));
     }
     baked.set(name, group);
   }

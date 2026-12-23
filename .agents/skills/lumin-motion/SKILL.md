@@ -7,6 +7,7 @@ description: >
   the choreography patterns worth shipping, in the vocabulary of `lts-scene` and the `lumin` commands. Use when a scene,
   page or element should move, when a scroll story is asked for, when an animation feels wrong, or when reviewing motion.
 ---
+
 # lumin-motion
 
 Motion in LuminosiTS is **data on a scene document**, not a library call: a track names a property path, its keyframes and
@@ -25,16 +26,16 @@ The track document is **in the schema**: `lts-scene` version 2 carries `tracks`,
 through the migration, and `lumin scene validate`, `patch` and `diff` cover tracks. Its runtime shipped in G5 and its emission and
 playground in G6, so the whole document, its runtime, the emission and the playground work today:
 
-| Piece | State |
-|---|---|
-| `lts-scene` **v2** with `tracks`, `clips`, `rest` | **shipped** |
-| Migration from v1 documents to v2 | **shipped** |
-| `lumin scene patch` and `diff` covering tracks | **shipped** |
-| `createScene` and the `<Scene>` adapter playing tracks from an injected clock | **shipped in G5** |
+| Piece                                                                             | State             |
+| --------------------------------------------------------------------------------- | ----------------- |
+| `lts-scene` **v2** with `tracks`, `clips`, `rest`                                 | **shipped**       |
+| Migration from v1 documents to v2                                                 | **shipped**       |
+| `lumin scene patch` and `diff` covering tracks                                    | **shipped**       |
+| `createScene` and the `<Scene>` adapter playing tracks from an injected clock     | **shipped in G5** |
 | Drivers (time, scroll, pointer) and triggers (load, hover, in-view, scroll-scrub) | **shipped in G5** |
-| Reduced motion holding the rest pose on every stage | **shipped in G5** |
-| `toTsx` and `toVanilla` emitting tracks; the playground editing them | **shipped in G6** |
-| `lumin scene` creating and patching a track with no browser | **shipped in G6** |
+| Reduced motion holding the rest pose on every stage                               | **shipped in G5** |
+| `toTsx` and `toVanilla` emitting tracks; the playground editing them              | **shipped in G6** |
+| `lumin scene` creating and patching a track with no browser                       | **shipped in G6** |
 
 A v1 document has no tracks: `lumin scene validate` migrates it, and the migrated document's motion is empty. All of it is shipped: the runtime, the triggers and reduced motion (G5), the emission and the
 playground (G6).
@@ -103,9 +104,7 @@ entrance, and the parser reads it as shown.
   ],
   "clips": [
     {
-      "tracks": [
-        "hero-rise"
-      ],
+      "tracks": ["hero-rise"],
       "id": "hero",
       "easing": "standard"
     }
@@ -128,11 +127,11 @@ entrance, and the parser reads it as shown.
 
 ## Drivers: what moves a track
 
-| Driver | What it produces | Use it for |
-|---|---|---|
-| `time` | seconds since the track started, clamped at both ends | entrances, loops, a state change |
-| `scroll` | progress 0 to 1 across the scene, its direction, and a damped copy | camera moves, chapter transitions, a scrubbed film |
-| `pointer` | position in the stage, -1 to 1 on each axis | parallax, a light that follows the cursor, a tilt |
+| Driver    | What it produces                                                   | Use it for                                         |
+| --------- | ------------------------------------------------------------------ | -------------------------------------------------- |
+| `time`    | seconds since the track started, clamped at both ends              | entrances, loops, a state change                   |
+| `scroll`  | progress 0 to 1 across the scene, its direction, and a damped copy | camera moves, chapter transitions, a scrubbed film |
+| `pointer` | position in the stage, -1 to 1 on each axis                        | parallax, a light that follows the cursor, a tilt  |
 
 A scroll driver is fed by a conductor, not by a scroll event: it measures the anchors once, reads the scroll position
 passively, damps toward it, clamps its step to 1/30 s, and pauses while the document is hidden. That is what makes a
@@ -140,12 +139,12 @@ scrubbed scene reversible and the same on a fast machine and a slow one.
 
 ## Triggers: when a track starts
 
-| Trigger | Fires | Notes |
-|---|---|---|
-| `load` | once, when the stage has drawn its first frame | the entrance of the page |
-| `hover` | while the pointer is over the stage | a lift, a glow, a short loop |
-| `in-view` | when the stage or the node enters the viewport | run it **once** unless a replay is asked for |
-| `scroll-scrub` | while a scroll driver's progress moves through the clip | progress maps to time, backwards included |
+| Trigger        | Fires                                                   | Notes                                        |
+| -------------- | ------------------------------------------------------- | -------------------------------------------- |
+| `load`         | once, when the stage has drawn its first frame          | the entrance of the page                     |
+| `hover`        | while the pointer is over the stage                     | a lift, a glow, a short loop                 |
+| `in-view`      | when the stage or the node enters the viewport          | run it **once** unless a replay is asked for |
+| `scroll-scrub` | while a scroll driver's progress moves through the clip | progress maps to time, backwards included    |
 
 `animate once` is the default for `in-view`: a section reveal that replays on every small scroll is noise. A replay is a
 deliberate `replay: true` on the trigger, not an accident of the input.
@@ -165,14 +164,14 @@ Every animated property needs a rest value, and the rest value is what the scene
 The base durations are the packages' own (`@hedronite/lts-tokens`): `fast` 120 ms, `base` 200 ms, `slow` 320 ms. This
 skill adds the classes a scene needs above them, and the easing set to pair with each:
 
-| Class | Duration | Easing token | Example |
-|---|---|---|---|
-| Micro (hover, press) | 120 to 200 ms | `standard` | a button lift, a card glow |
-| UI state (toggle, select) | 180 to 260 ms | `standard` | a panel that opens |
-| Small transition (popover, toast) | 220 to 320 ms | `enter` in, `exit` out | a tooltip |
-| Section entrance | 400 to 800 ms | `enter` | a paragraph block rising |
-| Hero sequence | 800 to 1600 ms, in beats | `enter`, then `settle` | a title, then the visual |
-| Scrub | whatever the scroll gives | `linear` | a camera move across chapters |
+| Class                             | Duration                  | Easing token           | Example                       |
+| --------------------------------- | ------------------------- | ---------------------- | ----------------------------- |
+| Micro (hover, press)              | 120 to 200 ms             | `standard`             | a button lift, a card glow    |
+| UI state (toggle, select)         | 180 to 260 ms             | `standard`             | a panel that opens            |
+| Small transition (popover, toast) | 220 to 320 ms             | `enter` in, `exit` out | a tooltip                     |
+| Section entrance                  | 400 to 800 ms             | `enter`                | a paragraph block rising      |
+| Hero sequence                     | 800 to 1600 ms, in beats  | `enter`, then `settle` | a title, then the visual      |
+| Scrub                             | whatever the scroll gives | `linear`               | a camera move across chapters |
 
 The token names are `enter` (decelerating, ease-out), `exit` (accelerating, ease-in), `settle` (a gentle overshoot-free
 stop), `linear` (scrub only) and `standard` (the default). Until D8 puts these in the token package, a clip names them and

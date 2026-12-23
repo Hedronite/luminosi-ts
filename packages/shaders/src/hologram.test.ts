@@ -37,13 +37,16 @@ describe("hologram", () => {
   it.each([
     ["three's wall clock", undefined],
     ["an injected clock", createEffectClock()],
-  ])("does not flicker on %s: its opacity holds steady at any one point on the surface, bar the lines climbing it", (_, clock) => {
-    const { material } = createHologramEffect({}, undefined, clock === undefined ? {} : { clock });
-    for (const root of [material.opacityNode, material.colorNode]) {
-      if (root === null) throw new Error("the hologram has no node for this channel");
-      expect(flickers(root, clock)).toEqual([]);
-    }
-  });
+  ])(
+    "does not flicker on %s: its opacity holds steady at any one point on the surface, bar the lines climbing it",
+    (_, clock) => {
+      const { material } = createHologramEffect({}, undefined, clock === undefined ? {} : { clock });
+      for (const root of [material.opacityNode, material.colorNode]) {
+        if (root === null) throw new Error("the hologram has no node for this channel");
+        expect(flickers(root, clock)).toEqual([]);
+      }
+    },
+  );
 
   it("reads its time from the clock it is given", () => {
     const clock = createEffectClock();

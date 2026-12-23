@@ -31,12 +31,20 @@ function toBase64Url(bytes: Uint8Array): string {
 function fromBase64Url(text: string): Uint8Array<ArrayBuffer> | undefined {
   // A length of 1 more than a multiple of 4 holds a partial byte, which no encoder writes.
   if (!/^[A-Za-z0-9_-]*$/.test(text) || text.length % 4 === 1) return undefined;
-  const binary = atob(text.replaceAll("-", "+").replaceAll("_", "/").padEnd(Math.ceil(text.length / 4) * 4, "="));
+  const binary = atob(
+    text
+      .replaceAll("-", "+")
+      .replaceAll("_", "/")
+      .padEnd(Math.ceil(text.length / 4) * 4, "="),
+  );
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
 /** What a stream gives, joined, or `undefined` when it gives more than `limit` bytes: then the stream is cancelled, not read on. */
-async function collect(stream: ReadableStream<Uint8Array>, limit: number): Promise<Uint8Array<ArrayBuffer> | undefined> {
+async function collect(
+  stream: ReadableStream<Uint8Array>,
+  limit: number,
+): Promise<Uint8Array<ArrayBuffer> | undefined> {
   const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
   let size = 0;
@@ -61,26 +69,38 @@ async function collect(stream: ReadableStream<Uint8Array>, limit: number): Promi
   return joined;
 }
 
-const streamOf = (bytes: Uint8Array<ArrayBuffer>): ReadableStream<Uint8Array<ArrayBuffer>> => new Blob([bytes]).stream();
+const streamOf = (bytes: Uint8Array<ArrayBuffer>): ReadableStream<Uint8Array<ArrayBuffer>> =>
+  new Blob([bytes]).stream();
 
 /** A link for a document: `s1.` and the deflated canonical JSON, as base64url. Over `SHARE_LIMITS.link` characters, `decodeScene` refuses it, so a caller that shows a link checks the length. */
 export async function encodeScene(scene: Scene): Promise<string> {
-  const packed = await collect(streamOf(new TextEncoder().encode(toCanonicalJson(scene))).pipeThrough(new CompressionStream("deflate-raw")), Infinity);
+  const packed = await collect(
+    streamOf(new TextEncoder().encode(toCanonicalJson(scene))).pipeThrough(new CompressionStream("deflate-raw")),
+    Infinity,
+  );
   return `${SHARE_PREFIX}${toBase64Url(packed ?? new Uint8Array(0))}`;
 }
 
 async function decode(text: string): Promise<SceneResult> {
-  if (text.length > SHARE_LIMITS.link) return fail("link-too-long", `a link is at most ${String(SHARE_LIMITS.link)} characters; this one has ${String(text.length)}`);
+  if (text.length > SHARE_LIMITS.link)
+    return fail(
+      "link-too-long",
+      `a link is at most ${String(SHARE_LIMITS.link)} characters; this one has ${String(text.length)}`,
+    );
   if (!text.startsWith(SHARE_PREFIX)) return fail("not-a-link", `a link starts with "${SHARE_PREFIX}"`);
   const packed = fromBase64Url(text.slice(SHARE_PREFIX.length));
   if (packed === undefined) return fail("bad-encoding", "what follows the prefix is not base64url");
   let inflated: Uint8Array<ArrayBuffer> | undefined;
   try {
-    inflated = await collect(streamOf(packed).pipeThrough(new DecompressionStream("deflate-raw")), SHARE_LIMITS.document);
+    inflated = await collect(
+      streamOf(packed).pipeThrough(new DecompressionStream("deflate-raw")),
+      SHARE_LIMITS.document,
+    );
   } catch {
     return fail("bad-compression", "what follows the prefix is not deflated data");
   }
-  if (inflated === undefined) return fail("document-too-large", `the document in this link is over ${String(SHARE_LIMITS.document)} bytes`);
+  if (inflated === undefined)
+    return fail("document-too-large", `the document in this link is over ${String(SHARE_LIMITS.document)} bytes`);
   try {
     return migrate(new TextDecoder("utf-8", { fatal: true }).decode(inflated));
   } catch {

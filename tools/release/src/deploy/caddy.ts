@@ -10,7 +10,9 @@ interface Node {
 
 function tokens(line: string): readonly string[] {
   const found = line.match(/"(?:[^"\\]|\\.)*"|#.*$|[^\s"#][^\s]*/g) ?? [];
-  return found.filter((token) => !token.startsWith("#")).map((token) => (token.startsWith('"') ? token.slice(1, -1) : token));
+  return found
+    .filter((token) => !token.startsWith("#"))
+    .map((token) => (token.startsWith('"') ? token.slice(1, -1) : token));
 }
 
 function parse(text: string): readonly Node[] {
@@ -36,7 +38,9 @@ function parse(text: string): readonly Node[] {
 }
 
 const unmodelled = (node: Node): never => {
-  throw new Error(`Caddyfile: not modelled: ${node.words.join(" ") || "{…}"}. Teach tools/release/src/deploy/caddy.ts what it does before using it.`);
+  throw new Error(
+    `Caddyfile: not modelled: ${node.words.join(" ") || "{…}"}. Teach tools/release/src/deploy/caddy.ts what it does before using it.`,
+  );
 };
 
 /** Caddy's `path` matcher: exact, or with `*` as a prefix, suffix or substring; a `*` elsewhere does not cross a `/`. */
@@ -48,7 +52,10 @@ export function caddyPathMatches(pattern: string, path: string): boolean {
   if (stars === 1 && p.endsWith("*")) return s.startsWith(p.slice(0, -1));
   if (stars === 1 && p.startsWith("*")) return s.endsWith(p.slice(1));
   if (stars === 2 && p.startsWith("*") && p.endsWith("*")) return s.includes(p.slice(1, -1));
-  const body = p.split("*").map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("[^/]*");
+  const body = p
+    .split("*")
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
+    .join("[^/]*");
   return new RegExp(`^${body}$`).test(s);
 }
 
@@ -87,7 +94,8 @@ function headerPair(node: Node, words: readonly string[], matcher: Matcher, defe
 /** `file_server` alone, or `try_files {path} /index.html` then it. */
 function handleBody(node: Node, children: readonly Node[]): boolean {
   const [first, second, ...rest] = children;
-  const fileServer = (one: Node | undefined): boolean => one?.words.join(" ") === "file_server" && one.block === undefined;
+  const fileServer = (one: Node | undefined): boolean =>
+    one?.words.join(" ") === "file_server" && one.block === undefined;
   if (rest.length === 0 && second === undefined && fileServer(first)) return false;
   if (rest.length === 0 && first?.words.join(" ") === "try_files {path} /index.html" && fileServer(second)) return true;
   return unmodelled(node);
@@ -101,7 +109,8 @@ export function readCaddyfile(text: string): ReadonlyMap<string, CaddySite> {
   for (const node of nodes) {
     const [first = ""] = node.words;
     if (node.words.length === 0 && node.block !== undefined) {
-      for (const option of node.block) if (!["admin off", "auto_https off"].includes(option.words.join(" "))) unmodelled(option);
+      for (const option of node.block)
+        if (!["admin off", "auto_https off"].includes(option.words.join(" "))) unmodelled(option);
     } else if (/^\(.+\)$/.test(first) && node.block !== undefined) {
       snippets.set(first.slice(1, -1), node.block);
     } else if (/^:\d+$/.test(first) && node.words.length === 1 && node.block !== undefined) {
@@ -145,7 +154,12 @@ function readSite(directives: readonly Node[], snippets: ReadonlyMap<string, rea
       const matched = first.startsWith("@") || first.startsWith("/");
       const pair = matched ? args.slice(1) : args;
       headers.push(...headerPair(node, pair, matched ? matcherOf(node, first) : undefined, removes(pair)));
-    } else if (name === "handle_errors" && node.block !== undefined && args.length > 0 && args.every((one) => one === "404" || one === "405")) {
+    } else if (
+      name === "handle_errors" &&
+      node.block !== undefined &&
+      args.length > 0 &&
+      args.every((one) => one === "404" || one === "405")
+    ) {
       // A 404 and a 405, which is what the two hosts answer an absent file and a method other than GET with. Any other
       // status is not modelled; nor is a line that answers instead of setting a header.
       for (const line of node.block) {
@@ -160,7 +174,10 @@ function readSite(directives: readonly Node[], snippets: ReadonlyMap<string, rea
       }
     } else if (name === "handle" && node.block !== undefined && args.length <= 1) {
       const [first] = args;
-      const handle = { matcher: first === undefined ? undefined : matcherOf(node, first), tryFiles: handleBody(node, node.block) };
+      const handle = {
+        matcher: first === undefined ? undefined : matcherOf(node, first),
+        tryFiles: handleBody(node, node.block),
+      };
       // Caddy tries the handles that name a path before the one that names none; one bare handle, written last.
       if (fallback !== undefined) unmodelled(node);
       if (handle.matcher === undefined) fallback = handle;
@@ -176,7 +193,8 @@ function readSite(directives: readonly Node[], snippets: ReadonlyMap<string, rea
 /** What a site answers for a request, given the files under its root (each with a leading `/`). */
 export function caddyAnswer(site: CaddySite, request: string, files: ReadonlySet<string>, method = "GET"): Answer {
   const path = pathOf(request);
-  const matches = (matcher: Matcher): boolean => matcher === undefined || matcher.some((pattern) => caddyPathMatches(pattern, path));
+  const matches = (matcher: Matcher): boolean =>
+    matcher === undefined || matcher.some((pattern) => caddyPathMatches(pattern, path));
   // Headers are set on the request as it came, before a rewrite; an error response keeps only those not deferred.
   const headersAt = (status: number): Readonly<Record<string, string>> => {
     const sent = site.headers.filter((header) => matches(header.matcher) && (status < 400 || !header.deferred));
@@ -190,7 +208,9 @@ export function caddyAnswer(site: CaddySite, request: string, files: ReadonlySet
   if (handle === undefined) throw new Error(`Caddyfile: nothing handles ${path}`);
   const rewritten = handle.tryFiles && !files.has(path) && files.has("/index.html") ? "/index.html" : path;
   const target = rewritten.endsWith("/") ? `${rewritten}index.html` : rewritten;
-  if (files.has(target)) return { status: 200, body: target === "/index.html" ? "index" : "file", file: target, headers: headersAt(200) };
-  if ([...files].some((file) => file.startsWith(`${target}/`))) throw new Error(`Caddyfile: the redirect Caddy makes for the folder ${path} is not modelled`);
+  if (files.has(target))
+    return { status: 200, body: target === "/index.html" ? "index" : "file", file: target, headers: headersAt(200) };
+  if ([...files].some((file) => file.startsWith(`${target}/`)))
+    throw new Error(`Caddyfile: the redirect Caddy makes for the folder ${path} is not modelled`);
   return { status: 404, body: "empty", headers: headersAt(404) };
 }

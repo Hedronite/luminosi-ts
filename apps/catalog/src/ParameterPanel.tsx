@@ -1,15 +1,25 @@
 import type { ParameterField } from "@hedronite/lts-core";
 import { useState } from "react";
-import { accepts, formatParams, shownFields, structuralParams, withEdit, type Described, type Values } from "./paramFit";
+import {
+  accepts,
+  formatParams,
+  shownFields,
+  structuralParams,
+  withEdit,
+  type Described,
+  type Values,
+} from "./paramFit";
 import { writeParamsText } from "./paramsAddress";
 
-const input = "rounded-md border border-line bg-surface-raised px-2 py-1 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent aria-[invalid=true]:border-red-600";
+const input =
+  "rounded-md border border-line bg-surface-raised px-2 py-1 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent aria-[invalid=true]:border-red-600";
 const quiet = "text-xs text-fg-muted";
 const small =
   "rounded-md border border-line px-2 py-1 text-xs hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40";
 
 /** The decimals a step has, so a slider's value is not written as 0.30000000000000004. */
-const decimals = (step: number | undefined): number => (step === undefined ? 6 : Math.min(8, (String(step).split(".")[1] ?? "").length));
+const decimals = (step: number | undefined): number =>
+  step === undefined ? 6 : Math.min(8, (String(step).split(".")[1] ?? "").length);
 
 interface FieldProps {
   /** The id the visible label points at: the number input's. */
@@ -235,7 +245,9 @@ export interface ParameterPanelProps {
 }
 
 /** Parameter fields grouped by `group` in the order the groups first appear; those with no group come first. */
-function grouped(fields: readonly ParameterField[]): readonly (readonly [string | undefined, readonly ParameterField[]])[] {
+function grouped(
+  fields: readonly ParameterField[],
+): readonly (readonly [string | undefined, readonly ParameterField[]])[] {
   const groups = new Map<string | undefined, ParameterField[]>();
   for (const field of fields) groups.set(field.group, [...(groups.get(field.group) ?? []), field]);
   return [...groups].sort(([a], [b]) => (a === undefined ? 0 : 1) - (b === undefined ? 0 : 1));
@@ -254,7 +266,11 @@ export default function ParameterPanel({ described, assetId, noun, overrides, st
   const edit = (field: ParameterField, value: unknown): boolean => {
     if (value !== undefined && !accepts(described, field.key, value)) return false;
     writeParamsText(formatParams(withEdit(start, overrides, field.key, value)));
-    setNotice(structural.includes(field.key) ? `${field.label} is built into the ${noun}, so changing it rebuilds the ${noun}.` : "");
+    setNotice(
+      structural.includes(field.key)
+        ? `${field.label} is built into the ${noun}, so changing it rebuilds the ${noun}.`
+        : "",
+    );
     return true;
   };
   const changed = Object.keys(overrides).length > 0;

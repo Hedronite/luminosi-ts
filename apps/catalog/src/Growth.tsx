@@ -5,7 +5,13 @@ import { growth } from "./growthDays";
 const plural = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? "" : "s"}`;
 
 /** How the library grew: assets grouped by the day they were added, newest first. */
-export function Growth({ assets, onOpen }: { readonly assets: readonly AssetMeta[]; readonly onOpen: (meta: AssetMeta, trigger: HTMLElement) => void }) {
+export function Growth({
+  assets,
+  onOpen,
+}: {
+  readonly assets: readonly AssetMeta[];
+  readonly onOpen: (meta: AssetMeta, trigger: HTMLElement) => void;
+}) {
   const days = growth(assets, assetKinds);
   return (
     <section aria-labelledby="growth-title" className="mt-6">

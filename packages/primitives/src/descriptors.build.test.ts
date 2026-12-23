@@ -30,11 +30,24 @@ describe("primitive descriptors, built", () => {
 
   it("take the parameter's bounds from the schema", async () => {
     await expect(cube.build({ scale: 10 })).rejects.toThrow(z.ZodError);
-    expect(cube.fields).toEqual([expect.objectContaining({ key: "scale", label: "Size", type: "number", min: 0.25, max: 4, step: 0.05, default: 1, group: "Shape" })]);
+    expect(cube.fields).toEqual([
+      expect.objectContaining({
+        key: "scale",
+        label: "Size",
+        type: "number",
+        min: 0.25,
+        max: 4,
+        step: 0.05,
+        default: 1,
+        group: "Shape",
+      }),
+    ]);
   });
 
   it("write the snippet for the scale in use", () => {
-    expect(cube.snippets()[0]?.code).toContain('createPolyhedronGeometry(primitive("platonic-cube"));\nconst mesh = new Mesh(');
+    expect(cube.snippets()[0]?.code).toContain(
+      'createPolyhedronGeometry(primitive("platonic-cube"));\nconst mesh = new Mesh(',
+    );
     expect(cube.snippets({ scale: 1.5 })[0]?.code).toContain("geometry.scale(1.5, 1.5, 1.5);\nconst mesh = new Mesh(");
   });
 });

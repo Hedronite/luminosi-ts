@@ -11,7 +11,15 @@ import { Controls, GpuCounts, StageClock, StageFrame, StageHold, useMotion } fro
 import { useShaderClock } from "./shaderClock";
 
 // A smooth sphere: effects that read the surface's turn (toon bands, refraction, rims) need smooth normals.
-function EffectSphere({ id, palette, params }: { readonly id: string; readonly palette: ScenePalette; readonly params: Readonly<Record<string, unknown>> | undefined }) {
+function EffectSphere({
+  id,
+  palette,
+  params,
+}: {
+  readonly id: string;
+  readonly palette: ScenePalette;
+  readonly params: Readonly<Record<string, unknown>> | undefined;
+}) {
   const geometry = useMemo(() => new SphereGeometry(0.95, 64, 32), []);
   useEffect(
     () => () => {
@@ -32,7 +40,10 @@ function EffectSphere({ id, palette, params }: { readonly id: string; readonly p
 /** Stripes behind the sphere, for effects that show what's behind them (refraction, hologram). */
 function Backdrop({ palette }: { readonly palette: ScenePalette }) {
   const invalidate = useThree((state) => state.invalidate);
-  const resources = useMemo(() => ({ geometry: new BoxGeometry(0.22, 4, 0.02), light: new MeshBasicMaterial(), dark: new MeshBasicMaterial() }), []);
+  const resources = useMemo(
+    () => ({ geometry: new BoxGeometry(0.22, 4, 0.02), light: new MeshBasicMaterial(), dark: new MeshBasicMaterial() }),
+    [],
+  );
   // The stripes take the look's colors, written in place when the look changes.
   useEffect(() => {
     resources.light.color.set(palette.accent);
@@ -50,7 +61,13 @@ function Backdrop({ palette }: { readonly palette: ScenePalette }) {
   return (
     <group position={[0, 0, -1.4]} rotation={[0, 0, 0.35]}>
       {Array.from({ length: 11 }, (_, i) => (
-        <mesh key={i} geometry={resources.geometry} material={i % 2 === 0 ? resources.light : resources.dark} position={[(i - 5) * 0.44, 0, 0]} dispose={null} />
+        <mesh
+          key={i}
+          geometry={resources.geometry}
+          material={i % 2 === 0 ? resources.light : resources.dark}
+          position={[(i - 5) * 0.44, 0, 0]}
+          dispose={null}
+        />
       ))}
     </group>
   );
@@ -62,15 +79,35 @@ function Backdrop({ palette }: { readonly palette: ScenePalette }) {
  * off screen, or in a hidden tab, not at all. `params` is every parameter in force (the panel's edits and the address's `?params=` over the defaults):
  * a change of it moves the shader live. `epoch` counts the times a parameter with no default was cleared, which only a new build can undo.
  */
-export function ShaderViewport({ meta, palette, params, epoch }: { readonly meta: AssetMeta; readonly palette: ScenePalette; readonly params: Readonly<Record<string, unknown>>; readonly epoch: number }) {
+export function ShaderViewport({
+  meta,
+  palette,
+  params,
+  epoch,
+}: {
+  readonly meta: AssetMeta;
+  readonly palette: ScenePalette;
+  readonly params: Readonly<Record<string, unknown>>;
+  readonly epoch: number;
+}) {
   const group = useRef<HTMLDivElement>(null);
   const clock = useRef(0);
   const { clock: shaderClock, write: writeShaderTime } = useShaderClock();
   const motion = useMotion(isEffectId(meta.id) && effectInfo[meta.id].animated === true);
   const shown = useStageShown(group);
   return (
-    <StageFrame group={group} motion={motion} label={`${meta.name}, a shader on a sphere.`} className="h-72 w-full" testId="viewport">
-      <WebGPUCanvas frameloop={stageFrameloop(shown, motion.still)} dpr={[1, 2]} camera={{ position: [0, 0, 3.4], fov: 35 }}>
+    <StageFrame
+      group={group}
+      motion={motion}
+      label={`${meta.name}, a shader on a sphere.`}
+      className="h-72 w-full"
+      testId="viewport"
+    >
+      <WebGPUCanvas
+        frameloop={stageFrameloop(shown, motion.still)}
+        dpr={[1, 2]}
+        camera={{ position: [0, 0, 3.4], fov: 35 }}
+      >
         <WakeOnShow shown={shown} />
         <StudioLights />
         <Controls keys={group} />

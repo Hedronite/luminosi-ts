@@ -2,7 +2,19 @@ import type { SceneNode } from "@hedronite/lts-scene";
 import fc from "fast-check";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { axes, fromField, groups, nudged, readField, shown, toField, TransformPanel, withAxis, type Axis, type Group } from "./TransformPanel";
+import {
+  axes,
+  fromField,
+  groups,
+  nudged,
+  readField,
+  shown,
+  toField,
+  TransformPanel,
+  withAxis,
+  type Axis,
+  type Group,
+} from "./TransformPanel";
 
 const node = (over: Partial<SceneNode> = {}): SceneNode => ({
   id: "n1",
@@ -14,11 +26,22 @@ const node = (over: Partial<SceneNode> = {}): SceneNode => ({
   ...over,
 });
 
-const markup = (current: SceneNode | null, label?: string): string => renderToStaticMarkup(<TransformPanel node={current} {...(label === undefined ? {} : { label })} onChange={() => undefined} onGestureEnd={() => undefined} />);
+const markup = (current: SceneNode | null, label?: string): string =>
+  renderToStaticMarkup(
+    <TransformPanel
+      node={current}
+      {...(label === undefined ? {} : { label })}
+      onChange={() => undefined}
+      onGestureEnd={() => undefined}
+    />,
+  );
 
 /** Each field of a rendered panel: its id, and the text of the label that points at it. */
 function fieldsOf(html: string): { readonly id: string; readonly label: string }[] {
-  const labels = [...html.matchAll(/<label for="([^"]+)"[^>]*>([^<]*)<\/label>/g)].map((match) => ({ id: match[1] ?? "", label: match[2] ?? "" }));
+  const labels = [...html.matchAll(/<label for="([^"]+)"[^>]*>([^<]*)<\/label>/g)].map((match) => ({
+    id: match[1] ?? "",
+    label: match[2] ?? "",
+  }));
   const inputs = [...html.matchAll(/<input id="([^"]+)"/g)].map((match) => match[1] ?? "");
   expect(inputs).toEqual(labels.map((each) => each.id));
   return labels;
@@ -27,7 +50,17 @@ function fieldsOf(html: string): { readonly id: string; readonly label: string }
 describe("TransformPanel", () => {
   it("has a labelled number field for each axis of the position, the rotation and the scale, and says rotation is in degrees", () => {
     const html = markup(node(), "Cube, satin");
-    expect(fieldsOf(html).map((each) => each.label)).toEqual(["Position X", "Position Y", "Position Z", "Rotation X", "Rotation Y", "Rotation Z", "Scale X", "Scale Y", "Scale Z"]);
+    expect(fieldsOf(html).map((each) => each.label)).toEqual([
+      "Position X",
+      "Position Y",
+      "Position Z",
+      "Rotation X",
+      "Rotation Y",
+      "Rotation Z",
+      "Scale X",
+      "Scale Y",
+      "Scale Z",
+    ]);
     expect(html).toContain("Rotation (degrees)");
     expect(html.match(/<input [^>]*type="number"/g)).toHaveLength(9);
     expect(html).toContain("Transform: Cube, satin");
@@ -62,7 +95,8 @@ describe("what a field says to the document", () => {
         expect(Object.keys(change)).toEqual([group]);
         const changed = change[group];
         expect(changed?.[axis]).toBe(fromField(group, 7));
-        for (const other of axes.filter((each) => each !== axis)) expect(Object.is(changed?.[other], start[group][other])).toBe(true);
+        for (const other of axes.filter((each) => each !== axis))
+          expect(Object.is(changed?.[other], start[group][other])).toBe(true);
       }
     }
   });
@@ -92,7 +126,9 @@ describe("what a field says to the document", () => {
     expect(readField(" -3e2 ")).toBe(-300);
     // "1." is the number 1 on its way to 1.5: it reads, and the field keeps the text until it loses focus.
     expect(readField("1.")).toBe(1);
-    expect(["", " ", "-", "e", "abc", "Infinity", "NaN", "1,5"].map((text) => readField(text))).toEqual(Array(8).fill(undefined));
+    expect(["", " ", "-", "e", "abc", "Infinity", "NaN", "1,5"].map((text) => readField(text))).toEqual(
+      Array(8).fill(undefined),
+    );
     expect(shown(0.1 + 0.2)).toBe("0.3");
     expect(shown(17.188733853924695)).toBe("17.188734");
   });
@@ -104,7 +140,10 @@ describe("the arrow keys", () => {
   it("move a position by a tenth, a rotation by a degree and a scale by a tenth, up and down", () => {
     expect(nudged(start, "position", 0, 1).position?.[0]).toBeCloseTo(1.35, 12);
     expect(nudged(start, "position", 0, -1).position?.[0]).toBeCloseTo(1.15, 12);
-    expect(toField("rotation", nudged(start, "rotation", 1, 1).rotation?.[1] ?? Number.NaN)).toBeCloseTo(toField("rotation", 0.5) + 1, 9);
+    expect(toField("rotation", nudged(start, "rotation", 1, 1).rotation?.[1] ?? Number.NaN)).toBeCloseTo(
+      toField("rotation", 0.5) + 1,
+      9,
+    );
     expect(nudged(start, "scale", 2, -1).scale?.[2]).toBeCloseTo(2.9, 12);
   });
 
@@ -116,14 +155,19 @@ describe("the arrow keys", () => {
 
   it("do not drift: ten steps up and ten down are the number they began at, within 1e-9, on every axis", () => {
     fc.assert(
-      fc.property(fc.double({ min: -50, max: 50, noNaN: true }), fc.constantFrom<Group>("position", "rotation", "scale"), fc.constantFrom<Axis>(0, 1, 2), (value, group, axis) => {
-        let current = node({ [group]: [value, value, value] });
-        for (const direction of [...Array<1>(10).fill(1), ...Array<-1>(10).fill(-1)]) {
-          const change = nudged(current, group, axis, direction);
-          current = { ...current, ...change };
-        }
-        expect(Math.abs(current[group][axis] - value)).toBeLessThan(1e-9);
-      }),
+      fc.property(
+        fc.double({ min: -50, max: 50, noNaN: true }),
+        fc.constantFrom<Group>("position", "rotation", "scale"),
+        fc.constantFrom<Axis>(0, 1, 2),
+        (value, group, axis) => {
+          let current = node({ [group]: [value, value, value] });
+          for (const direction of [...Array<1>(10).fill(1), ...Array<-1>(10).fill(-1)]) {
+            const change = nudged(current, group, axis, direction);
+            current = { ...current, ...change };
+          }
+          expect(Math.abs(current[group][axis] - value)).toBeLessThan(1e-9);
+        },
+      ),
     );
   });
 });

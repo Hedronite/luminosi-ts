@@ -18,7 +18,12 @@ afterAll(() => {
 });
 
 /** A picture of one color, with `plant` pixels (index to RGBA) set to another. */
-function picture(width: number, height: number, color: readonly [number, number, number, number], plant: ReadonlyMap<number, readonly [number, number, number, number]> = new Map()): Picture {
+function picture(
+  width: number,
+  height: number,
+  color: readonly [number, number, number, number],
+  plant: ReadonlyMap<number, readonly [number, number, number, number]> = new Map(),
+): Picture {
   const rgba = new Uint8Array(width * height * 4);
   for (let pixel = 0; pixel < width * height; pixel += 1) rgba.set(plant.get(pixel) ?? color, pixel * 4);
   return { width, height, rgba };
@@ -62,8 +67,16 @@ describe("renderScene before any browser starts", () => {
   const options = { document: "{}", out: join(scratch, "out.png") };
 
   it("refuses a side over the cap as a usage error, and says so before it looks for a build", async () => {
-    expect(await renderScene({ ...options, width: 4096 }, paths, diskFiles)).toMatchObject({ ok: false, kind: "usage", exit: 2 });
-    expect(await renderScene({ ...options, height: 4096 }, paths, diskFiles)).toMatchObject({ ok: false, kind: "usage", exit: 2 });
+    expect(await renderScene({ ...options, width: 4096 }, paths, diskFiles)).toMatchObject({
+      ok: false,
+      kind: "usage",
+      exit: 2,
+    });
+    expect(await renderScene({ ...options, height: 4096 }, paths, diskFiles)).toMatchObject({
+      ok: false,
+      kind: "usage",
+      exit: 2,
+    });
   });
 
   it("says not_built when the catalog has no still page", async () => {
@@ -79,14 +92,28 @@ describe("renderScene and a path that is there", () => {
   writeFileSync(taken, "a picture");
 
   it("refuses it as exists before anything is drawn, and leaves it as it was", async () => {
-    expect(await renderScene({ document: "{}", out: taken }, paths, diskFiles)).toMatchObject({ ok: false, kind: "exists", exit: 1, error: "that file exists; name a new path, or pass --force to replace it" });
-    expect(await renderScene({ document: "{}", out: taken, force: false }, paths, diskFiles)).toMatchObject({ ok: false, kind: "exists" });
+    expect(await renderScene({ document: "{}", out: taken }, paths, diskFiles)).toMatchObject({
+      ok: false,
+      kind: "exists",
+      exit: 1,
+      error: "that file exists; name a new path, or pass --force to replace it",
+    });
+    expect(await renderScene({ document: "{}", out: taken, force: false }, paths, diskFiles)).toMatchObject({
+      ok: false,
+      kind: "exists",
+    });
     expect(readFileSync(taken, "utf8")).toBe("a picture");
   });
 
   it("goes on when force is set (here as far as the missing build), and when the path is new", async () => {
-    expect(await renderScene({ document: "{}", out: taken, force: true }, paths, diskFiles)).toMatchObject({ ok: false, kind: "not_built" });
-    expect(await renderScene({ document: "{}", out: join(scratch, "new.png") }, paths, diskFiles)).toMatchObject({ ok: false, kind: "not_built" });
+    expect(await renderScene({ document: "{}", out: taken, force: true }, paths, diskFiles)).toMatchObject({
+      ok: false,
+      kind: "not_built",
+    });
+    expect(await renderScene({ document: "{}", out: join(scratch, "new.png") }, paths, diskFiles)).toMatchObject({
+      ok: false,
+      kind: "not_built",
+    });
   });
 });
 
@@ -127,21 +154,51 @@ describe("the render row of the scene table", () => {
   it("reads the document like every scene operation does, so a bad one is refused with its place before any browser starts", async () => {
     const bad = join(scratch, "bad.json");
     writeFileSync(bad, '{ "format": ');
-    expect(await sceneCommand(["render", bad, "--out", out])).toMatchObject({ ok: false, kind: "invalid", exit: 1, command: "scene render" });
-    expect(await sceneCommand(["render", join(scratch, "missing.json"), "--out", out])).toMatchObject({ ok: false, command: "scene render" });
+    expect(await sceneCommand(["render", bad, "--out", out])).toMatchObject({
+      ok: false,
+      kind: "invalid",
+      exit: 1,
+      command: "scene render",
+    });
+    expect(await sceneCommand(["render", join(scratch, "missing.json"), "--out", out])).toMatchObject({
+      ok: false,
+      command: "scene render",
+    });
   });
 
   it("answers a side that is not digits, or not a side, and a path that is there without force, from the flag or the field", async () => {
-    expect(await sceneCommand(["render", fixture, "--out", out, "--width", "wide"])).toMatchObject({ ok: false, kind: "usage", exit: 2, command: "scene render" });
-    expect(await sceneCommand(["render", fixture, "--out", out, "--width", "4096"])).toMatchObject({ ok: false, kind: "usage", exit: 2 });
-    expect(await sceneCommand(["render", fixture])).toMatchObject({ ok: false, kind: "usage", error: "out is required" });
+    expect(await sceneCommand(["render", fixture, "--out", out, "--width", "wide"])).toMatchObject({
+      ok: false,
+      kind: "usage",
+      exit: 2,
+      command: "scene render",
+    });
+    expect(await sceneCommand(["render", fixture, "--out", out, "--width", "4096"])).toMatchObject({
+      ok: false,
+      kind: "usage",
+      exit: 2,
+    });
+    expect(await sceneCommand(["render", fixture])).toMatchObject({
+      ok: false,
+      kind: "usage",
+      error: "out is required",
+    });
     const taken = join(scratch, "row-taken.png");
     writeFileSync(taken, "a picture");
-    expect(await sceneCommand(["render", fixture, "--out", taken])).toMatchObject({ ok: false, kind: "exists", exit: 1, command: "scene render" });
+    expect(await sceneCommand(["render", fixture, "--out", taken])).toMatchObject({
+      ok: false,
+      kind: "exists",
+      exit: 1,
+      command: "scene render",
+    });
     expect(readFileSync(taken, "utf8")).toBe("a picture");
     const row = operationNamed("render");
     const ctx = await nodeContext();
-    expect(await row?.run({ document: fixture, out, height: 4096 }, ctx)).toMatchObject({ ok: false, kind: "usage", exit: 2 });
+    expect(await row?.run({ document: fixture, out, height: 4096 }, ctx)).toMatchObject({
+      ok: false,
+      kind: "usage",
+      exit: 2,
+    });
     expect(await row?.run({ document: fixture, out, height: 0 }, ctx)).toMatchObject({ ok: false, kind: "usage" });
     expect(await row?.run({ document: fixture, out, depth: 1 }, ctx)).toMatchObject({ ok: false, kind: "usage" });
   });
@@ -176,14 +233,21 @@ function pngOf(width: number, height: number): Buffer {
   header.set([8, 6, 0, 0, 0], 8);
   const rows = Buffer.alloc((width * 4 + 1) * height);
   for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) rows.set(x === 0 && y === 0 ? [200, 10, 10, 255] : background, y * (width * 4 + 1) + 1 + x * 4);
+    for (let x = 0; x < width; x += 1)
+      rows.set(x === 0 && y === 0 ? [200, 10, 10, 255] : background, y * (width * 4 + 1) + 1 + x * 4);
   }
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header), chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(rows)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
 }
 
 describe("renderScene writes through the files it is given", () => {
   const stage: Stage = { still: "ready", frames: 2, renderer: "a test renderer", error: "" };
-  const drawnAs: DrawFrame = (_options, _paths, size) => Promise.resolve({ png: pngOf(size.width, size.height), stage });
+  const drawnAs: DrawFrame = (_options, _paths, size) =>
+    Promise.resolve({ png: pngOf(size.width, size.height), stage });
   const world = () => {
     const base = realpathSync.native(mkdtempSync(join(scratch, "world-")));
     mkdirSync(join(base, "apps/catalog/dist"), { recursive: true });
@@ -215,7 +279,10 @@ describe("renderScene writes through the files it is given", () => {
     const { files, calls } = watched(diskFiles);
     const out = join(base, "frame.png");
     const result = await renderScene({ document: "{}", out, width: 16, height: 12 }, paths, files, drawnAs);
-    expect(result).toMatchObject({ ok: true, data: { out, width: 16, height: 12, renderer: "a test renderer", frames: 2 } });
+    expect(result).toMatchObject({
+      ok: true,
+      data: { out, width: 16, height: 12, renderer: "a test renderer", frames: 2 },
+    });
     expect(calls).toEqual(["exists", `writeBytes force=false ${String(pngOf(16, 12).length)} bytes`]);
     expect(readFileSync(out)).toEqual(pngOf(16, 12));
   });
@@ -226,7 +293,14 @@ describe("renderScene writes through the files it is given", () => {
     const result = await renderScene({ document: "{}", out, width: 16, height: 12 }, paths, diskFiles, drawnAs);
     const png = pngOf(16, 12);
     // The envelope as it was before the write went through the files: the same fields, in the same order.
-    const before = ok("render", { out: resolve(out), width: 16, height: 12, sha256: createHash("sha256").update(png).digest("hex"), renderer: "a test renderer", frames: 2 });
+    const before = ok("render", {
+      out: resolve(out),
+      width: 16,
+      height: 12,
+      sha256: createHash("sha256").update(png).digest("hex"),
+      renderer: "a test renderer",
+      frames: 2,
+    });
     expect(JSON.stringify(result)).toBe(JSON.stringify(before));
     expect(readFileSync(out)).toEqual(png);
   });
@@ -235,7 +309,12 @@ describe("renderScene writes through the files it is given", () => {
     const { base, paths } = world();
     const root = join(base, "root");
     mkdirSync(root);
-    const result = await renderScene({ document: "{}", out: join(root, "frames", "frame.png"), width: 16, height: 12 }, paths, rootFiles([root], true), drawnAs);
+    const result = await renderScene(
+      { document: "{}", out: join(root, "frames", "frame.png"), width: 16, height: 12 },
+      paths,
+      rootFiles([root], true),
+      drawnAs,
+    );
     expect(result).toMatchObject({ ok: false, kind: "failed" });
     expect(() => readFileSync(join(root, "frames", "frame.png"))).toThrow();
     expect(() => readFileSync(join(root, "frames"))).toThrow();
@@ -246,24 +325,36 @@ describe("renderScene writes through the files it is given", () => {
     const { files, calls } = watched(diskFiles);
     const out = join(base, "frame.png");
     writeFileSync(out, "old");
-    expect(await renderScene({ document: "{}", out, width: 16, height: 12, force: true }, paths, files, drawnAs)).toMatchObject({ ok: true });
+    expect(
+      await renderScene({ document: "{}", out, width: 16, height: 12, force: true }, paths, files, drawnAs),
+    ).toMatchObject({ ok: true });
     expect(calls).toEqual([`writeBytes force=true ${String(pngOf(16, 12).length)} bytes`]);
     expect(readFileSync(out)).toEqual(pngOf(16, 12));
   });
 
   it("writes nothing itself: files that refuse the write leave nothing at the path, and their failure is the answer", async () => {
     const { base, paths } = world();
-    const refusing: Files = { ...diskFiles, writeBytes: () => ({ ok: false, failure: { kind: "no_root", error: "not under a root" } }) };
+    const refusing: Files = {
+      ...diskFiles,
+      writeBytes: () => ({ ok: false, failure: { kind: "no_root", error: "not under a root" } }),
+    };
     const out = join(base, "frame.png");
-    expect(await renderScene({ document: "{}", out, width: 16, height: 12 }, paths, refusing, drawnAs)).toMatchObject({ ok: false, kind: "no_root", error: "not under a root" });
+    expect(await renderScene({ document: "{}", out, width: 16, height: 12 }, paths, refusing, drawnAs)).toMatchObject({
+      ok: false,
+      kind: "no_root",
+      error: "not under a root",
+    });
     expect(() => readFileSync(out)).toThrow();
   });
 
   it("writes no frame that was refused, and does not ask the files for it", async () => {
     const { base, paths } = world();
     const { files, calls } = watched(diskFiles);
-    const blank: DrawFrame = (_options, _paths, size) => Promise.resolve({ png: pngOf(size.width + 1, size.height), stage });
-    expect(await renderScene({ document: "{}", out: join(base, "frame.png"), width: 16, height: 12 }, paths, files, blank)).toMatchObject({ ok: false, kind: "failed" });
+    const blank: DrawFrame = (_options, _paths, size) =>
+      Promise.resolve({ png: pngOf(size.width + 1, size.height), stage });
+    expect(
+      await renderScene({ document: "{}", out: join(base, "frame.png"), width: 16, height: 12 }, paths, files, blank),
+    ).toMatchObject({ ok: false, kind: "failed" });
     expect(calls).toEqual(["exists"]);
   });
 
@@ -280,7 +371,12 @@ describe("renderScene writes through the files it is given", () => {
         return drawnAs(options, drawPaths, size, command);
       };
       // eslint-disable-next-line no-await-in-loop -- one world per case
-      const result = await renderScene({ document: "{}", out, width: 16, height: 12, force }, paths, rootFiles([root], true), swapping);
+      const result = await renderScene(
+        { document: "{}", out, width: 16, height: 12, force },
+        paths,
+        rootFiles([root], true),
+        swapping,
+      );
       expect(result).toMatchObject({ ok: false, kind: "no_root" });
       expect(readFileSync(outside, "utf8")).toBe("untouched");
     }

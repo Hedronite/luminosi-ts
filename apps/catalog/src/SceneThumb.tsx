@@ -9,7 +9,15 @@ export function SceneThumb({ id, size }: { readonly id: SceneKitId; readonly siz
       {sceneKit(id).placements.map((p) => {
         const extent = p.scale * 2.4;
         return (
-          <svg key={`${p.primitive}-${String(p.position[0])}`} x={p.position[0] - extent / 2} y={-p.position[1] - extent / 2} width={extent} height={extent} viewBox="-1.2 -1.2 2.4 2.4" overflow="visible">
+          <svg
+            key={`${p.primitive}-${String(p.position[0])}`}
+            x={p.position[0] - extent / 2}
+            y={-p.position[1] - extent / 2}
+            width={extent}
+            height={extent}
+            viewBox="-1.2 -1.2 2.4 2.4"
+            overflow="visible"
+          >
             <Wireframe shape={primitive(p.primitive)} size={extent} />
           </svg>
         );

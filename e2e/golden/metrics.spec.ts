@@ -7,7 +7,13 @@ const SIZE = 512;
 const BACKGROUND = 245;
 
 /** A background-coloured picture with a filled rectangle of `color` at (x, y). */
-function picture(rectangle?: { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly color: readonly [number, number, number] }): Picture {
+function picture(rectangle?: {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly color: readonly [number, number, number];
+}): Picture {
   const rgba = new Uint8Array(SIZE * SIZE * 4).fill(BACKGROUND);
   for (let at = 3; at < rgba.length; at += 4) rgba[at] = 255;
   if (rectangle !== undefined) {
@@ -47,7 +53,9 @@ test("a named asset has its own loose bar, and the common bar holds for every ot
   const golden = picture(subject);
   // Every other pixel one step lighter: a tone distance of 0.5, past the common bar (0.28) and inside ascii's.
   const grainy = picture(subject);
-  for (let pixel = 0; pixel < SIZE * SIZE; pixel += 2) for (let channel = 0; channel < 3; channel += 1) grainy.rgba[pixel * 4 + channel] = (grainy.rgba[pixel * 4 + channel] ?? 0) + 1;
+  for (let pixel = 0; pixel < SIZE * SIZE; pixel += 2)
+    for (let channel = 0; channel < 3; channel += 1)
+      grainy.rgba[pixel * 4 + channel] = (grainy.rgba[pixel * 4 + channel] ?? 0) + 1;
   const grain = looseDistance(grainy, golden);
   expect(grain.tone).toBeCloseTo(0.5, 5);
   expect(looseFails(grain, "any other asset")).toBe(true);

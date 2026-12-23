@@ -81,9 +81,7 @@ function mapRaw(doc: DtcgDocument): RawPreset {
     category,
     ...(meta["preset.scheme"] === undefined ? {} : { scheme: meta["preset.scheme"] }),
     ...(meta["preset.credit"] === undefined ? {} : { credit: meta["preset.credit"] }),
-    ...(meta["preset.generated.seed"] === undefined
-      ? {}
-      : { generated: { seed: meta["preset.generated.seed"] } }),
+    ...(meta["preset.generated.seed"] === undefined ? {} : { generated: { seed: meta["preset.generated.seed"] } }),
     light: {
       surface: readColor(doc.light.surface),
       surfaceRaised: readColor(doc.light.surfaceRaised),

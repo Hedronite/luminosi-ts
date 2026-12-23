@@ -79,7 +79,11 @@ type ClipboardCase = "absent" | "rejects" | "throws";
  * Breaks the async clipboard API three ways: absent (a page on plain http:// has no navigator.clipboard),
  * or present and refusing the write, by a rejected promise (permission denied, page not focused) or a throw.
  */
-const breakClipboard = async (page: Page, clipboard: ClipboardCase, execCommand: "works" | "refused"): Promise<void> => {
+const breakClipboard = async (
+  page: Page,
+  clipboard: ClipboardCase,
+  execCommand: "works" | "refused",
+): Promise<void> => {
   await page.addInitScript(
     ({ clipboard: mode, execCommand: exec }) => {
       const refuse = {
@@ -97,7 +101,8 @@ const breakClipboard = async (page: Page, clipboard: ClipboardCase, execCommand:
       // What the page asked the browser to copy: the selection of the focused textarea at the moment of the copy.
       document.addEventListener("copy", () => {
         const element = document.activeElement;
-        if (element instanceof HTMLTextAreaElement) copied.push(element.value.slice(element.selectionStart, element.selectionEnd));
+        if (element instanceof HTMLTextAreaElement)
+          copied.push(element.value.slice(element.selectionStart, element.selectionEnd));
       });
       if (exec === "refused") Object.defineProperty(document, "execCommand", { value: () => false });
     },
@@ -109,7 +114,8 @@ const quietPage = (page: Page): string[] => {
   const problems: string[] = [];
   page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
   page.on("console", (message) => {
-    if (message.type() === "error" || message.type() === "warning") problems.push(`${message.type()}: ${message.text()}`);
+    if (message.type() === "error" || message.type() === "warning")
+      problems.push(`${message.type()}: ${message.text()}`);
   });
   return problems;
 };
@@ -136,7 +142,9 @@ for (const [clipboard, when] of brokenClipboards) {
     expect(problems).toEqual([]);
   });
 
-  test(`when ${when} and the browser refuses the older route too, the text is selected for a copy by hand, with a clean console`, async ({ page }) => {
+  test(`when ${when} and the browser refuses the older route too, the text is selected for a copy by hand, with a clean console`, async ({
+    page,
+  }) => {
     await breakClipboard(page, clipboard, "refused");
     const problems = quietPage(page);
     await page.goto("/?asset=arrow-right");
@@ -149,9 +157,17 @@ for (const [clipboard, when] of brokenClipboards) {
     await expect(box).toBeVisible();
     await expect(box).toBeFocused();
     await expect(box).toHaveValue(/import \{ ArrowRight \} from "@hedronite\/lts-icons\/react";/);
-    expect(await box.evaluate((element) => (element instanceof HTMLTextAreaElement ? element.selectionStart === 0 && element.selectionEnd === element.value.length : false))).toBe(true);
+    expect(
+      await box.evaluate((element) =>
+        element instanceof HTMLTextAreaElement
+          ? element.selectionStart === 0 && element.selectionEnd === element.value.length
+          : false,
+      ),
+    ).toBe(true);
     const results = await new AxeBuilder({ page }).analyze();
-    expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+    expect(
+      results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id),
+    ).toEqual([]);
     // Escape ends it and hands focus back to the button, without closing the dialog.
     await page.keyboard.press("Escape");
     await expect(box).toBeHidden();
@@ -165,7 +181,10 @@ test("a deep link opens its asset", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Moon" })).toBeVisible();
 });
 
-for (const [name, path] of [["gallery", "/"], ["detail dialog", "/?asset=cube"]] as const) {
+for (const [name, path] of [
+  ["gallery", "/"],
+  ["detail dialog", "/?asset=cube"],
+] as const) {
   test(`the ${name} has no serious or critical accessibility violations`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -182,13 +201,16 @@ test("the look switcher swaps the token preset and keeps contrast", async ({ pag
   await expect(page.locator("html")).toHaveAttribute("data-preset", "hedronite");
   await expect(look).toHaveValue("hedronite");
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual(
+    [],
+  );
 });
 
 test("a paired look follows the viewer's scheme", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Look").selectOption("catppuccin");
-  const surface = (): Promise<string> => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--lts-surface").trim());
+  const surface = (): Promise<string> =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--lts-surface").trim());
   await page.emulateMedia({ colorScheme: "light" });
   await expect.poll(surface).toBe("#eff1f5");
   await page.emulateMedia({ colorScheme: "dark" });
@@ -211,9 +233,15 @@ test("looks are grouped by category, and a one-scheme look keeps its scheme", as
   await look.selectOption("tokyo-night");
   await expect(page.locator("html")).toHaveAttribute("data-preset", "tokyo-night");
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--lts-surface").trim())).toBe("#1a1b26");
+  await expect
+    .poll(() =>
+      page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--lts-surface").trim()),
+    )
+    .toBe("#1a1b26");
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual(
+    [],
+  );
 });
 
 test("a primitive opens in an interactive 3D viewport", async ({ page }) => {
@@ -261,7 +289,12 @@ test("stepping through 3D assets frees each geometry it replaces", async ({ page
   }
   // Back at the first asset. The stage may have been mounted again on the way, so its counters can be missing until it reports: the wait is on them.
   await expect(page.getByRole("dialog")).toContainText(position(1, total), { timeout: STAGE_WAIT });
-  await expect.poll(async () => Number(await viewport.getAttribute("data-gpu-geometries")), { message: "the geometry count is back at the first asset's", timeout: STAGE_WAIT }).toBe(baseline);
+  await expect
+    .poll(async () => Number(await viewport.getAttribute("data-gpu-geometries")), {
+      message: "the geometry count is back at the first asset's",
+      timeout: STAGE_WAIT,
+    })
+    .toBe(baseline);
 });
 
 for (const [id, name] of [
@@ -376,7 +409,9 @@ test("the embed page draws a spec framed into the box it is given", async ({ pag
   expect(errors).toEqual([]);
 });
 
-test("the embed page shows the glass its background, paints the page colour exactly, and no edge fringe", async ({ page }) => {
+test("the embed page shows the glass its background, paints the page colour exactly, and no edge fringe", async ({
+  page,
+}) => {
   // The glass block is drawn turned (yaw 20, pitch 10), so its silhouette has antialiased edges. Its interior
   // is what transmission makes of the background: bright on white, dark on black, between them on grey. The
   // page paints `bg` exactly outside it, and nothing at an edge is brighter than the pixels either side of it
@@ -392,7 +427,9 @@ test("the embed page shows the glass its background, paints the page colour exac
   };
   await page.route("**/glass-spec.json", (route) => route.fulfill({ json: spec }));
   const shoot = async (background: string): Promise<ReturnType<typeof decodePng>> => {
-    await page.goto(`/embed.html?spec=/glass-spec.json&width=360&height=360&yaw=20&pitch=10&bg=${encodeURIComponent(background)}`);
+    await page.goto(
+      `/embed.html?spec=/glass-spec.json&width=360&height=360&yaw=20&pitch=10&bg=${encodeURIComponent(background)}`,
+    );
     await expect
       .poll(
         () =>
@@ -410,7 +447,8 @@ test("the embed page shows the glass its background, paints the page colour exac
     const at = (y * frame.width + x) * 4;
     return [frame.rgba[at] ?? 0, frame.rgba[at + 1] ?? 0, frame.rgba[at + 2] ?? 0];
   };
-  const luminance = (rgb: readonly number[]): number => 0.2126 * (rgb[0] ?? 0) + 0.7152 * (rgb[1] ?? 0) + 0.0722 * (rgb[2] ?? 0);
+  const luminance = (rgb: readonly number[]): number =>
+    0.2126 * (rgb[0] ?? 0) + 0.7152 * (rgb[1] ?? 0) + 0.0722 * (rgb[2] ?? 0);
   const backgrounds = [
     { colour: "#ffffff", rgb: [255, 255, 255] as const },
     { colour: "#808080", rgb: [128, 128, 128] as const },
@@ -432,22 +470,32 @@ test("the embed page shows the glass its background, paints the page colour exac
     return frame === undefined ? Number.NaN : interior(frame);
   });
   // The glass reads the background: white far above black, grey between them.
-  expect((white ?? 0) - (black ?? 0), "the glass transmits the background (interior luminance, white against black)").toBeGreaterThan(50);
+  expect(
+    (white ?? 0) - (black ?? 0),
+    "the glass transmits the background (interior luminance, white against black)",
+  ).toBeGreaterThan(50);
   expect(grey ?? 0, "grey sits between white and black").toBeLessThan(white ?? 0);
   expect(grey ?? 0, "grey sits between white and black").toBeGreaterThan(black ?? 0);
   for (const background of backgrounds) {
     const frame = frames.get(background.colour);
     if (frame === undefined) throw new Error(`no frame for ${background.colour}`);
-    const at = (x: number, y: number): number => (x < 0 || y < 0 || x >= frame.width || y >= frame.height ? Number.NaN : luminance(pixel(frame, x, y)));
+    const at = (x: number, y: number): number =>
+      x < 0 || y < 0 || x >= frame.width || y >= frame.height ? Number.NaN : luminance(pixel(frame, x, y));
     // The page's background, untouched, at the corners of the frame.
-    for (const [x, y] of [[1, 1], [frame.width - 2, 1], [1, frame.height - 2], [frame.width - 2, frame.height - 2]] as const) {
+    for (const [x, y] of [
+      [1, 1],
+      [frame.width - 2, 1],
+      [1, frame.height - 2],
+      [frame.width - 2, frame.height - 2],
+    ] as const) {
       expect(pixel(frame, x, y), `${background.colour} background`).toEqual([...background.rgb]);
     }
     // The edge ring: pixels within three of the background. Nothing there may stand above the pixels two
     // either side of it — that is the antialiasing overshoot a double-added page colour leaves.
     const backgroundLuminance = at(1, 1);
     const nearBackground = (x: number, y: number): boolean => {
-      for (let dy = -3; dy <= 3; dy += 1) for (let dx = -3; dx <= 3; dx += 1) if (Math.abs(at(x + dx, y + dy) - backgroundLuminance) <= 3) return true;
+      for (let dy = -3; dy <= 3; dy += 1)
+        for (let dx = -3; dx <= 3; dx += 1) if (Math.abs(at(x + dx, y + dy) - backgroundLuminance) <= 3) return true;
       return false;
     };
     let fringe = 0;
@@ -475,8 +523,13 @@ test("icons: the core set comes first, then open-source packs with their credit"
   const groups = await pack.locator("optgroup").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("label")));
   expect(groups).toEqual(["LuminosiTS", "Open source"]);
   await expect(page.getByText("37 icons")).toBeVisible();
-  await page.getByRole("list", { name: "LuminosiTS core icons" }).getByRole("button", { name: "Icosahedron", exact: true }).click();
-  await expect(page.getByRole("complementary", { name: "Icosahedron, from LuminosiTS core" })).toContainText('import { Icosahedron } from "@hedronite/lts-icons/react";');
+  await page
+    .getByRole("list", { name: "LuminosiTS core icons" })
+    .getByRole("button", { name: "Icosahedron", exact: true })
+    .click();
+  await expect(page.getByRole("complementary", { name: "Icosahedron, from LuminosiTS core" })).toContainText(
+    'import { Icosahedron } from "@hedronite/lts-icons/react";',
+  );
 });
 
 test("the old icon-packs link opens the Icons view", async ({ page }) => {
@@ -492,14 +545,19 @@ test("icon packs: pick a pack, see its credit, search it and copy an icon", asyn
   await expect(page.getByTestId("pack-credit")).toContainText("Lucide Icons and contributors");
   await page.getByRole("searchbox", { name: "Search this pack" }).fill("arrow-right");
   await expect(page.getByText(/^\d+ of 1808 icons$/)).toBeVisible();
-  await page.getByRole("list", { name: "Lucide icons" }).getByRole("button", { name: "Arrow right", exact: true }).click();
+  await page
+    .getByRole("list", { name: "Lucide icons" })
+    .getByRole("button", { name: "Arrow right", exact: true })
+    .click();
   const detail = page.getByRole("complementary", { name: "Arrow right, from Lucide" });
   await expect(detail).toContainText('import { arrowRight } from "@hedronite/lts-icons-lucide/lucide";');
   await page.getByRole("combobox", { name: "Pack", exact: true }).selectOption("isocons-rounded-left");
   await expect(page.getByTestId("pack-credit")).toContainText("CC-BY-4.0");
   await expect(page.getByRole("list", { name: "Isocons rounded left icons" }).locator("svg").first()).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual(
+    [],
+  );
 });
 
 test("an icons chunk that never arrives leaves the catalog usable and offers a reload", async ({ page }) => {
@@ -509,22 +567,29 @@ test("an icons chunk that never arrives leaves the catalog usable and offers a r
 
   await page.unroute("**/assets/IconPacks-*.js");
   await Promise.all([page.waitForEvent("load"), page.getByRole("button", { name: "Reload", exact: true }).click()]);
-  await expect(page.getByRole("list", { name: "Lucide icons" }).getByRole("button", { name: "Arrow right", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Lucide icons" }).getByRole("button", { name: "Arrow right", exact: true }),
+  ).toBeVisible();
 });
 
 test("looks: every look as a card, and picking one applies it", async ({ page }) => {
   await page.goto("/?view=looks");
   await expect(page.getByRole("heading", { name: "Looks", exact: true })).toBeVisible();
-  await Promise.all(["Core", "VirtualMachinist", "Omarchy"].map(async (group) => expect(page.getByRole("heading", { name: new RegExp(`^${group}`) })).toBeVisible()));
+  await Promise.all(
+    ["Core", "VirtualMachinist", "Omarchy"].map(async (group) =>
+      expect(page.getByRole("heading", { name: new RegExp(`^${group}`) })).toBeVisible(),
+    ),
+  );
   const card = page.getByRole("button", { name: /^Hedron Light/ });
   await card.click();
   await expect(card).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("html")).toHaveAttribute("data-preset", "hedron-light");
   await expect(page.getByLabel("Look", { exact: true })).toHaveValue("hedron-light");
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual(
+    [],
+  );
 });
-
 
 test("looks: export bar copies DTCG and Figma for the active look", async ({ page }) => {
   await page.goto("/?view=looks");
@@ -563,7 +628,11 @@ test("looks: export bar copies DTCG and Figma for the active look", async ({ pag
 test("open source: folders by kind, each with its credit, and their pages readable in place", async ({ page }) => {
   await page.goto("/?view=open-source");
   await expect(page.getByRole("heading", { name: "Open source", exact: true })).toBeVisible();
-  await Promise.all(["Icon sets", "Components", "Demos", "Agent skills"].map(async (kind) => expect(page.getByRole("heading", { name: kind })).toBeVisible()));
+  await Promise.all(
+    ["Icon sets", "Components", "Demos", "Agent skills"].map(async (kind) =>
+      expect(page.getByRole("heading", { name: kind })).toBeVisible(),
+    ),
+  );
 
   await page.getByRole("button", { name: /^Interface skills/ }).click();
   await expect(page).toHaveURL(/set=jakubkrehel-skills/);
@@ -573,7 +642,9 @@ test("open source: folders by kind, each with its credit, and their pages readab
   await expect(page.getByRole("heading", { level: 2, name: "UI polish" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Page" })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual(
+    [],
+  );
 
   // A deep link lands on the same page; back goes up a level.
   await page.reload();
@@ -597,7 +668,9 @@ test.describe("on a phone", () => {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(view === "assets" ? "/" : `/?view=${view}`);
-      await expect(page.getByRole("button", { name: view === "open-source" ? "Open source" : new RegExp(`^${view}$`, "i") })).toHaveAttribute("aria-pressed", "true");
+      await expect(
+        page.getByRole("button", { name: view === "open-source" ? "Open source" : new RegExp(`^${view}$`, "i") }),
+      ).toHaveAttribute("aria-pressed", "true");
       await expect(page.getByRole("main")).not.toBeEmpty();
       // Let lazy views render before measuring.
       await expect(page.getByText(/^Loading/)).toHaveCount(0);
@@ -614,7 +687,9 @@ test.describe("on a phone", () => {
   });
 
   test("a skill page reads without sideways scrolling", async ({ page }) => {
-    await page.goto("/?view=open-source&set=ai-design-skills&item=landing-page-design&page=skills/landing-page-design/SKILL.md");
+    await page.goto(
+      "/?view=open-source&set=ai-design-skills&item=landing-page-design&page=skills/landing-page-design/SKILL.md",
+    );
     await expect(page.getByRole("heading", { level: 2, name: "Landing Page Design" })).toBeVisible();
     // The page's Markdown loads on its own; measure once it is in.
     await expect(page.getByText("Loading…")).toHaveCount(0);
@@ -644,7 +719,9 @@ for (const [id, name] of [
     expect(errors).toEqual([]);
   });
 }
-test("a ported asset's dialog shows where it came from, and the block is not in the gallery's own load", async ({ page }) => {
+test("a ported asset's dialog shows where it came from, and the block is not in the gallery's own load", async ({
+  page,
+}) => {
   // The block reads the folder provenance (15 KB): it is a chunk of its own, asked for when a dialog with an origin opens, never by the gallery.
   const asked: string[] = [];
   page.on("request", (request) => {
@@ -664,10 +741,17 @@ test("a ported asset's dialog shows where it came from, and the block is not in 
   await expect(source).toContainText("MengTo/threeui");
   const commit = source.getByRole("link");
   await expect(commit).toHaveText("02f9835e");
-  await expect(commit).toHaveAttribute("href", "https://github.com/MengTo/threeui/tree/02f9835e60ef8f0cac7907810aa223b7d414db1b");
+  await expect(commit).toHaveAttribute(
+    "href",
+    "https://github.com/MengTo/threeui/tree/02f9835e60ef8f0cac7907810aa223b7d414db1b",
+  );
   // The path's own license, then the folder's classes with their file counts (a merged row per class and license).
-  await expect(block.getByTestId("provenance-license")).toContainText("MIT · the folder: MIT, adoptable with attribution (287 files) · OFL-1.1, showcase only (8 files)");
-  await expect(block.getByTestId("provenance-folder")).toContainText("295 files, not counting license and credit files");
+  await expect(block.getByTestId("provenance-license")).toContainText(
+    "MIT · the folder: MIT, adoptable with attribution (287 files) · OFL-1.1, showcase only (8 files)",
+  );
+  await expect(block.getByTestId("provenance-folder")).toContainText(
+    "295 files, not counting license and credit files",
+  );
   await expect(block.getByTestId("provenance-changes")).toContainText("rewritten as TSL");
 });
 test("stepping to the next asset keeps the stage on show, so a cycle draws on one canvas", async ({ page }) => {
@@ -727,7 +811,12 @@ async function watchStageLabels(page: Page): Promise<void> {
         if (!seen.includes(label)) seen.push(label);
       }
     };
-    new MutationObserver(record).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-label"] });
+    new MutationObserver(record).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["aria-label"],
+    });
     record();
   });
 }
@@ -749,14 +838,18 @@ test("a step from an icon to a 3D asset draws that asset, never the icon in a vi
   await page.getByRole("button", { name: "Next asset" }).click();
   const next = page.getByRole("dialog", { name: "Pentagonal antiprism" });
   await expect(next).toBeVisible();
-  await expect(page.getByTestId("viewport")).toHaveAttribute("aria-label", "Pentagonal antiprism, rendered in 3D.", { timeout: STAGE_WAIT });
+  await expect(page.getByTestId("viewport")).toHaveAttribute("aria-label", "Pentagonal antiprism, rendered in 3D.", {
+    timeout: STAGE_WAIT,
+  });
   expect(await stageLabelsSeen(page)).toEqual(["Pentagonal antiprism, rendered in 3D."]);
 });
 
 test("a step through an icon and on to a 3D asset starts the next stage fresh", async ({ page }) => {
   await page.goto("/?asset=pentagonal-antiprism");
   const viewport = page.getByTestId("viewport");
-  await expect(viewport).toHaveAttribute("aria-label", "Pentagonal antiprism, rendered in 3D.", { timeout: STAGE_WAIT });
+  await expect(viewport).toHaveAttribute("aria-label", "Pentagonal antiprism, rendered in 3D.", {
+    timeout: STAGE_WAIT,
+  });
   await viewport.locator("canvas").evaluate((canvas) => {
     canvas.dataset["kept"] = "yes";
   });
@@ -768,7 +861,9 @@ test("a step through an icon and on to a 3D asset starts the next stage fresh", 
   await expect(page.getByTestId("viewport")).toHaveCount(0);
   await watchStageLabels(page);
   await page.getByRole("button", { name: "Next asset" }).click();
-  await expect(viewport).toHaveAttribute("aria-label", "Pentagonal antiprism, rendered in 3D.", { timeout: STAGE_WAIT });
+  await expect(viewport).toHaveAttribute("aria-label", "Pentagonal antiprism, rendered in 3D.", {
+    timeout: STAGE_WAIT,
+  });
   expect(await stageLabelsSeen(page)).toEqual(["Pentagonal antiprism, rendered in 3D."]);
   await expect(viewport.locator("canvas")).not.toHaveAttribute("data-kept", "yes");
 });

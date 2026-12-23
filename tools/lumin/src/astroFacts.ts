@@ -9,7 +9,21 @@
 import { readFileSync } from "node:fs";
 import type { UiElement } from "./uiElement.js";
 
-const VOID = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
+const VOID = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "source",
+  "track",
+  "wbr",
+]);
 /** A child that is only an icon, by the same rule the JSX reader uses: `<svg>`, or a name ending in `Icon`. */
 const isIcon = (tag: string): boolean => tag === "svg" || tag.endsWith("Icon");
 /** `const cls = "p-7"` in the frontmatter: string constants a `class={cls}` can name. */
@@ -79,7 +93,12 @@ function balanced(body: string, at: number): { readonly text: string; readonly e
 }
 
 /** One tag from its `<` to its `>`, with its attributes split the way the markup does. */
-function scanTag(body: string, at: number): { readonly tag: string; readonly attrs: readonly Attr[]; readonly end: number; readonly selfClosing: boolean } | undefined {
+function scanTag(
+  body: string,
+  at: number,
+):
+  | { readonly tag: string; readonly attrs: readonly Attr[]; readonly end: number; readonly selfClosing: boolean }
+  | undefined {
   const name = /^[A-Za-z][\w.:-]*/.exec(body.slice(at + 1, at + 200));
   if (name === null) return undefined;
   let i = at + 1 + name[0].length;
@@ -193,7 +212,11 @@ function classesOf(value: string | true, consts: ReadonlyMap<string, string>): s
 }
 
 /** What a run of text between tags holds: its words, the string literals in its expressions, and its other expressions. */
-function textOf(run: string): { readonly words: readonly string[]; readonly literal: readonly string[]; readonly dynamic: number } {
+function textOf(run: string): {
+  readonly words: readonly string[];
+  readonly literal: readonly string[];
+  readonly dynamic: number;
+} {
   const words: string[] = [];
   const literal: string[] = [];
   let dynamic = 0;
@@ -256,7 +279,12 @@ export function astroFacts(file: string): readonly UiElement[] {
       text: [...open.words, ...open.literal].join(" ").trim(),
       children: open.childTags.length,
       dynamic: open.dynamic,
-      iconOnly: open.childTags.length > 0 && open.words.length === 0 && open.literal.length === 0 && open.dynamic === 0 && open.childTags.every(isIcon),
+      iconOnly:
+        open.childTags.length > 0 &&
+        open.words.length === 0 &&
+        open.literal.length === 0 &&
+        open.dynamic === 0 &&
+        open.childTags.every(isIcon),
     };
   };
 
@@ -328,7 +356,8 @@ export function astroFacts(file: string): readonly UiElement[] {
       });
       const grand = stack[stack.length - 1];
       if (grand !== undefined) stack[stack.length - 1] = { ...grand, childTags: [...grand.childTags, original] };
-      if (!scan.selfClosing && !VOID.has(tag)) stack.push({ row: index, tag, words: [], literal: [], dynamic: 0, childTags: [] });
+      if (!scan.selfClosing && !VOID.has(tag))
+        stack.push({ row: index, tag, words: [], literal: [], dynamic: 0, childTags: [] });
       i = scan.end;
       continue;
     }

@@ -78,7 +78,17 @@ const nextAnimationFrame = (): Promise<void> =>
  * On the WebGPU renderer it compiles the scene first, and between frames it lets the browser run one, so the last frame
  * is the one on screen.
  */
-function Stepper({ ready, setClock, pointer, done }: { readonly ready: boolean; readonly setClock?: (seconds: number) => void; readonly pointer: boolean; readonly done: (outcome: Outcome) => void }) {
+function Stepper({
+  ready,
+  setClock,
+  pointer,
+  done,
+}: {
+  readonly ready: boolean;
+  readonly setClock?: (seconds: number) => void;
+  readonly pointer: boolean;
+  readonly done: (outcome: Outcome) => void;
+}) {
   const advance = useThree((state) => state.advance);
   const gl: unknown = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
@@ -94,7 +104,13 @@ function Stepper({ ready, setClock, pointer, done }: { readonly ready: boolean; 
           // The lens screen effect follows the pointer: hold it at the middle of the stage.
           if (pointer) {
             const rect = gl.domElement.getBoundingClientRect();
-            gl.domElement.dispatchEvent(new PointerEvent("pointermove", { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2, pointerType: "mouse" }));
+            gl.domElement.dispatchEvent(
+              new PointerEvent("pointermove", {
+                clientX: rect.left + rect.width / 2,
+                clientY: rect.top + rect.height / 2,
+                pointerType: "mouse",
+              }),
+            );
           }
         }
         for (let frame = 1; frame <= FRAMES && !run.signal.aborted; frame += 1) {
@@ -109,7 +125,8 @@ function Stepper({ ready, setClock, pointer, done }: { readonly ready: boolean; 
         await whenDrawn(gl);
         if (!run.signal.aborted) done({ status: "ready", frames: FRAMES });
       } catch (error: unknown) {
-        if (!run.signal.aborted) done({ status: "error", frames: 0, error: error instanceof Error ? error.message : String(error) });
+        if (!run.signal.aborted)
+          done({ status: "error", frames: 0, error: error instanceof Error ? error.message : String(error) });
       }
     })();
     return () => {
@@ -120,7 +137,15 @@ function Stepper({ ready, setClock, pointer, done }: { readonly ready: boolean; 
 }
 
 /** A primitive, material, object or scene kit: the asset's own build, as the catalog's viewport draws it. */
-function Subject({ meta, turn, onBuilt }: { readonly meta: AssetMeta; readonly turn: Rig["turn"]; readonly onBuilt: (built: boolean) => void }) {
+function Subject({
+  meta,
+  turn,
+  onBuilt,
+}: {
+  readonly meta: AssetMeta;
+  readonly turn: Rig["turn"];
+  readonly onBuilt: (built: boolean) => void;
+}) {
   const [object, setObject] = useState<Object3D | undefined>(undefined);
   useEffect(() => {
     const controller = new AbortController();
@@ -155,7 +180,15 @@ function Lights() {
   return <primitive object={rig} />;
 }
 
-function Meshes({ meta, rig, finish }: { readonly meta: AssetMeta; readonly rig: Rig; readonly finish: (outcome: Outcome) => void }) {
+function Meshes({
+  meta,
+  rig,
+  finish,
+}: {
+  readonly meta: AssetMeta;
+  readonly rig: Rig;
+  readonly finish: (outcome: Outcome) => void;
+}) {
   const [built, setBuilt] = useState(false);
   return (
     <WebGPUCanvas frameloop="never" dpr={1} camera={{ position: [...rig.position], fov: rig.fov }}>
@@ -187,7 +220,13 @@ function Backdrop() {
   return (
     <group position={[0, 0, -1.4]} rotation={[0, 0, 0.35]}>
       {Array.from({ length: 11 }, (_, i) => (
-        <mesh key={i} geometry={resources.geometry} material={i % 2 === 0 ? resources.light : resources.dark} position={[(i - 5) * 0.44, 0, 0]} dispose={null} />
+        <mesh
+          key={i}
+          geometry={resources.geometry}
+          material={i % 2 === 0 ? resources.light : resources.dark}
+          position={[(i - 5) * 0.44, 0, 0]}
+          dispose={null}
+        />
       ))}
     </group>
   );
@@ -209,7 +248,15 @@ function ShaderSphere({ id, onBuilt }: { readonly id: string; readonly onBuilt: 
   return material === undefined ? null : <mesh geometry={geometry} material={material} dispose={null} />;
 }
 
-function Shader({ meta, rig, finish }: { readonly meta: AssetMeta; readonly rig: Rig; readonly finish: (outcome: Outcome) => void }) {
+function Shader({
+  meta,
+  rig,
+  finish,
+}: {
+  readonly meta: AssetMeta;
+  readonly rig: Rig;
+  readonly finish: (outcome: Outcome) => void;
+}) {
   const { clock, write } = useShaderClock();
   const [built, setBuilt] = useState(false);
   return (
@@ -262,7 +309,15 @@ function StageSolid({ turn, onBuilt }: { readonly turn: Rig["turn"]; readonly on
 }
 
 /** A screen effect over the framed solid, with the parameters its descriptor gives a stage; it runs from time zero, so the stage's clock is the frames stepped. */
-function Effect({ meta, rig, finish }: { readonly meta: AssetMeta; readonly rig: Rig; readonly finish: (outcome: Outcome) => void }) {
+function Effect({
+  meta,
+  rig,
+  finish,
+}: {
+  readonly meta: AssetMeta;
+  readonly rig: Rig;
+  readonly finish: (outcome: Outcome) => void;
+}) {
   const id = meta.id;
   const ids = useMemo((): readonly ScreenEffectId[] => (isScreenEffectId(id) ? [id] : []), [id]);
   const effects = useStageEffects(ids);
@@ -289,12 +344,24 @@ function Effect({ meta, rig, finish }: { readonly meta: AssetMeta; readonly rig:
       <StudioLights />
       <StageSolid turn={rig.turn} onBuilt={setBuilt} />
       {effects.length === 0 ? null : <ScreenEffectsPass effects={effects} palette={look.scene} reducedMotion={false} />}
-      <Stepper ready={built && described && effects.length > 0} pointer={isScreenEffectId(id) && screenEffectInfo[id].interactive === true} done={finish} />
+      <Stepper
+        ready={built && described && effects.length > 0}
+        pointer={isScreenEffectId(id) && screenEffectInfo[id].interactive === true}
+        done={finish}
+      />
     </WebGPUCanvas>
   );
 }
 
-function Stage({ meta, rig, finish }: { readonly meta: AssetMeta; readonly rig: Rig; readonly finish: (outcome: Outcome) => void }) {
+function Stage({
+  meta,
+  rig,
+  finish,
+}: {
+  readonly meta: AssetMeta;
+  readonly rig: Rig;
+  readonly finish: (outcome: Outcome) => void;
+}) {
   if (meta.kind === "shader") return <Shader meta={meta} rig={rig} finish={finish} />;
   if (meta.kind === "effect") return <Effect meta={meta} rig={rig} finish={finish} />;
   return <Meshes meta={meta} rig={rig} finish={finish} />;
@@ -319,9 +386,19 @@ function Still({ id }: { readonly id: string }) {
       data-frames={String(outcome?.frames ?? 0)}
       data-time={outcome?.status === "ready" ? (FRAMES * STEP).toFixed(2) : "0.00"}
       data-error={error}
-      style={{ position: "fixed", left: 0, top: 0, width: SIZE, height: SIZE, overflow: "hidden", background: look.light.surfaceRaised }}
+      style={{
+        position: "fixed",
+        left: 0,
+        top: 0,
+        width: SIZE,
+        height: SIZE,
+        overflow: "hidden",
+        background: look.light.surfaceRaised,
+      }}
     >
-      {known === undefined || rig === undefined ? null : <Stage key={known.id} meta={known} rig={rig} finish={setOutcome} />}
+      {known === undefined || rig === undefined ? null : (
+        <Stage key={known.id} meta={known} rig={rig} finish={setOutcome} />
+      )}
     </div>
   );
 }

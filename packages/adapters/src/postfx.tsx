@@ -69,11 +69,21 @@ export interface ScreenEffectsPassProps {
 // One report per runner, across renders: a caller's inline callback can change without re-reporting a build.
 const reportedRunners = new WeakSet<object>();
 
-export function ScreenEffectsPass({ effects = [], stage, palette = neutral.scene, monochrome, reducedMotion, onPipeline, onFirstPass }: ScreenEffectsPassProps) {
+// prettier-ignore
+export function ScreenEffectsPass({
+  effects = [],
+  stage,
+  palette = neutral.scene,
+  monochrome,
+  reducedMotion,
+  onPipeline,
+  onFirstPass
+}: ScreenEffectsPassProps) {
   const preferred = useReducedMotion();
   const still = reducedMotion ?? preferred;
   const gl: unknown = useThree((state) => state.gl);
-  if (!(gl instanceof WebGPURenderer)) throw new Error("ScreenEffectsPass runs on the WebGPU renderer: put it inside <WebGPUCanvas>");
+  if (!(gl instanceof WebGPURenderer))
+    throw new Error("ScreenEffectsPass runs on the WebGPU renderer: put it inside <WebGPUCanvas>");
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
@@ -82,7 +92,13 @@ export function ScreenEffectsPass({ effects = [], stage, palette = neutral.scene
   // Rebuild on structure, not on the identity of `effects`: a parameter, a palette or a monochrome ink is written below.
   const structure = stackStructure(effects, still, stage);
   const runner = useMemo(
-    () => new ScreenEffects(gl, scene, camera, effects, { palette, reducedMotion: still, ...(monochrome === undefined ? {} : { monochrome }), ...(stage === undefined ? {} : { stage }) }),
+    () =>
+      new ScreenEffects(gl, scene, camera, effects, {
+        palette,
+        reducedMotion: still,
+        ...(monochrome === undefined ? {} : { monochrome }),
+        ...(stage === undefined ? {} : { stage }),
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `structure` stands for `effects` (and `still`); the palette and ink are written by the effect below
     [gl, scene, camera, structure],
   );

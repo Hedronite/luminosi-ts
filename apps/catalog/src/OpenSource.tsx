@@ -8,7 +8,19 @@ import { vendored } from "./generated/vendor";
 import { vendorProvenance } from "./generated/vendorProvenance";
 import { Markdown } from "./Markdown";
 import { registry } from "./registry";
-import { commitUrl, formatBytes, kindTitles, mergePolicies, packFromSet, policyTitles, shortCommit, type VendorEntry, type VendorItem, type VendorKind, type VendorPage } from "./vendored";
+import {
+  commitUrl,
+  formatBytes,
+  kindTitles,
+  mergePolicies,
+  packFromSet,
+  policyTitles,
+  shortCommit,
+  type VendorEntry,
+  type VendorItem,
+  type VendorKind,
+  type VendorPage,
+} from "./vendored";
 
 const kinds: readonly VendorKind[] = ["icons", "components", "demos", "engines", "skills"];
 
@@ -35,12 +47,23 @@ type OpenAsset = (meta: AssetMeta, trigger: HTMLElement) => void;
 
 /** Library assets ported from a vendored folder (or one item in it), by their origin. */
 const adoptedFrom = (vendor: string, item?: string): readonly AssetMeta[] =>
-  registry.list().filter((meta) => meta.origin?.vendor === vendor && (item === undefined || meta.origin.path.startsWith(`${item}/`)));
+  registry
+    .list()
+    .filter(
+      (meta) => meta.origin?.vendor === vendor && (item === undefined || meta.origin.path.startsWith(`${item}/`)),
+    );
 
-const packsOf = (entry: VendorEntry) => (entry.packPrefix === undefined ? [] : iconPacks.filter((pack) => packFromSet(pack.id, entry.packPrefix ?? "")));
+const packsOf = (entry: VendorEntry) =>
+  entry.packPrefix === undefined ? [] : iconPacks.filter((pack) => packFromSet(pack.id, entry.packPrefix ?? ""));
 
 /** The open-source material vendored into LuminosiTS, with each folder's license and credit. */
-export function OpenSource({ onBrowsePack, onOpenAsset }: { readonly onBrowsePack: (packId: string) => void; readonly onOpenAsset: OpenAsset }) {
+export function OpenSource({
+  onBrowsePack,
+  onOpenAsset,
+}: {
+  readonly onBrowsePack: (packId: string) => void;
+  readonly onOpenAsset: OpenAsset;
+}) {
   const [place, setPlace] = useState<Place>(initialPlace);
   const entry = vendored.find((candidate) => candidate.id === place.set);
   const item = entry?.items.find((candidate) => candidate.id === place.item);
@@ -75,7 +98,8 @@ export function OpenSource({ onBrowsePack, onOpenAsset }: { readonly onBrowsePac
         Open source
       </h2>
       <p className="mt-1 max-w-prose text-sm text-fg-muted">
-        Open-source work by others, kept in LuminosiTS as published. None of it is LuminosiTS's own: each folder keeps its license, and its authors get the credit.
+        Open-source work by others, kept in LuminosiTS as published. None of it is LuminosiTS's own: each folder keeps
+        its license, and its authors get the credit.
       </p>
       {kinds.map((kind) => {
         const group = vendored.filter((candidate) => candidate.kind === kind);
@@ -96,7 +120,12 @@ export function OpenSource({ onBrowsePack, onOpenAsset }: { readonly onBrowsePac
                     className="flex h-full w-full flex-col gap-2 overflow-hidden rounded-xl border border-line p-4 text-left hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     {candidate.preview === undefined ? null : (
-                      <img src={`${import.meta.env.BASE_URL}${candidate.preview}`} alt="" className="-mx-4 -mt-4 mb-1 aspect-video w-[calc(100%+2rem)] max-w-none object-cover" loading="lazy" />
+                      <img
+                        src={`${import.meta.env.BASE_URL}${candidate.preview}`}
+                        alt=""
+                        className="-mx-4 -mt-4 mb-1 aspect-video w-[calc(100%+2rem)] max-w-none object-cover"
+                        loading="lazy"
+                      />
                     )}
                     <span className="font-medium">{candidate.name}</span>
                     <span className="text-sm text-fg-muted">{candidate.what}</span>
@@ -114,11 +143,17 @@ export function OpenSource({ onBrowsePack, onOpenAsset }: { readonly onBrowsePac
   );
 }
 
-const itemWord = (entry: VendorEntry): string => (entry.kind === "skills" ? "skill" : entry.kind === "demos" ? "demo" : "item");
+const itemWord = (entry: VendorEntry): string =>
+  entry.kind === "skills" ? "skill" : entry.kind === "demos" ? "demo" : "item";
 
 function summary(entry: VendorEntry): string {
   const packs = packsOf(entry);
-  const count = packs.length > 0 ? `${String(packs.length)} pack${packs.length === 1 ? "" : "s"}` : entry.items.length > 0 ? `${String(entry.items.length)} ${itemWord(entry)}${entry.items.length === 1 ? "" : "s"}` : `${String(entry.files)} files`;
+  const count =
+    packs.length > 0
+      ? `${String(packs.length)} pack${packs.length === 1 ? "" : "s"}`
+      : entry.items.length > 0
+        ? `${String(entry.items.length)} ${itemWord(entry)}${entry.items.length === 1 ? "" : "s"}`
+        : `${String(entry.files)} files`;
   return `${count} · ${shortLicense(entry.license)}`;
 }
 
@@ -134,7 +169,17 @@ function Back({ label, onClick }: { readonly label: string; readonly onClick: ()
   );
 }
 
-function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: VendorEntry; readonly go: (place: Place) => void; readonly onBrowsePack: (packId: string) => void; readonly onOpenAsset: OpenAsset }) {
+function Folder({
+  entry,
+  go,
+  onBrowsePack,
+  onOpenAsset,
+}: {
+  readonly entry: VendorEntry;
+  readonly go: (place: Place) => void;
+  readonly onBrowsePack: (packId: string) => void;
+  readonly onOpenAsset: OpenAsset;
+}) {
   const provenance = vendorProvenance[entry.id];
   const packs = packsOf(entry);
   const adopted = adoptedFrom(entry.id);
@@ -150,16 +195,29 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
         {entry.name}
       </h2>
       <p className="mt-1 max-w-prose text-fg-muted">{entry.what}</p>
-      {entry.preview === undefined ? null : <img src={`${import.meta.env.BASE_URL}${entry.preview}`} alt={`${entry.name} preview`} className="mt-4 w-full max-w-2xl rounded-xl border border-line" />}
+      {entry.preview === undefined ? null : (
+        <img
+          src={`${import.meta.env.BASE_URL}${entry.preview}`}
+          alt={`${entry.name} preview`}
+          className="mt-4 w-full max-w-2xl rounded-xl border border-line"
+        />
+      )}
 
-      <dl data-testid="folder-credit" className="mt-4 grid max-w-2xl grid-cols-[auto_1fr] gap-x-4 gap-y-0 text-sm [&>dt]:py-1 [&>dd]:py-1">
+      <dl
+        data-testid="folder-credit"
+        className="mt-4 grid max-w-2xl grid-cols-[auto_1fr] gap-x-4 gap-y-0 text-sm [&>dt]:py-1 [&>dd]:py-1"
+      >
         <dt className="text-fg-muted">Credit</dt>
         <dd>{entry.credit}</dd>
         <dt className="text-fg-muted">License</dt>
         <dd>{entry.license.replace(/`/g, "")}</dd>
         <dt className="text-fg-muted">Source</dt>
         <dd className="min-w-0 break-words">
-          <a href={entry.sourceUrl} className="text-accent-text underline decoration-accent decoration-2 underline-offset-2" rel="noreferrer">
+          <a
+            href={entry.sourceUrl}
+            className="text-accent-text underline decoration-accent decoration-2 underline-offset-2"
+            rel="noreferrer"
+          >
             {entry.source.replace(/`/g, "")}
           </a>
         </dd>
@@ -180,7 +238,8 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
               <ul data-testid="folder-policies" role="list" className="flex flex-col gap-y-0">
                 {mergePolicies(provenance.policies).map((policy) => (
                   <li key={`${policy.class}:${policy.spdx}`} className="py-1">
-                    {policyTitles[policy.class]} · {policy.spdx} · {String(policy.fileCount)} {policy.fileCount === 1 ? "file" : "files"}
+                    {policyTitles[policy.class]} · {policy.spdx} · {String(policy.fileCount)}{" "}
+                    {policy.fileCount === 1 ? "file" : "files"}
                   </li>
                 ))}
               </ul>
@@ -193,7 +252,11 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
                 <ul role="list" className="flex flex-col gap-y-0">
                   {provenance.sources.map((source) => (
                     <li key={source.repo} className="min-w-0 break-words py-1">
-                      <a href={commitUrl(source)} className="text-accent-text underline decoration-accent decoration-2 underline-offset-2" rel="noreferrer">
+                      <a
+                        href={commitUrl(source)}
+                        className="text-accent-text underline decoration-accent decoration-2 underline-offset-2"
+                        rel="noreferrer"
+                      >
                         {source.repo.replace(/^https:\/\//, "")} at {shortCommit(source.commit)}
                       </a>
                     </li>
@@ -210,7 +273,7 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
                     : "None recorded: copied from the site's published bundle, not from a commit."}
                 </span>
               ) : (
-                                <ul role="list" className="flex flex-col gap-y-0">
+                <ul role="list" className="flex flex-col gap-y-0">
                   {provenance.transformations.map((change) => (
                     <li key={`${change.kind}:${change.paths.join(",")}`} className="py-1">
                       <span className="font-mono text-xs">{change.kind}</span> — {change.reason}
@@ -221,7 +284,8 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
             </dd>
             <dt className="text-fg-muted">Vendored</dt>
             <dd data-testid="folder-vendored">
-              {provenance.fetched ? "Fetched by pin" : "Kept in the repo"}, {provenance.vendoredOn}, reviewed by {provenance.reviewer}
+              {provenance.fetched ? "Fetched by pin" : "Kept in the repo"}, {provenance.vendoredOn}, reviewed by{" "}
+              {provenance.reviewer}
             </dd>
           </>
         )}
@@ -274,7 +338,9 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
           <h3 id="folder-adopted" className="font-semibold">
             In the library
           </h3>
-          <p className="mt-1 text-sm text-fg-muted">Ported from this folder into LuminosiTS, rewritten to the library's rules and credited here.</p>
+          <p className="mt-1 text-sm text-fg-muted">
+            Ported from this folder into LuminosiTS, rewritten to the library's rules and credited here.
+          </p>
           <ul className="mt-2 grid gap-3 md:grid-cols-2">
             {adopted.map((meta) => (
               <li key={meta.id} className="flex flex-col gap-2 rounded-xl border border-line p-4">
@@ -309,7 +375,9 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
                     ))}
                   </ul>
                 )}
-                {meta.origin?.note === undefined ? null : <span className="text-sm text-fg-muted">{meta.origin.note}</span>}
+                {meta.origin?.note === undefined ? null : (
+                  <span className="text-sm text-fg-muted">{meta.origin.note}</span>
+                )}
               </li>
             ))}
           </ul>
@@ -332,14 +400,26 @@ function Folder({ entry, go, onBrowsePack, onOpenAsset }: { readonly entry: Vend
   );
 }
 
-function ItemCard({ entry, item, go }: { readonly entry: VendorEntry; readonly item: VendorItem; readonly go: (place: Place) => void }) {
+function ItemCard({
+  entry,
+  item,
+  go,
+}: {
+  readonly entry: VendorEntry;
+  readonly item: VendorItem;
+  readonly go: (place: Place) => void;
+}) {
   const first = item.pages[0];
   const ported = adoptedFrom(entry.id, item.id);
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-line p-4">
       <span className="font-medium">{item.name}</span>
-      {ported.length === 0 ? null : <span className="text-xs text-fg-muted">In the library: {ported.map((meta) => meta.name).join(", ")}</span>}
-      <span className="line-clamp-4 text-sm text-fg-muted" title={item.description}>{item.description}</span>
+      {ported.length === 0 ? null : (
+        <span className="text-xs text-fg-muted">In the library: {ported.map((meta) => meta.name).join(", ")}</span>
+      )}
+      <span className="line-clamp-4 text-sm text-fg-muted" title={item.description}>
+        {item.description}
+      </span>
       <div className="mt-auto flex flex-wrap gap-2 pt-1">
         {first === undefined ? null : (
           <button
@@ -354,7 +434,12 @@ function ItemCard({ entry, item, go }: { readonly entry: VendorEntry; readonly i
           </button>
         )}
         {item.link === undefined ? null : (
-          <a href={item.link} className={linkButton} rel="noreferrer" aria-label={`Open the ${item.name} demo on the author's site`}>
+          <a
+            href={item.link}
+            className={linkButton}
+            rel="noreferrer"
+            aria-label={`Open the ${item.name} demo on the author's site`}
+          >
             Live demo <ExternalLink size={16} />
           </a>
         )}
@@ -370,11 +455,15 @@ const withoutTitle = (page: VendorPage, markdown: string): string => {
 };
 
 // Each folder's Markdown is its own module, loaded when one of its pages is opened.
-const pageModules = import.meta.glob<{ readonly markdown: Readonly<Record<string, string>> }>("./generated/vendor-pages/*.ts");
+const pageModules = import.meta.glob<{ readonly markdown: Readonly<Record<string, string>> }>(
+  "./generated/vendor-pages/*.ts",
+);
 
 /** A folder's Markdown by page path, once loaded; undefined while loading; an Error if it failed. */
 function useFolderMarkdown(id: string): Readonly<Record<string, string>> | Error | undefined {
-  const [loaded, setLoaded] = useState<{ readonly id: string; readonly value: Readonly<Record<string, string>> | Error } | undefined>(undefined);
+  const [loaded, setLoaded] = useState<
+    { readonly id: string; readonly value: Readonly<Record<string, string>> | Error } | undefined
+  >(undefined);
   useEffect(() => {
     let live = true;
     const load = pageModules[`./generated/vendor-pages/${id}.ts`];
@@ -448,15 +537,15 @@ function Reader({
         {folder instanceof Error ? <p className="text-fg">Couldn't load this page: {folder.message}</p> : null}
         {folder === undefined ? <p className="text-fg-muted">Loading…</p> : null}
         {markdown === undefined ? null : (
-        <Markdown
-          markdown={withoutTitle(page, markdown)}
-          path={page.path}
-          repo={entry.repo}
-          pages={pages.map((candidate) => candidate.path)}
-          onPage={(path) => {
-            go(at(path));
-          }}
-        />
+          <Markdown
+            markdown={withoutTitle(page, markdown)}
+            path={page.path}
+            repo={entry.repo}
+            pages={pages.map((candidate) => candidate.path)}
+            onPage={(path) => {
+              go(at(path));
+            }}
+          />
         )}
       </div>
     </article>

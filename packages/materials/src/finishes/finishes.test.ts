@@ -6,7 +6,13 @@ import { z } from "zod";
 import { materialIds } from "../presets.js";
 import { createMaterial } from "../three.js";
 import { applyFinishPalette, createFinishedMaterial, createPresetNodeMaterial } from "../finished.js";
-import { auditFinishGraph, assertNoTextureMaps, collectTslNodes, finishOutputNodes, isTextureInGraph } from "./graphAudit.js";
+import {
+  auditFinishGraph,
+  assertNoTextureMaps,
+  collectTslNodes,
+  finishOutputNodes,
+  isTextureInGraph,
+} from "./graphAudit.js";
 import { finishDescriptor, finishDescriptors, finishIds, finishSchemas } from "./info.js";
 
 function colorHex(slot: { value: Color | number } | undefined): number {

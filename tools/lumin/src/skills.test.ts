@@ -19,10 +19,15 @@ const files = (dir: string): string[] =>
 
 describe("skill copies", () => {
   it.each(harnesses)("%s matches .agents/skills byte for byte (run scripts/sync-skills)", (harness) => {
-    const expected = files(canon).map((f) => relative(canon, f)).sort();
-    const actual = files(join(root, harness)).map((f) => relative(join(root, harness), f)).sort();
+    const expected = files(canon)
+      .map((f) => relative(canon, f))
+      .sort();
+    const actual = files(join(root, harness))
+      .map((f) => relative(join(root, harness), f))
+      .sort();
     expect(actual).toEqual(expected);
-    for (const file of expected) expect(readFileSync(join(root, harness, file), "utf8")).toBe(readFileSync(join(canon, file), "utf8"));
+    for (const file of expected)
+      expect(readFileSync(join(root, harness, file), "utf8")).toBe(readFileSync(join(canon, file), "utf8"));
   });
 });
 
@@ -30,7 +35,9 @@ describe("skill copies", () => {
 const ruleIds = (data: unknown): readonly string[] =>
   Array.isArray(data)
     ? data
-        .map((row: unknown) => (typeof row === "object" && row !== null && "id" in row && typeof row.id === "string" ? row.id : ""))
+        .map((row: unknown) =>
+          typeof row === "object" && row !== null && "id" in row && typeof row.id === "string" ? row.id : "",
+        )
         .filter((id) => id !== "")
     : [];
 
@@ -65,7 +72,9 @@ describe("lumin-motion", () => {
     .toLowerCase();
   const parsed: unknown = JSON.parse(read("evals.json"));
   const cases: readonly Eval[] =
-    typeof parsed === "object" && parsed !== null && "cases" in parsed && Array.isArray(parsed.cases) ? parsed.cases.filter(isEval) : [];
+    typeof parsed === "object" && parsed !== null && "cases" in parsed && Array.isArray(parsed.cases)
+      ? parsed.cases.filter(isEval)
+      : [];
   // The negative half of the eval set: names that must not appear, kept in the data beside the facts that must.
   const never: readonly string[] =
     typeof parsed === "object" && parsed !== null && "never" in parsed && Array.isArray(parsed.never)
@@ -104,8 +113,12 @@ describe("lumin-motion", () => {
     // R4: the skill shows documents, and a document it shows is one the package reads. Every fenced JSON block in SKILL.md and in the
     // references is handed to `parseScene` exactly as written.
     const references = join(dir, "references");
-    const blocks = [read("SKILL.md"), ...files(references).filter((file) => file.endsWith(".md")).map((file) => readFileSync(file, "utf8"))]
-      .flatMap((text) => [...text.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => match[1] ?? ""));
+    const blocks = [
+      read("SKILL.md"),
+      ...files(references)
+        .filter((file) => file.endsWith(".md"))
+        .map((file) => readFileSync(file, "utf8")),
+    ].flatMap((text) => [...text.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => match[1] ?? ""));
     expect(blocks.length).toBeGreaterThan(0);
     for (const block of blocks) {
       const parsed = parseScene(block);
@@ -140,11 +153,17 @@ interface Run {
   };
 }
 
-const isEnvelope = (value: unknown): value is Run["envelope"] => typeof value === "object" && value !== null && "ok" in value && "command" in value;
+const isEnvelope = (value: unknown): value is Run["envelope"] =>
+  typeof value === "object" && value !== null && "ok" in value && "command" in value;
 
 const runSkill = (skill: string, args: readonly string[]): Run => {
   const result = spawnSync("nu", [join(canon, skill, `${skill}.nu`), ...args], { cwd: root, encoding: "utf8" });
-  const line = result.stdout.trim().split("\n").filter((l) => l.startsWith("{")).at(-1) ?? "{}";
+  const line =
+    result.stdout
+      .trim()
+      .split("\n")
+      .filter((l) => l.startsWith("{"))
+      .at(-1) ?? "{}";
   const parsed: unknown = JSON.parse(line);
   const envelope = isEnvelope(parsed) ? parsed : { ok: false, command: "" };
   return { code: result.status, envelope };
@@ -152,12 +171,16 @@ const runSkill = (skill: string, args: readonly string[]): Run => {
 
 const runNuFile = (nuPath: string, args: readonly string[]): Run => {
   const result = spawnSync("nu", [nuPath, ...args], { cwd: root, encoding: "utf8" });
-  const line = result.stdout.trim().split("\n").filter((l) => l.startsWith("{")).at(-1) ?? "{}";
+  const line =
+    result.stdout
+      .trim()
+      .split("\n")
+      .filter((l) => l.startsWith("{"))
+      .at(-1) ?? "{}";
   const parsed: unknown = JSON.parse(line);
   const envelope = isEnvelope(parsed) ? parsed : { ok: false, command: "" };
   return { code: result.status, envelope };
 };
-
 
 describe.runIf(hasNu)("skills through Nushell", () => {
   it("lumin search returns ranked rows and exits 0", () => {
@@ -184,7 +207,17 @@ describe.runIf(hasNu)("skills through Nushell", () => {
     const dir = mkdtempSync(join(tmpdir(), "lumin-"));
     const svg = join(dir, "dash.svg");
     writeFileSync(svg, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>');
-    const { code, envelope } = runSkill("lumin-new", ["icon", "lumin-test-dash", "--name", "Dash", "--tags", "action", "--svg", svg, "--dry-run"]);
+    const { code, envelope } = runSkill("lumin-new", [
+      "icon",
+      "lumin-test-dash",
+      "--name",
+      "Dash",
+      "--tags",
+      "action",
+      "--svg",
+      svg,
+      "--dry-run",
+    ]);
     expect(code).toBe(0);
     expect(JSON.stringify(envelope.data)).toContain('"dryRun":true');
   });
@@ -205,11 +238,17 @@ describe.runIf(hasNu)("skills through Nushell", () => {
     expect(refused.envelope.kind).toBe("usage");
   });
 
-
   it("lumin tokens export matches the CLI", () => {
     const argv = ["tokens", "export", "--look=neutral", "--format=dtcg", "--no-include-scales"];
     const direct = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), ...argv], { cwd: root, encoding: "utf8" });
-    const wrapped = runSkill("lumin", ["tokens-export", "--look", "neutral", "--format", "dtcg", "--no-include-scales"]);
+    const wrapped = runSkill("lumin", [
+      "tokens-export",
+      "--look",
+      "neutral",
+      "--format",
+      "dtcg",
+      "--no-include-scales",
+    ]);
     expect(wrapped.code).toBe(direct.status);
     const cliLine = direct.stdout.trim();
     const cliParsed: unknown = JSON.parse(cliLine);
@@ -222,11 +261,25 @@ describe.runIf(hasNu)("skills through Nushell", () => {
   it("lumin tokens import dry-run matches the CLI", () => {
     const dir = mkdtempSync(join(tmpdir(), "lumin-tokens-skill-"));
     const file = join(dir, "neutral.dtcg.json");
-    writeFileSync(file, `${canonicalJson(toDtcg(neutral))}
-`, "utf8");
+    writeFileSync(
+      file,
+      `${canonicalJson(toDtcg(neutral))}
+`,
+      "utf8",
+    );
     const argv = ["tokens", "import", file, "--format=dtcg", "--id=skill-neutral", "--name=Skill Neutral", "--dry-run"];
     const direct = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), ...argv], { cwd: root, encoding: "utf8" });
-    const wrapped = runSkill("lumin", ["tokens-import", file, "--format", "dtcg", "--id", "skill-neutral", "--name", "Skill Neutral", "--dry-run"]);
+    const wrapped = runSkill("lumin", [
+      "tokens-import",
+      file,
+      "--format",
+      "dtcg",
+      "--id",
+      "skill-neutral",
+      "--name",
+      "Skill Neutral",
+      "--dry-run",
+    ]);
     expect(wrapped.code).toBe(direct.status);
     const cliLine = direct.stdout.trim();
     const cliParsed: unknown = JSON.parse(cliLine);
@@ -236,14 +289,18 @@ describe.runIf(hasNu)("skills through Nushell", () => {
     rmSync(dir, { recursive: true, force: true });
   }, 30_000);
 
-
   it("lumin add dry-run matches the CLI", () => {
     const dir = join(tmpdir(), `lumin-add-skill-${String(Date.now())}`);
     const argv = ["add", "alert", `--dir=${dir}`, "--dry-run"];
     const direct = spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), ...argv], { cwd: root, encoding: "utf8" });
     const wrapped = runSkill("lumin", ["add", "alert", "--dir", dir, "--dry-run"]);
     expect(wrapped.code).toBe(direct.status);
-    const cliLine = direct.stdout.trim().split("\n").filter((l) => l.startsWith("{")).at(-1) ?? "";
+    const cliLine =
+      direct.stdout
+        .trim()
+        .split("\n")
+        .filter((l) => l.startsWith("{"))
+        .at(-1) ?? "";
     const cliParsed: unknown = JSON.parse(cliLine);
     const cliEnvelope = isEnvelope(cliParsed) ? cliParsed : { ok: false, command: "" };
     expect(JSON.stringify(wrapped.envelope.data)).toBe(JSON.stringify(cliEnvelope.ok ? cliEnvelope.data : undefined));
@@ -259,7 +316,9 @@ describe.runIf(hasNu)("skills through Nushell", () => {
     };
     const rulesOf = (data: unknown): string[] => {
       const findings: unknown = typeof data === "object" && data !== null && "findings" in data ? data.findings : [];
-      return Array.isArray(findings) ? findings.map((f: unknown) => (typeof f === "object" && f !== null && "rule" in f ? String(f.rule) : "")) : [];
+      return Array.isArray(findings)
+        ? findings.map((f: unknown) => (typeof f === "object" && f !== null && "rule" in f ? String(f.rule) : ""))
+        : [];
     };
 
     it("rules lists the rule table", () => {
@@ -290,7 +349,10 @@ describe.runIf(hasNu)("skills through Nushell", () => {
   </section>
 );`,
       );
-      const firedCss = fixture("slop-fires.css", `.headline { background-clip: text; }\n.card { box-shadow: 0 0 24px rgb(0 0 0 / 0.4); }\n`);
+      const firedCss = fixture(
+        "slop-fires.css",
+        `.headline { background-clip: text; }\n.card { box-shadow: 0 0 24px rgb(0 0 0 / 0.4); }\n`,
+      );
       const clean = fixture(
         "SlopClean.tsx",
         `export const Clean = ({ label }: { label: string }) => (
@@ -303,8 +365,12 @@ describe.runIf(hasNu)("skills through Nushell", () => {
   </section>
 );`,
       );
-      const cleanCss = fixture("slop-clean.css", `.line { color: var(--lts-fg); }\n.card { box-shadow: var(--lts-shadow); }\n`);
-      const scans = (paths: readonly string[]): readonly string[] => rulesOf(runSkill("lumin-ui", ["scan", ...paths]).envelope.data);
+      const cleanCss = fixture(
+        "slop-clean.css",
+        `.line { color: var(--lts-fg); }\n.card { box-shadow: var(--lts-shadow); }\n`,
+      );
+      const scans = (paths: readonly string[]): readonly string[] =>
+        rulesOf(runSkill("lumin-ui", ["scan", ...paths]).envelope.data);
       const firedIds = scans([fired, firedCss]);
       const cleanIds = scans([clean, cleanCss]);
       it.each(SLOP)("%s fires on the pattern it names", (id) => {
@@ -347,7 +413,9 @@ describe.runIf(hasNu)("skills through Nushell", () => {
         ].join("\n"),
       );
       it("slop.glow-shadow fires on a real glow in any layer, case, or layout, and stays quiet on inset, focus rings, and hairlines", () => {
-        const fired = rulesOf(runSkill("lumin-ui", ["scan", glowFires]).envelope.data).filter((rule) => rule === "slop.glow-shadow");
+        const fired = rulesOf(runSkill("lumin-ui", ["scan", glowFires]).envelope.data).filter(
+          (rule) => rule === "slop.glow-shadow",
+        );
         expect(fired).toHaveLength(12);
         const quiet = rulesOf(runSkill("lumin-ui", ["scan", glowQuiet]).envelope.data);
         expect(quiet).not.toContain("slop.glow-shadow");
@@ -462,7 +530,10 @@ const on = true;
       });
       it("names the file a template finding comes from by its path, not its basename", () => {
         const data: unknown = runSkill("lumin-ui", ["scan", shapes]).envelope.data;
-        const findings: readonly unknown[] = typeof data === "object" && data !== null && "findings" in data && Array.isArray(data.findings) ? data.findings : [];
+        const findings: readonly unknown[] =
+          typeof data === "object" && data !== null && "findings" in data && Array.isArray(data.findings)
+            ? data.findings
+            : [];
         const files = findings.map((f) => (typeof f === "object" && f !== null && "file" in f ? String(f.file) : ""));
         expect(files[0]).toContain("/");
         expect(files[0]?.endsWith("Shapes.astro")).toBe(true);
@@ -483,7 +554,15 @@ const on = true;
         const data: unknown = runSkill("lumin-ui", ["contrast", pairs]).envelope.data;
         const rows: readonly unknown[] = Array.isArray(data) ? data : [];
         const row = (fg: string, bg: string): Record<string, unknown> | undefined =>
-          rows.find((each): each is Record<string, unknown> => typeof each === "object" && each !== null && "fg" in each && each.fg === fg && "bg" in each && each.bg === bg);
+          rows.find(
+            (each): each is Record<string, unknown> =>
+              typeof each === "object" &&
+              each !== null &&
+              "fg" in each &&
+              each.fg === fg &&
+              "bg" in each &&
+              each.bg === bg,
+          );
         expect(row("on-accent", "surface")).toMatchObject({ min: 4.5, uses: 1 });
         expect(row("on-accent", "surface")?.failing).toBeGreaterThan(0);
         expect(row("accent-text", "surface-raised")).toMatchObject({ failing: 0 });
@@ -525,16 +604,22 @@ const on = true;
       it("lists each rule in its own area", () => {
         expect(ruleIds(runSkill("lumin-ui", ["rules", "--area", "layout"]).envelope.data)).toContain("space.off-scale");
         expect(ruleIds(runSkill("lumin-ui", ["rules", "--area", "ui"]).envelope.data)).toContain("elevation.off-scale");
-        expect(ruleIds(runSkill("lumin-ui", ["rules", "--area", "motion"]).envelope.data)).toContain("easing.off-scale");
+        expect(ruleIds(runSkill("lumin-ui", ["rules", "--area", "motion"]).envelope.data)).toContain(
+          "easing.off-scale",
+        );
       });
     });
 
     it("carries eight fixed prompts, each with the facts its answer needs and a never list", () => {
       const dir = join(canon, "lumin-ui");
-      const body = [readFileSync(join(dir, "SKILL.md"), "utf8"), readFileSync(join(dir, "judgment.md"), "utf8")].join("\n").toLowerCase();
+      const body = [readFileSync(join(dir, "SKILL.md"), "utf8"), readFileSync(join(dir, "judgment.md"), "utf8")]
+        .join("\n")
+        .toLowerCase();
       const parsed: unknown = JSON.parse(readFileSync(join(dir, "evals.json"), "utf8"));
       const cases: readonly Eval[] =
-        typeof parsed === "object" && parsed !== null && "cases" in parsed && Array.isArray(parsed.cases) ? parsed.cases.filter(isEval) : [];
+        typeof parsed === "object" && parsed !== null && "cases" in parsed && Array.isArray(parsed.cases)
+          ? parsed.cases.filter(isEval)
+          : [];
       const never: readonly string[] =
         typeof parsed === "object" && parsed !== null && "never" in parsed && Array.isArray(parsed.never)
           ? parsed.never.filter((word: unknown): word is string => typeof word === "string")
@@ -576,7 +661,19 @@ export const Broken = () => (
       const { code, envelope } = runSkill("lumin-ui", ["scan", broken]);
       expect(code).toBe(0);
       expect([...new Set(rulesOf(envelope.data))].sort()).toEqual(
-        ["a11y.focus-hidden", "a11y.img-alt", "a11y.pointer-only", "a11y.unnamed-control", "color.primitive", "copy.vague-action", "motion.no-reduce", "type.off-scale", "type.tiny-text", "type.truncated-unreachable", "ui.transition-all"].sort(),
+        [
+          "a11y.focus-hidden",
+          "a11y.img-alt",
+          "a11y.pointer-only",
+          "a11y.unnamed-control",
+          "color.primitive",
+          "copy.vague-action",
+          "motion.no-reduce",
+          "type.off-scale",
+          "type.tiny-text",
+          "type.truncated-unreachable",
+          "ui.transition-all",
+        ].sort(),
       );
       const clean = fixture(
         "Clean.tsx",
@@ -592,7 +689,10 @@ export const Broken = () => (
 
     it("scan reads CSS: a removed outline and an animation with no reduced-motion rule", () => {
       const css = fixture("bad.css", "button:focus { outline: none; }\n@keyframes spin { to { rotate: 1turn; } }\n");
-      expect(rulesOf(runSkill("lumin-ui", ["scan", css]).envelope.data).sort()).toEqual(["a11y.focus-hidden", "motion.no-reduce"]);
+      expect(rulesOf(runSkill("lumin-ui", ["scan", css]).envelope.data).sort()).toEqual([
+        "a11y.focus-hidden",
+        "motion.no-reduce",
+      ]);
     });
 
     it("contrast measures every token pair the UI uses, in every look and scheme", () => {
@@ -612,7 +712,9 @@ export const Broken = () => (
       const data: unknown = envelope.data;
       expect(Array.isArray(data)).toBe(true);
       if (!Array.isArray(data)) throw new Error("expected contrast rows");
-      const contrastRows = data.filter((row): row is { readonly of?: number } => typeof row === "object" && row !== null && "of" in row);
+      const contrastRows = data.filter(
+        (row): row is { readonly of?: number } => typeof row === "object" && row !== null && "of" in row,
+      );
       const measured = envelope.measured ?? [];
       expect(contrastRows.length).toBeGreaterThan(3);
       const ofs = [...new Set(contrastRows.map((row) => row.of))];
@@ -645,7 +747,8 @@ export const Broken = () => (
       const skillPath = join(canon, "lumin-ui", "lumin-ui.nu");
       let skillSrc = readFileSync(skillPath, "utf8");
       const looksLine = 'let looks = ($every | where {|p| $look == "" or $p.look == $look })';
-      const checkLine = "if $a == null or $b == null { null } else { { look: $l.look, scheme: $l.scheme, ratio: (ratio $a $b) } }";
+      const checkLine =
+        "if $a == null or $b == null { null } else { { look: $l.look, scheme: $l.scheme, ratio: (ratio $a $b) } }";
       skillSrc = skillSrc.replace(
         looksLine,
         'let looks = ($every | where {|p| ($look == "" or $p.look == $look) and $p.look != "generated-1337" })',
@@ -674,7 +777,6 @@ export const Broken = () => (
       // contention (concurrent Vitest workers sharing a runner); 45_000 ms keeps 3x headroom over that reading.
     }, 45_000);
 
-
     it("contrast measures every generated look and scheme, then names none as failing", () => {
       // R30.4's by-name bar, R37's one run, and R38's proof of presence: a look that is not measured at all must fail the
       // test, or a typo — or a filter that drops a look below AA — would pass by absence.
@@ -696,10 +798,13 @@ export const Broken = () => (
       }
 
       const named = (row: unknown): readonly string[] =>
-        typeof row === "object" && row !== null && "failing_looks" in row && Array.isArray(row.failing_looks) ? row.failing_looks.map(String) : [];
+        typeof row === "object" && row !== null && "failing_looks" in row && Array.isArray(row.failing_looks)
+          ? row.failing_looks.map(String)
+          : [];
       const failingLooks = rows.flatMap(named);
       // Each entry names a look AND its scheme ("generated-1337 dark"), so the match is on the look's own name.
-      const fails = (look: string): readonly string[] => failingLooks.filter((each) => each === look || each.startsWith(`${look} `));
+      const fails = (look: string): readonly string[] =>
+        failingLooks.filter((each) => each === look || each.startsWith(`${look} `));
       for (const look of ["generated-42", "generated-1337", "generated-2027-light", "generated-8080-dark"] as const) {
         expect(fails(look)).toEqual([]);
       }
@@ -723,7 +828,16 @@ export const Broken = () => (
       const { code, envelope } = runSkill("lumin-ui", ["contrast", linked]);
       expect(code).toBe(0);
       const rows: readonly unknown[] = Array.isArray(envelope.data) ? envelope.data : [];
-      const row = (fg: string, bg: string): unknown => rows.find((each) => typeof each === "object" && each !== null && "fg" in each && each.fg === fg && "bg" in each && each.bg === bg);
+      const row = (fg: string, bg: string): unknown =>
+        rows.find(
+          (each) =>
+            typeof each === "object" &&
+            each !== null &&
+            "fg" in each &&
+            each.fg === fg &&
+            "bg" in each &&
+            each.bg === bg,
+        );
       // `accentText` passes text contrast on both surfaces in every look; the accent itself does not, which is why links never used it.
       expect(row("accent-text", "surface")).toMatchObject({ min: 4.5, failing: 0 });
       expect(row("accent-text", "surface-raised")).toMatchObject({ min: 4.5, failing: 0 });
@@ -753,7 +867,12 @@ export const Broken = () => (
       const argv = [join(root, "tools/lumin/src/cli.ts"), "scene", ...args];
       return spawnSync("bun", argv, { cwd: root, encoding: "utf8", ...(input === undefined ? {} : { input }) });
     };
-    const viaSkill = (args: readonly string[], input?: string) => spawnSync("nu", [join(canon, "lumin-scene/lumin-scene.nu"), ...args], { cwd: root, encoding: "utf8", ...(input === undefined ? {} : { input }) });
+    const viaSkill = (args: readonly string[], input?: string) =>
+      spawnSync("nu", [join(canon, "lumin-scene/lumin-scene.nu"), ...args], {
+        cwd: root,
+        encoding: "utf8",
+        ...(input === undefined ? {} : { input }),
+      });
     const fixture = (name: string): string => join(root, "packages/scene/fixtures", `${name}.json`);
     // Each document a case writes goes in a directory of its own, and they are all removed after.
     const made: string[] = [];
@@ -764,7 +883,10 @@ export const Broken = () => (
       const dir = mkdtempSync(join(tmpdir(), "lumin-scene-"));
       made.push(dir);
       const file = join(dir, "planted.json");
-      writeFileSync(file, readFileSync(fixture("primitives-in-materials"), "utf8").replace('"platonic-cube"', '"platonic-cub"'));
+      writeFileSync(
+        file,
+        readFileSync(fixture("primitives-in-materials"), "utf8").replace('"platonic-cube"', '"platonic-cub"'),
+      );
       return file;
     };
     // A document that uses three credited things: the tokyo-night look, the soap-film shader and the crt screen effect.
@@ -790,7 +912,12 @@ export const Broken = () => (
       ["validate from stdin", () => ["validate", "-"], 0, stdinText],
       ["diff two documents", () => ["diff", fixture("v1"), fixture("transform-hierarchy")], 0, undefined],
       ["patch", () => ["patch", fixture("v1"), "--ops", '[{"op":"setInk","ink":"accent"}]'], 0, undefined],
-      ["patch with a failing step", () => ["patch", fixture("v1"), "--ops", '[{"op":"setInk","ink":"accent"},{"op":"removeNode","id":"ghost"}]'], 1, undefined],
+      [
+        "patch with a failing step",
+        () => ["patch", fixture("v1"), "--ops", '[{"op":"setInk","ink":"accent"},{"op":"removeNode","id":"ghost"}]'],
+        1,
+        undefined,
+      ],
       ["export as tsx", () => ["export", fixture("v1"), "--as", "tsx"], 0, undefined],
       ["export as a link", () => ["export", fixture("v1"), "--as=link"], 0, undefined],
       ["export with no --as", () => ["export", fixture("v1")], 2, undefined],
@@ -804,22 +931,41 @@ export const Broken = () => (
       ["export as a vanilla module, with the credits", () => ["export", credited(), "--as=vanilla"], 0, undefined],
       // A render that is refused before a browser starts: the same bytes and the same exit through the skill, with no build or browser needed.
       ["render with no --out", () => ["render", fixture("v1")], 2, undefined],
-      ["render of a document with an unknown id", () => ["render", planted(), "--out", join(tmpdir(), "lumin-scene-never.png")], 1, undefined],
-      ["render with a side over the cap", () => ["render", fixture("v1"), "--out", join(tmpdir(), "lumin-scene-never.png"), "--width", "99999"], 2, undefined],
-      ["render with a side that is not a number", () => ["render", fixture("v1"), "--out", join(tmpdir(), "lumin-scene-never.png"), "--height=tall"], 2, undefined],
+      [
+        "render of a document with an unknown id",
+        () => ["render", planted(), "--out", join(tmpdir(), "lumin-scene-never.png")],
+        1,
+        undefined,
+      ],
+      [
+        "render with a side over the cap",
+        () => ["render", fixture("v1"), "--out", join(tmpdir(), "lumin-scene-never.png"), "--width", "99999"],
+        2,
+        undefined,
+      ],
+      [
+        "render with a side that is not a number",
+        () => ["render", fixture("v1"), "--out", join(tmpdir(), "lumin-scene-never.png"), "--height=tall"],
+        2,
+        undefined,
+      ],
       ["render to a path that is there", () => ["render", fixture("v1"), "--out", fixture("v1")], 1, undefined],
       ["render with no document", () => ["render", "--out", join(tmpdir(), "lumin-scene-never.png")], 2, undefined],
     ];
-    it.each(cases)("%s: the skill prints the CLI's envelope exactly", (_name, args, code, input) => {
-      const words = args();
-      const direct = cli(words, input);
-      const wrapped = viaSkill(words, input);
-      expect(direct.status).toBe(code);
-      expect(wrapped.status).toBe(code);
-      expect(wrapped.stdout).toBe(direct.stdout);
-      const envelope: unknown = JSON.parse(direct.stdout);
-      expect(isEnvelope(envelope) && envelope.command.startsWith("scene ")).toBe(true);
-    }, 30_000);
+    it.each(cases)(
+      "%s: the skill prints the CLI's envelope exactly",
+      (_name, args, code, input) => {
+        const words = args();
+        const direct = cli(words, input);
+        const wrapped = viaSkill(words, input);
+        expect(direct.status).toBe(code);
+        expect(wrapped.status).toBe(code);
+        expect(wrapped.stdout).toBe(direct.stdout);
+        const envelope: unknown = JSON.parse(direct.stdout);
+        expect(isEnvelope(envelope) && envelope.command.startsWith("scene ")).toBe(true);
+      },
+      30_000,
+    );
 
     it("with no subcommand says which there are, as an envelope with exit 2", () => {
       const result = viaSkill([]);
@@ -835,30 +981,54 @@ export const Broken = () => (
       rmSync(empty, { recursive: true, force: true });
     });
     const env = { ...process.env, LTS_VENDOR_CACHE: empty };
-    const cli = (args: readonly string[]) => spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), ...args], { cwd: root, encoding: "utf8", env });
-    const viaSkill = (args: readonly string[]) => spawnSync("nu", [join(canon, "lumin-adopt/lumin-adopt.nu"), ...args], { cwd: root, encoding: "utf8", env });
+    const cli = (args: readonly string[]) =>
+      spawnSync("bun", [join(root, "tools/lumin/src/cli.ts"), ...args], { cwd: root, encoding: "utf8", env });
+    const viaSkill = (args: readonly string[]) =>
+      spawnSync("nu", [join(canon, "lumin-adopt/lumin-adopt.nu"), ...args], { cwd: root, encoding: "utf8", env });
 
     it.each([
-      ["fetch of a folder that is not pinned", ["vendor", "fetch", "no-such-folder"], ["fetch", "no-such-folder"], 1, "unknown_vendor", "no-such-folder"],
-      ["verify of a folder that is not fetched", ["vendor", "verify", "lucide"], ["verify", "lucide"], 1, "not_fetched", "bun run vendor:fetch lucide"],
-    ] as const)("%s: the same bytes and the same exit through the skill and the command line", (_name, cliArgs, skillArgs, code, kind, hint) => {
-      const direct = cli(cliArgs);
-      expect(direct.status).toBe(code);
-      expect(JSON.parse(direct.stdout)).toMatchObject({ ok: false, kind, exit: code });
-      expect(direct.stdout).toContain(hint);
-      const wrapped = viaSkill(skillArgs);
-      expect(wrapped.status).toBe(code);
-      expect(wrapped.stdout).toBe(direct.stdout);
-    }, 30_000);
+      [
+        "fetch of a folder that is not pinned",
+        ["vendor", "fetch", "no-such-folder"],
+        ["fetch", "no-such-folder"],
+        1,
+        "unknown_vendor",
+        "no-such-folder",
+      ],
+      [
+        "verify of a folder that is not fetched",
+        ["vendor", "verify", "lucide"],
+        ["verify", "lucide"],
+        1,
+        "not_fetched",
+        "bun run vendor:fetch lucide",
+      ],
+    ] as const)(
+      "%s: the same bytes and the same exit through the skill and the command line",
+      (_name, cliArgs, skillArgs, code, kind, hint) => {
+        const direct = cli(cliArgs);
+        expect(direct.status).toBe(code);
+        expect(JSON.parse(direct.stdout)).toMatchObject({ ok: false, kind, exit: code });
+        expect(direct.stdout).toContain(hint);
+        const wrapped = viaSkill(skillArgs);
+        expect(wrapped.status).toBe(code);
+        expect(wrapped.stdout).toBe(direct.stdout);
+      },
+      30_000,
+    );
 
     it.each([
       ["an unknown vendor action", ["vendor", "sync"]],
       ["no vendor action", ["vendor"]],
-    ] as const)("%s is a usage error with exit 2", (_name, cliArgs) => {
-      const direct = cli(cliArgs);
-      expect(direct.status).toBe(2);
-      expect(JSON.parse(direct.stdout)).toMatchObject({ ok: false, kind: "usage", exit: 2 });
-    }, 30_000);
+    ] as const)(
+      "%s is a usage error with exit 2",
+      (_name, cliArgs) => {
+        const direct = cli(cliArgs);
+        expect(direct.status).toBe(2);
+        expect(JSON.parse(direct.stdout)).toMatchObject({ ok: false, kind: "usage", exit: 2 });
+      },
+      30_000,
+    );
 
     it("the skill with no subcommand says there are fetch and verify among them", () => {
       const result = viaSkill([]);
@@ -883,11 +1053,14 @@ describe("the lumin-scene skill", () => {
     expect(readdirSync(join(canon, "lumin-scene")).sort()).toEqual(["SKILL.md", "lumin-scene.nu"]);
   });
 
-  it.each(["README.md", "STACK.md"])("is the primary path in %s: the skill is named before the command line", (file) => {
-    const text = readFileSync(join(root, file), "utf8");
-    expect(text.indexOf("lumin-scene.nu")).toBeGreaterThan(-1);
-    expect(text.indexOf("lumin-scene.nu")).toBeLessThan(text.indexOf("bun run lumin scene"));
-  });
+  it.each(["README.md", "STACK.md"])(
+    "is the primary path in %s: the skill is named before the command line",
+    (file) => {
+      const text = readFileSync(join(root, file), "utf8");
+      expect(text.indexOf("lumin-scene.nu")).toBeGreaterThan(-1);
+      expect(text.indexOf("lumin-scene.nu")).toBeLessThan(text.indexOf("bun run lumin scene"));
+    },
+  );
 
   it("is listed in AGENTS.md", () => {
     expect(readFileSync(join(root, "AGENTS.md"), "utf8")).toContain("- `lumin-scene`:");

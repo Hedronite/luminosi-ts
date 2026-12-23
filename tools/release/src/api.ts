@@ -10,7 +10,10 @@ import { pathOf, root } from "./packages.js";
 export const reportFile = "api-report.txt";
 
 // A package that is only run (the command line) has no exports, and so an empty report.
-const manifestShape = z.looseObject({ name: z.string(), exports: z.record(z.string(), z.record(z.string(), z.string())).default({}) });
+const manifestShape = z.looseObject({
+  name: z.string(),
+  exports: z.record(z.string(), z.record(z.string(), z.string())).default({}),
+});
 
 /** An exported entry that has declarations: the specifier after the package name, and its declaration file. */
 interface Entry {
@@ -41,7 +44,8 @@ function entriesOf(dir: string, exports: z.infer<typeof manifestShape>["exports"
 function relatives(source: ts.SourceFile): readonly string[] {
   const found: string[] = [];
   const note = (specifier: ts.Node | undefined): void => {
-    if (specifier !== undefined && ts.isStringLiteral(specifier) && specifier.text.startsWith(".")) found.push(specifier.text);
+    if (specifier !== undefined && ts.isStringLiteral(specifier) && specifier.text.startsWith("."))
+      found.push(specifier.text);
   };
   const visit = (node: ts.Node): void => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) note(node.moduleSpecifier);
@@ -94,8 +98,14 @@ export function reportChanges(recorded: string, built: string): string {
     for (const line of text.split("\n")) lines.set(line, (lines.get(line) ?? 0) + 1);
     return lines;
   };
-  const only = (from: ReadonlyMap<string, number>, other: ReadonlyMap<string, number>, mark: string): readonly string[] =>
-    [...from].filter(([line, times]) => times > (other.get(line) ?? 0)).map(([line]) => `${mark} ${line.slice(0, 200)}`);
+  const only = (
+    from: ReadonlyMap<string, number>,
+    other: ReadonlyMap<string, number>,
+    mark: string,
+  ): readonly string[] =>
+    [...from]
+      .filter(([line, times]) => times > (other.get(line) ?? 0))
+      .map(([line]) => `${mark} ${line.slice(0, 200)}`);
   const before = count(recorded);
   const after = count(built);
   const changed = [...only(before, after, "-"), ...only(after, before, "+")];

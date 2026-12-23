@@ -6,10 +6,16 @@ const number = async (host: Locator, attribute: string): Promise<number> => Numb
 /** Waits until the stage reports no owed frame, then steady `data-frames` across samples. */
 export async function waitFrameCounterSettled(
   host: Locator,
-  { sampleMs = 400, steadySamples = 2, timeout = 30_000 }: { readonly sampleMs?: number; readonly steadySamples?: number; readonly timeout?: number } = {},
+  {
+    sampleMs = 400,
+    steadySamples = 2,
+    timeout = 30_000,
+  }: { readonly sampleMs?: number; readonly steadySamples?: number; readonly timeout?: number } = {},
 ): Promise<number> {
   await expect(host, "the stage publishes data-stage-owed").toHaveAttribute("data-stage-owed", /^[01]$/);
-  await expect.poll(async () => host.getAttribute("data-stage-owed"), { message: "no frame owed on the stage", timeout }).toBe("0");
+  await expect
+    .poll(async () => host.getAttribute("data-stage-owed"), { message: "no frame owed on the stage", timeout })
+    .toBe("0");
   let last = await number(host, "data-frames");
   let steady = 0;
   await expect
@@ -21,7 +27,11 @@ export async function waitFrameCounterSettled(
         last = now;
         return steady;
       },
-      { message: "the frame counter holds steady after owed reaches zero", timeout, intervals: [sampleMs, sampleMs, sampleMs] },
+      {
+        message: "the frame counter holds steady after owed reaches zero",
+        timeout,
+        intervals: [sampleMs, sampleMs, sampleMs],
+      },
     )
     .toBeGreaterThanOrEqual(steadySamples);
   return last;

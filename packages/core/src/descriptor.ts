@@ -44,7 +44,8 @@ export interface ParameterField {
 }
 
 /** Zod writes an unbounded integer as one that spans the safe integers; that is not a bound anyone chose. */
-const bound = (value: unknown): number | undefined => (typeof value === "number" && Number.isFinite(value) && Math.abs(value) < Number.MAX_SAFE_INTEGER ? value : undefined);
+const bound = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isFinite(value) && Math.abs(value) < Number.MAX_SAFE_INTEGER ? value : undefined;
 
 const spell = (key: string): string => {
   const words = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
@@ -54,7 +55,8 @@ const spell = (key: string): string => {
 /** A hundredth of the range, rounded down to a power of ten: 0.01 for 0.5 to 8. */
 const stepFor = (min: number, max: number): number => 10 ** Math.floor(Math.log10((max - min) / 100));
 
-const hasConst = (schema: unknown): schema is { readonly const: unknown } => typeof schema === "object" && schema !== null && "const" in schema;
+const hasConst = (schema: unknown): schema is { readonly const: unknown } =>
+  typeof schema === "object" && schema !== null && "const" in schema;
 
 const constants = (schemas: readonly unknown[]): (string | number)[] | undefined => {
   const values: (string | number)[] = [];
@@ -95,7 +97,13 @@ function fieldOf(key: string, property: JsonProperty, required: boolean, hint: P
 
   const min = hint.min ?? bound(property.minimum);
   const max = hint.max ?? bound(property.maximum);
-  const step = hint.step ?? (type === "integer" ? 1 : type === "number" && min !== undefined && max !== undefined ? stepFor(min, max) : undefined);
+  const step =
+    hint.step ??
+    (type === "integer"
+      ? 1
+      : type === "number" && min !== undefined && max !== undefined
+        ? stepFor(min, max)
+        : undefined);
   return {
     key,
     label: hint.label ?? spell(key),
@@ -120,7 +128,9 @@ export function parameterFields(parameters: z.ZodObject, hints: ParameterHints =
   for (const key of Object.keys(hints)) {
     if (!Object.hasOwn(properties, key)) throw new RangeError(`a hint names "${key}", which is not a parameter`);
   }
-  return Object.entries(properties).map(([key, property]) => fieldOf(key, property, json.required?.includes(key) === true, hints[key] ?? {}));
+  return Object.entries(properties).map(([key, property]) =>
+    fieldOf(key, property, json.required?.includes(key) === true, hints[key] ?? {}),
+  );
 }
 
 /** A piece of usage code with `{{name}}` placeholders. */
@@ -142,7 +152,10 @@ const pascal = (id: string): string => camel(id).replace(/^[a-z]/, (c) => c.toUp
  * Fills `{{name}}` in each template from `vars`. Throws for a placeholder with no value, so a typo cannot ship as
  * code. Text without double braces, and JSX's `{{ ... }}` with spaces inside, pass through.
  */
-export function renderTemplates(templates: readonly SnippetTemplate[], vars: Readonly<Record<string, string>>): readonly Snippet[] {
+export function renderTemplates(
+  templates: readonly SnippetTemplate[],
+  vars: Readonly<Record<string, string>>,
+): readonly Snippet[] {
   return templates.map(({ label, code }) => ({
     label,
     code: code.replace(/\{\{([\w.]+)\}\}/g, (_, name: string) => {
@@ -159,7 +172,12 @@ export function renderTemplates(templates: readonly SnippetTemplate[], vars: Rea
  */
 const thumbnailSchema = z.discriminatedUnion("shape", [
   z.object({ shape: z.literal("platonic"), solid: z.string().min(1) }),
-  z.object({ shape: z.literal("bipyramid"), sides: z.number().int().min(3), radius: z.number().positive().optional(), height: z.number().positive().optional() }),
+  z.object({
+    shape: z.literal("bipyramid"),
+    sides: z.number().int().min(3),
+    radius: z.number().positive().optional(),
+    height: z.number().positive().optional(),
+  }),
 ]);
 
 export type Thumbnail = z.output<typeof thumbnailSchema>;
@@ -226,14 +244,20 @@ export interface DescriptorInput<Shape extends z.ZodRawShape, Built, Palette> {
   readonly poster?: string;
   readonly preview?: AssetPreviewData;
   readonly thumbnail?: Thumbnail;
-  readonly build: (params: z.output<z.ZodObject<Shape>>, palette: Palette | undefined, options: BuildOptions) => Promise<Built>;
+  readonly build: (
+    params: z.output<z.ZodObject<Shape>>,
+    palette: Palette | undefined,
+    options: BuildOptions,
+  ) => Promise<Built>;
 }
 
 /**
  * Checks a descriptor's parts against each other and freezes it: the metadata parses, the hints name real
  * parameters, the defaults satisfy the schema, and every template fills in. Throws on the first that does not.
  */
-export function defineDescriptor<Shape extends z.ZodRawShape, Built, Palette = unknown>(input: DescriptorInput<Shape, Built, Palette>): AssetDescriptor<Built, Palette> {
+export function defineDescriptor<Shape extends z.ZodRawShape, Built, Palette = unknown>(
+  input: DescriptorInput<Shape, Built, Palette>,
+): AssetDescriptor<Built, Palette> {
   const meta = assetMetaSchema.parse(input.meta);
   const { parameters } = input;
   const fields = parameterFields(parameters, input.hints);
@@ -242,12 +266,19 @@ export function defineDescriptor<Shape extends z.ZodRawShape, Built, Palette = u
     throw new RangeError(`poster "${input.poster}" is not a relative path`);
   }
 
-  const parse = (params: unknown): z.output<z.ZodObject<Shape>> => parameters.parse({ ...defaults, ...(typeof params === "object" && params !== null ? params : {}) });
+  const parse = (params: unknown): z.output<z.ZodObject<Shape>> =>
+    parameters.parse({ ...defaults, ...(typeof params === "object" && params !== null ? params : {}) });
   const thumbnail = input.thumbnail === undefined ? undefined : thumbnailSchema.parse(input.thumbnail);
   if (input.preview?.stage !== undefined) parse(input.preview.stage); // the stage's parameters pass the schema, or this descriptor is wrong
   const snippets = (params?: unknown): readonly Snippet[] => {
     const parsed = parse(params);
-    const vars: Record<string, string> = { id: meta.id, name: meta.name, kind: meta.kind, camel: camel(meta.id), pascal: pascal(meta.id) };
+    const vars: Record<string, string> = {
+      id: meta.id,
+      name: meta.name,
+      kind: meta.kind,
+      camel: camel(meta.id),
+      pascal: pascal(meta.id),
+    };
     for (const [key, value] of Object.entries(parsed)) vars[`param.${key}`] = String(value);
     return renderTemplates(input.templates, { ...vars, ...input.vars?.(parsed) });
   };
@@ -263,7 +294,8 @@ export function defineDescriptor<Shape extends z.ZodRawShape, Built, Palette = u
     ...(input.preview === undefined ? {} : { preview: input.preview }),
     ...(thumbnail === undefined ? {} : { thumbnail }),
     // A bad parameter rejects, like any other failure of the build, rather than throwing before a promise exists.
-    build: (params?: unknown, palette?: Palette, options: BuildOptions = {}) => Promise.resolve().then(() => input.build(parse(params), palette, options)),
+    build: (params?: unknown, palette?: Palette, options: BuildOptions = {}) =>
+      Promise.resolve().then(() => input.build(parse(params), palette, options)),
     snippets,
   });
 }
@@ -292,7 +324,10 @@ export function createDescriptorRegistry(): DescriptorRegistry {
     list(filter = {}) {
       const kind: AssetKind | undefined = filter.kind;
       return [...descriptors.values()]
-        .filter(({ meta }) => (kind === undefined || meta.kind === kind) && (filter.tag === undefined || meta.tags.includes(filter.tag)))
+        .filter(
+          ({ meta }) =>
+            (kind === undefined || meta.kind === kind) && (filter.tag === undefined || meta.tags.includes(filter.tag)),
+        )
         .sort((a, b) => (a.meta.id < b.meta.id ? -1 : 1));
     },
   };
@@ -316,7 +351,12 @@ export interface DescriptorComparison {
  */
 export function compareDescriptors(manifest: unknown, descriptors: readonly AssetDescriptor[]): DescriptorComparison {
   const parsed = manifestSchema.parse(manifest);
-  const expected = new Map(parsed.assets.map((asset) => [asset.id, JSON.stringify(assetMetaSchema.parse({ ...asset, package: parsed.package }))]));
+  const expected = new Map(
+    parsed.assets.map((asset) => [
+      asset.id,
+      JSON.stringify(assetMetaSchema.parse({ ...asset, package: parsed.package })),
+    ]),
+  );
   const seen = new Set<string>();
   const duplicate = new Set<string>();
   const extra: string[] = [];

@@ -72,7 +72,16 @@ export function isScreenEffectId(id: string): id is ScreenEffectId {
 }
 
 /** Every screen effect, in the order passes are stacked: smoke behind, prints, then grain on top. */
-export const screenEffectIds: readonly ScreenEffectId[] = ["smoke", "crystallize", "dither", "ascii", "scan", "lens", "crt", "grain"];
+export const screenEffectIds: readonly ScreenEffectId[] = [
+  "smoke",
+  "crystallize",
+  "dither",
+  "ascii",
+  "scan",
+  "lens",
+  "crt",
+  "grain",
+];
 
 export interface ScreenEffectInfo {
   readonly name: string;
@@ -116,7 +125,9 @@ export const screenEffectInfo: Record<ScreenEffectId, ScreenEffectInfo> = {
 };
 
 /** One effect in a stack, with optional parameters. */
-export type ScreenEffectConfig = { [Id in ScreenEffectId]: { readonly id: Id; readonly params?: ScreenEffectParams<Id> } }[ScreenEffectId];
+export type ScreenEffectConfig = {
+  [Id in ScreenEffectId]: { readonly id: Id; readonly params?: ScreenEffectParams<Id> };
+}[ScreenEffectId];
 
 /** Puts a stack in canonical order (smoke behind, grain on top) and drops repeats, keeping the first of each. */
 export function orderStack(stack: readonly ScreenEffectConfig[]): readonly ScreenEffectConfig[] {

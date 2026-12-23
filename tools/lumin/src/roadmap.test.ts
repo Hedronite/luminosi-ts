@@ -24,7 +24,8 @@ const drift = (text: string): readonly string[] => {
     const cited = /#\d+/.test(line.replace(/\(partial:[^)]*\)/g, ""));
     const label = line.replace(/^\s*- \[[ x]\] /, "").slice(0, 48);
     const at = String(index + 1);
-    if (mark === "x" && !cited && index >= firstCited) problems.push(`ROADMAP.md:${at} is ticked but cites no pull request: ${label}`);
+    if (mark === "x" && !cited && index >= firstCited)
+      problems.push(`ROADMAP.md:${at} is ticked but cites no pull request: ${label}`);
     if (mark === " " && cited) problems.push(`ROADMAP.md:${at} cites a pull request but is not ticked: ${label}`);
   });
   return problems;
@@ -41,7 +42,9 @@ const lockedProblems = (text: string): readonly string[] =>
   lockedOpen.flatMap((label) => {
     const line = text.split("\n").find((one) => one.includes(label));
     if (line === undefined) return [`ROADMAP.md no longer names ${label}`];
-    return /^\s*- \[ \] /.test(line) ? [] : [`ROADMAP.md ticks ${label} — it stays open until the release and the public deploy have a go-ahead`];
+    return /^\s*- \[ \] /.test(line)
+      ? []
+      : [`ROADMAP.md ticks ${label} — it stays open until the release and the public deploy have a go-ahead`];
   });
 
 describe("ROADMAP.md", () => {
@@ -75,7 +78,9 @@ describe("ROADMAP.md", () => {
 
   it("leaves F1 and F2 unticked by name, whatever they cite", () => {
     expect(lockedProblems(text)).toEqual([]);
-    const ticked = text.replace("- [ ] F1 Release mechanics:", "- [x] F1 Release mechanics:").replace("nothing is published (see", "published (#999; see");
+    const ticked = text
+      .replace("- [ ] F1 Release mechanics:", "- [x] F1 Release mechanics:")
+      .replace("nothing is published (see", "published (#999; see");
     expect(ticked).not.toBe(text);
     expect(lockedProblems(ticked).join("\n")).toMatch(/ticks F1 Release mechanics/);
     const gone = text.replace(/- \[ \] F2 Public catalog on HTTPS[^\n]*\n/, "");
@@ -95,7 +100,12 @@ describe("ROADMAP.md", () => {
     expect(text).toMatch(/- \[x\] B1 [^\n]*\(#46, #49, #50, #52\)/);
     expect(text).toMatch(/- \[x\] C4 [^\n]*stdio MCP server over the same operations[^\n]*\(#80, #81, #\d+\)/);
     expect(text).toMatch(/- \[[ x]\] A5 [^\n]*secure origin/);
-    for (const follow of ["`preview` and `thumbnail` fields", "`e2e/` and the config files", "CI shards balanced by run time", "Icon packs as data"]) {
+    for (const follow of [
+      "`preview` and `thumbnail` fields",
+      "`e2e/` and the config files",
+      "CI shards balanced by run time",
+      "Icon packs as data",
+    ]) {
       expect(text).toMatch(new RegExp(`- \\[[ x]\\] [^\\n]*${follow.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     }
   });

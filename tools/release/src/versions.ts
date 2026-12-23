@@ -7,7 +7,8 @@ import { cli, identityOf, publishableFolders, root } from "./packages.js";
 /** Versions by package folder. */
 export type Versions = ReadonlyMap<string, string>;
 
-export const versionsNow = (): Versions => new Map(publishableFolders().map((folder) => [folder, identityOf(folder).version]));
+export const versionsNow = (): Versions =>
+  new Map(publishableFolders().map((folder) => [folder, identityOf(folder).version]));
 
 const git = (args: readonly string[]): string => execFileSync("git", args, { cwd: root, encoding: "utf8" });
 
@@ -19,7 +20,9 @@ export function versionsAt(ref: string): Versions {
   return new Map(
     files.flatMap((file) => {
       const folder = /^(?:packages|tools)\/([^/]+)\/package\.json$/.exec(file)?.[1];
-      return folder === undefined ? [] : [[folder, versioned.parse(JSON.parse(git(["show", `${ref}:${file}`]))).version] as const];
+      return folder === undefined
+        ? []
+        : [[folder, versioned.parse(JSON.parse(git(["show", `${ref}:${file}`]))).version] as const];
     }),
   );
 }
@@ -31,14 +34,19 @@ export const releaseRef = "release/next";
  * The branch being checked: a pull request's head branch or the pushed branch, as GitHub names them (its checkout is
  * detached), and otherwise the branch git is on.
  */
-export const headRef = (env: Readonly<Record<string, string | undefined>>, branch: () => string = () => git(["rev-parse", "--abbrev-ref", "HEAD"]).trim()): string => {
+export const headRef = (
+  env: Readonly<Record<string, string | undefined>>,
+  branch: () => string = () => git(["rev-parse", "--abbrev-ref", "HEAD"]).trim(),
+): string => {
   const named = [env["GITHUB_HEAD_REF"], env["GITHUB_REF_NAME"]].find((name) => name !== undefined && name !== "");
   return named ?? branch();
 };
 
 /** The release branch: that ref, with nothing pending and a package that was there before at another version now. */
 export const isReleaseBranch = (head: string, pending: number, before: Versions, now: Versions): boolean =>
-  head === releaseRef && pending === 0 && [...now].some(([folder, version]) => before.has(folder) && before.get(folder) !== version);
+  head === releaseRef &&
+  pending === 0 &&
+  [...now].some(([folder, version]) => before.has(folder) && before.get(folder) !== version);
 
 /** The payload GitHub leaves at `GITHUB_EVENT_PATH`: the repository and, on a pull request, the head's own. */
 const event = z.looseObject({
@@ -70,5 +78,10 @@ export const ownRepo = (payload: unknown): boolean => {
 };
 
 /** The release branch, exempted: `release/next`, nothing pending, a version moved, and our own pull request. */
-export const releaseExemption = (input: { readonly head: string; readonly pending: number; readonly before: Versions; readonly now: Versions; readonly payload: unknown }): boolean =>
-  ownRepo(input.payload) && isReleaseBranch(input.head, input.pending, input.before, input.now);
+export const releaseExemption = (input: {
+  readonly head: string;
+  readonly pending: number;
+  readonly before: Versions;
+  readonly now: Versions;
+  readonly payload: unknown;
+}): boolean => ownRepo(input.payload) && isReleaseBranch(input.head, input.pending, input.before, input.now);

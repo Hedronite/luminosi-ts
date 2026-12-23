@@ -17,7 +17,8 @@ function refuseExisting(files: readonly PlannedFile[], root: string, force: bool
 
 export function applyPlan(files: readonly PlannedFile[], root: string, dryRun: boolean, force: boolean): void {
   const blocked = refuseExisting(files, root, force);
-  if (blocked !== undefined) throw Object.assign(new Error(`refusing to overwrite ${blocked}`), { kind: "exists" as const });
+  if (blocked !== undefined)
+    throw Object.assign(new Error(`refusing to overwrite ${blocked}`), { kind: "exists" as const });
 
   for (const file of files) {
     assertNoSymlinkEscape(root, file.rel);
@@ -29,7 +30,8 @@ export function applyPlan(files: readonly PlannedFile[], root: string, dryRun: b
       writeFileSync(out, merged, "utf8");
       continue;
     }
-    if (existsSync(out) && !force) throw Object.assign(new Error(`refusing to overwrite ${file.rel}`), { kind: "exists" as const });
+    if (existsSync(out) && !force)
+      throw Object.assign(new Error(`refusing to overwrite ${file.rel}`), { kind: "exists" as const });
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, file.content, "utf8");
   }

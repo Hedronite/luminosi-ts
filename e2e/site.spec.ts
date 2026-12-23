@@ -61,7 +61,14 @@ test("the scene shows its poster at load, and nothing 3D is loaded before the el
   // The poster is the first paint: an image that has loaded, with no canvas yet.
   await expect
     .poll(async () => {
-      const image = await host.locator("img").first().evaluate((node) => (node instanceof HTMLImageElement ? { complete: node.complete, width: node.naturalWidth } : { complete: false, width: 0 }));
+      const image = await host
+        .locator("img")
+        .first()
+        .evaluate((node) =>
+          node instanceof HTMLImageElement
+            ? { complete: node.complete, width: node.naturalWidth }
+            : { complete: false, width: 0 },
+        );
       return image.complete && image.width > 0;
     })
     .toBe(true);
@@ -72,8 +79,14 @@ test("the scene shows its poster at load, and nothing 3D is loaded before the el
   const scripts = urls.filter((url) => new URL(url).pathname.endsWith(".js"));
   expect(scripts.length, "the page's own scripts loaded").toBeGreaterThan(0);
   // No three, no zod, no scene builder before the element is near the viewport.
-  expect(scripts.filter((url) => /three|zod|draw|builder/i.test(new URL(url).pathname)), "no 3D scripts at load").toEqual([]);
-  expect(urls.filter((url) => url.endsWith(".glb") || url.endsWith(".json")), "no scene fetch: the document is inline").toEqual([]);
+  expect(
+    scripts.filter((url) => /three|zod|draw|builder/i.test(new URL(url).pathname)),
+    "no 3D scripts at load",
+  ).toEqual([]);
+  expect(
+    urls.filter((url) => url.endsWith(".glb") || url.endsWith(".json")),
+    "no scene fetch: the document is inline",
+  ).toEqual([]);
   // The page's own script carries no three either (read back over the network, as a visitor would).
   for (const url of scripts) {
     // eslint-disable-next-line no-await-in-loop -- one file, read once
@@ -94,8 +107,14 @@ test("the scene shows its poster at load, and nothing 3D is loaded before the el
   await host.scrollIntoViewIfNeeded();
   await expect(host).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
   const after = await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name));
-  expect(after.some((url) => /three/i.test(new URL(url).pathname)), "scrolling brought in three").toBe(true);
-  expect(after.some((url) => new URL(url).pathname.endsWith(".js") && /draw/i.test(new URL(url).pathname)), "the builder came with it").toBe(true);
+  expect(
+    after.some((url) => /three/i.test(new URL(url).pathname)),
+    "scrolling brought in three",
+  ).toBe(true);
+  expect(
+    after.some((url) => new URL(url).pathname.endsWith(".js") && /draw/i.test(new URL(url).pathname)),
+    "the builder came with it",
+  ).toBe(true);
   // The canvas fills its host and no more: the shadow style must be applied (a `style-src 'self'` policy
   // blocks a style sheet that is not a constructable one, and the canvas then covers the viewport).
   const boxes = await page.evaluate(() => {
@@ -117,13 +136,18 @@ test("the scene shows its poster at load, and nothing 3D is loaded before the el
 test("the element draws on the backend this run allows, and reports it", async ({ page }) => {
   const errors = consoleErrors(page);
   await page.goto("/");
-  expect(errors.filter((error) => /Content Security Policy/i.test(error)), "the page's own policy accepts the element's style").toEqual([]);
+  expect(
+    errors.filter((error) => /Content Security Policy/i.test(error)),
+    "the page's own policy accepts the element's style",
+  ).toEqual([]);
   const host = scene(page);
   await expect(host).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
   await expectRenderer(canvasOf(host));
   await expect(host).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: 15_000 });
   await expect(host).toHaveAttribute("data-builds", /^[1-9]\d*$/);
-  await expect.poll(async () => Number(await host.getAttribute("data-geometries")), { message: "geometries in use" }).toBeGreaterThan(0);
+  await expect
+    .poll(async () => Number(await host.getAttribute("data-geometries")), { message: "geometries in use" })
+    .toBeGreaterThan(0);
 });
 
 test("the look switch recolours the scene in place", async ({ page }) => {
@@ -140,7 +164,9 @@ test("the look switch recolours the scene in place", async ({ page }) => {
     document.documentElement.dataset["preset"] = "hedronite";
   });
   await expect(host).toHaveAttribute("look", "hedronite");
-  await expect.poll(async () => Number(await host.getAttribute("data-frames")), { message: "a frame after the look" }).toBeGreaterThan(frames);
+  await expect
+    .poll(async () => Number(await host.getAttribute("data-frames")), { message: "a frame after the look" })
+    .toBeGreaterThan(frames);
   await page.waitForTimeout(600);
   expect(Number(await host.getAttribute("data-builds")), "builds after the look").toBe(built);
   expect(Number(await host.getAttribute("data-geometries")), "geometries after the look").toBe(geometries);
@@ -165,11 +191,15 @@ test("under reduced motion the scene holds its rest pose", async ({ page }) => {
   expect(Number(await host.getAttribute("data-frames")), "no frames under reduced motion").toBe(frames);
   // A later switch out of reduced motion draws again (the document has no effects, so no rebuild is needed).
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect.poll(async () => Number(await host.getAttribute("data-frames")), { message: "frames after motion returns" }).toBeGreaterThan(frames);
+  await expect
+    .poll(async () => Number(await host.getAttribute("data-frames")), { message: "frames after motion returns" })
+    .toBeGreaterThan(frames);
 });
 
 test("the page has no serious or critical accessibility violations", async ({ page }) => {
   await page.goto("/");
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual(
+    [],
+  );
 });

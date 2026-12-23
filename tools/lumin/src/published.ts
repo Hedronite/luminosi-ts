@@ -21,7 +21,11 @@ export const needsCheckoutCommands = [
 ] as const;
 
 const needsCheckout = (command: string): Envelope =>
-  fail(command, "needs_checkout", `lumin ${command} needs a LuminosiTS checkout and is not part of the installed package: clone https://github.com/Hedronite/luminosi-ts and run \`bun run lumin ${command}\` there`);
+  fail(
+    command,
+    "needs_checkout",
+    `lumin ${command} needs a LuminosiTS checkout and is not part of the installed package: clone https://github.com/Hedronite/luminosi-ts and run \`bun run lumin ${command}\` there`,
+  );
 
 const publishedUsage = `commands: ${portableCommands.join(" | ")} | mcp [--root PATH]... [--allow-write]. These need a LuminosiTS checkout: ${needsCheckoutCommands.join(", ")}, scene render, mcp --allow-render.`;
 
@@ -36,5 +40,9 @@ export async function runPublished(argv: readonly string[], host: CommandHost): 
   const [command = "", ...rest] = argv;
   if (isPortable(command)) return runPortable(command, rest, host);
   if (needsCheckoutCommands.some((known) => known === command)) return needsCheckout(command);
-  return fail(command || "lumin", "usage", command === "" ? publishedUsage : `unknown command "${command}". ${publishedUsage}`);
+  return fail(
+    command || "lumin",
+    "usage",
+    command === "" ? publishedUsage : `unknown command "${command}". ${publishedUsage}`,
+  );
 }

@@ -13,7 +13,10 @@ export interface Difference {
 
 /** Compares two pictures pixel by pixel. Pictures of different sizes are not comparable: that is an error, not a difference. */
 export function difference(a: Picture, b: Picture): Difference {
-  if (a.width !== b.width || a.height !== b.height) throw new RangeError(`pictures differ in size: ${String(a.width)}x${String(a.height)} and ${String(b.width)}x${String(b.height)}`);
+  if (a.width !== b.width || a.height !== b.height)
+    throw new RangeError(
+      `pictures differ in size: ${String(a.width)}x${String(a.height)} and ${String(b.width)}x${String(b.height)}`,
+    );
   const pixels = a.width * a.height;
   let changedPixels = 0;
   let maxChannel = 0;

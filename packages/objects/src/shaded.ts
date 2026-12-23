@@ -6,7 +6,10 @@ import { applyPalette, createEffect, type EffectClock } from "@hedronite/lts-sha
 import type { SpecShaders } from "./recolor.js";
 
 /** The first parameter key the shader does not have: a misspelt key is an error, never silently stripped. */
-function foreignKey(schema: { readonly shape: Readonly<Record<string, unknown>> }, params: Readonly<Record<string, unknown>>): string | undefined {
+function foreignKey(
+  schema: { readonly shape: Readonly<Record<string, unknown>> },
+  params: Readonly<Record<string, unknown>>,
+): string | undefined {
   return Object.keys(params).find((key) => !Object.hasOwn(schema.shape, key));
 }
 

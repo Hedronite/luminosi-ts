@@ -12,13 +12,24 @@ import { basename, dirname, isAbsolute, join, normalize, relative, sep } from "n
 import { diskFiles, writeBytesInFolder, type Failure, type Files, type Outcome } from "../scene/io.js";
 
 /** The one answer for a path that is not inside a root: the same words for every such path, and none of the path's. */
-export const NO_ROOT: Failure = { kind: "no_root", error: "that path is not inside a root this server was started with (--root); a path is read and written under a root only" };
+export const NO_ROOT: Failure = {
+  kind: "no_root",
+  error:
+    "that path is not inside a root this server was started with (--root); a path is read and written under a root only",
+};
 
 /** The answer for a file written when the server was started without `--allow-write`. */
-export const WRITE_NOT_ALLOWED: Failure = { kind: "write_not_allowed", error: "this server was started without --allow-write, so it writes no file: leave out out and force to get the result in the reply" };
+export const WRITE_NOT_ALLOWED: Failure = {
+  kind: "write_not_allowed",
+  error:
+    "this server was started without --allow-write, so it writes no file: leave out out and force to get the result in the reply",
+};
 
 /** The answer for `-`: stdin carries the protocol, so a document never comes from it. */
-export const NO_STDIN: Failure = { kind: "usage", error: '"-" (stdin) is not available over MCP: give the document inline, or as a path under a root' };
+export const NO_STDIN: Failure = {
+  kind: "usage",
+  error: '"-" (stdin) is not available over MCP: give the document inline, or as a path under a root',
+};
 
 const bad = <T>(failure: Failure): Outcome<T> => ({ ok: false, failure });
 
@@ -28,7 +39,8 @@ export interface Located {
   readonly display: string;
 }
 
-type Resolved = { readonly kind: "real"; readonly path: string } | { readonly kind: "missing" } | { readonly kind: "error" };
+type Resolved =
+  { readonly kind: "real"; readonly path: string } | { readonly kind: "missing" } | { readonly kind: "error" };
 
 /** A path with every link followed: what is there, nothing there (or a file where a folder should be), or some other trouble. */
 function resolved(path: string): Resolved {
@@ -54,7 +66,8 @@ function nearest(path: string): string | undefined {
 }
 
 /** Whether a real path is a root or lies under one. */
-const inside = (roots: readonly string[], real: string): boolean => roots.some((root) => real === root || real.startsWith(root.endsWith(sep) ? root : root + sep));
+const inside = (roots: readonly string[], real: string): boolean =>
+  roots.some((root) => real === root || real.startsWith(root.endsWith(sep) ? root : root + sep));
 
 /** A folder as it is on disk: its real path, and what the system knows of it, so that the folder that is there now can be told from the one that was judged. */
 interface Folder {
@@ -116,7 +129,8 @@ function writeInJudgedFolder(
   if (judged === undefined) return bad(NO_ROOT);
   guard.before?.();
   const now = folderOf(dirname(real));
-  if (now === undefined || now.real !== judged.real || now.dev !== judged.dev || now.ino !== judged.ino) return bad(NO_ROOT);
+  if (now === undefined || now.real !== judged.real || now.dev !== judged.dev || now.ino !== judged.ino)
+    return bad(NO_ROOT);
   const existed = fileAt(real) !== undefined;
   guard.during?.();
   const written = write(real);
@@ -125,7 +139,8 @@ function writeInJudgedFolder(
   const after = folderOf(dirname(real));
   const placed = resolved(real);
   const outside = placed.kind === "real" && !inside(roots, placed.path);
-  const moved = after === undefined || after.real !== judged.real || after.dev !== judged.dev || after.ino !== judged.ino;
+  const moved =
+    after === undefined || after.real !== judged.real || after.dev !== judged.dev || after.ino !== judged.ino;
   // Judged whatever the write said: a write that went where the folder went answers `no_root`, never `exists`, which would tell a client
   // that a file beyond the roots is there.
   if (moved || outside) {
@@ -157,7 +172,11 @@ export function locate(roots: readonly string[], given: string, mode: "read" | "
   if (found.kind === "missing") {
     const above = nearest(target);
     if (above === undefined || !inside(roots, above)) return bad(NO_ROOT);
-    return bad(mode === "read" ? { kind: "not_found", error: "no such file" } : { kind: "failed", error: "the folder for that file does not exist" });
+    return bad(
+      mode === "read"
+        ? { kind: "not_found", error: "no such file" }
+        : { kind: "failed", error: "the folder for that file does not exist" },
+    );
   }
   if (!inside(roots, found.path)) return bad(NO_ROOT);
   let real = mode === "read" ? found.path : join(found.path, basename(candidate));
@@ -187,14 +206,18 @@ export function rootFiles(roots: readonly string[], allowWrite: boolean, guard: 
     write(path, text, force) {
       if (!allowWrite) return bad(WRITE_NOT_ALLOWED);
       const at = locate(roots, path, "write");
-      return at.ok ? writeInJudgedFolder(roots, at.value.real, force, guard, (target) => diskFiles.write(target, text, force)) : at;
+      return at.ok
+        ? writeInJudgedFolder(roots, at.value.real, force, guard, (target) => diskFiles.write(target, text, force))
+        : at;
     },
     // Judged again at the moment of writing, whatever was judged before: a path that was inside a root when a tool was called and is a link out of it now is `no_root`.
     // What is opened is then the resolved file, without following a link, so a link put there between the judging and the opening is refused too.
     writeBytes(path, bytes, force) {
       if (!allowWrite) return bad(WRITE_NOT_ALLOWED);
       const at = locate(roots, path, "write");
-      return at.ok ? writeInJudgedFolder(roots, at.value.real, force, guard, (target) => writeBytesInFolder(target, bytes, force)) : at;
+      return at.ok
+        ? writeInJudgedFolder(roots, at.value.real, force, guard, (target) => writeBytesInFolder(target, bytes, force))
+        : at;
     },
     exists(path) {
       if (!allowWrite) return bad(WRITE_NOT_ALLOWED);

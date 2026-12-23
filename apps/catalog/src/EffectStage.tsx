@@ -14,7 +14,21 @@ import { buildStage, repaintStage, type StageSubject, type StageSurface } from "
 import { useShaderClock } from "./shaderClock";
 
 /** The subject in its surface, drifting slowly as on hedronite.com so the prints keep moving; still under reduced motion or when paused. */
-function Subject({ subject, surface, palette, still, clock, shaderClock }: { readonly subject: StageSubject; readonly surface: StageSurface; readonly palette: ScenePalette; readonly still: boolean; readonly clock: RefObject<number>; readonly shaderClock: EffectClock }) {
+function Subject({
+  subject,
+  surface,
+  palette,
+  still,
+  clock,
+  shaderClock,
+}: {
+  readonly subject: StageSubject;
+  readonly surface: StageSurface;
+  readonly palette: ScenePalette;
+  readonly still: boolean;
+  readonly clock: RefObject<number>;
+  readonly shaderClock: EffectClock;
+}) {
   const spin = useRef<Group>(null);
   const invalidate = useThree((state) => state.invalidate);
   // The descriptors build it, so it arrives after a moment; the last one stays on show until the next is ready.
@@ -64,7 +78,9 @@ function Subject({ subject, surface, palette, still, clock, shaderClock }: { rea
   });
   return (
     <group ref={spin} rotation={[0.3, 0.6, 0]}>
-      {object === undefined ? null : <primitive object={object} scale={subject.kind === "solid" ? 1.15 : 1} dispose={null} />}
+      {object === undefined ? null : (
+        <primitive object={object} scale={subject.kind === "solid" ? 1.15 : 1} dispose={null} />
+      )}
     </group>
   );
 }
@@ -90,7 +106,16 @@ export interface EffectStageProps {
  * button; paused, or under reduced motion, it holds a still frame and renders only on change, key or
  * pointer movement. Off screen, or in a hidden tab, it renders nothing.
  */
-export function EffectStage({ effects, palette, subject = framedDodecahedron, surface = framed, monochrome, label, className = "h-72 w-full", host }: EffectStageProps) {
+export function EffectStage({
+  effects,
+  palette,
+  subject = framedDodecahedron,
+  surface = framed,
+  monochrome,
+  label,
+  className = "h-72 w-full",
+  host,
+}: EffectStageProps) {
   const own = useRef<HTMLDivElement>(null);
   const clock = useRef(0);
   const { clock: shaderClock, write: writeShaderTime } = useShaderClock();
@@ -103,16 +128,40 @@ export function EffectStage({ effects, palette, subject = framedDodecahedron, su
     noteEffectTargets(target.current, ids);
   };
   return (
-    <StageFrame group={own} motion={motion} label={label} className={className} testId={host === undefined ? "viewport" : undefined}>
-      <WebGPUCanvas frameloop={stageFrameloop(shown, motion.still)} dpr={[1, 2]} camera={{ position: [0, 0, 3.6], fov: 35 }}>
+    <StageFrame
+      group={own}
+      motion={motion}
+      label={label}
+      className={className}
+      testId={host === undefined ? "viewport" : undefined}
+    >
+      <WebGPUCanvas
+        frameloop={stageFrameloop(shown, motion.still)}
+        dpr={[1, 2]}
+        camera={{ position: [0, 0, 3.6], fov: 35 }}
+      >
         <WakeOnShow shown={shown} />
         <WebGPUStudioEnvironment />
         <StudioLights />
         <Controls keys={own} />
         <StageHold holdRef={motion.holdRef} />
         <StageClock clockRef={clock} running={!motion.still} writeShaderTime={writeShaderTime} />
-        <Subject subject={subject} surface={surface} palette={palette} still={motion.still} clock={clock} shaderClock={shaderClock} />
-        {effects.length === 0 ? null : <ScreenEffectsPass effects={effects} palette={palette} onPipeline={noteTargets} {...(monochrome === undefined ? {} : { monochrome })} />}
+        <Subject
+          subject={subject}
+          surface={surface}
+          palette={palette}
+          still={motion.still}
+          clock={clock}
+          shaderClock={shaderClock}
+        />
+        {effects.length === 0 ? null : (
+          <ScreenEffectsPass
+            effects={effects}
+            palette={palette}
+            onPipeline={noteTargets}
+            {...(monochrome === undefined ? {} : { monochrome })}
+          />
+        )}
         <GpuCounts target={target} clockRef={clock} shaderClock={shaderClock} screenEffects holdRef={motion.holdRef} />
       </WebGPUCanvas>
     </StageFrame>

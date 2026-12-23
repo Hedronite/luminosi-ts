@@ -21,7 +21,10 @@ const actualPackages = (): readonly { readonly name: string; readonly dir: strin
 
 /** The rows of the README's package table: `| \`dir\` | \`@scope/name\` | ... |`. */
 const readmePackages = (): readonly { readonly name: string; readonly dir: string }[] =>
-  [...read("README.md").matchAll(/^\| `([a-z0-9-]+)` \| `(@[^`]+)` \|/gm)].map((match) => ({ dir: `packages/${match[1] ?? ""}`, name: match[2] ?? "" }));
+  [...read("README.md").matchAll(/^\| `([a-z0-9-]+)` \| `(@[^`]+)` \|/gm)].map((match) => ({
+    dir: `packages/${match[1] ?? ""}`,
+    name: match[2] ?? "",
+  }));
 
 const byName = (a: { readonly name: string }, b: { readonly name: string }): number => a.name.localeCompare(b.name);
 
@@ -33,14 +36,19 @@ describe("README", () => {
   it("lists exactly the apps in apps/", () => {
     const section = /\*\*Apps \(not published\):\*\*\n([\s\S]*?)\n\n/.exec(read("README.md"))?.[1] ?? "";
     const listed = [...section.matchAll(/^- `([a-z0-9-]+)` — /gm)].map((match) => match[1] ?? "").sort();
-    const apps = readdirSync(join(root, "apps"), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort();
+    const apps = readdirSync(join(root, "apps"), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
     expect(listed).toEqual(apps);
   });
 });
 
 describe("the lumin skill", () => {
   it("lists every asset kind, in the order of the core's list", () => {
-    const line = read(".agents/skills/lumin/SKILL.md").split("\n").find((l) => l.startsWith("Kinds: "));
+    const line = read(".agents/skills/lumin/SKILL.md")
+      .split("\n")
+      .find((l) => l.startsWith("Kinds: "));
     const listed = [...(line ?? "").matchAll(/`([a-z]+)`/g)].map((match) => match[1] ?? "");
     expect(listed).toEqual([...assetKinds]);
   });
@@ -53,12 +61,17 @@ describe("vendored trees stay out of agent discovery", () => {
 
   it("Claude Code skips CLAUDE.md files and rules under both trees (claudeMdExcludes)", () => {
     const settings: unknown = JSON.parse(read(".claude/settings.json"));
-    const excludes = typeof settings === "object" && settings !== null && "claudeMdExcludes" in settings ? settings.claudeMdExcludes : undefined;
+    const excludes =
+      typeof settings === "object" && settings !== null && "claudeMdExcludes" in settings
+        ? settings.claudeMdExcludes
+        : undefined;
     expect(excludes).toEqual(ignored.map((tree) => `**/${tree}/**`));
   });
 
   it("Cursor is told to ignore both trees (.cursorignore)", () => {
-    const lines = read(".cursorignore").split("\n").filter((line) => line.trim() !== "" && !line.startsWith("#"));
+    const lines = read(".cursorignore")
+      .split("\n")
+      .filter((line) => line.trim() !== "" && !line.startsWith("#"));
     expect(lines).toEqual(ignored.map((tree) => `${tree}/`));
   });
 
@@ -66,7 +79,12 @@ describe("vendored trees stay out of agent discovery", () => {
     const harnessDirs = new Set([".claude", ".cursor", ".grok", ".agents", ".claude-plugin"]);
     const found = trees.flatMap((tree) =>
       readdirSync(join(root, tree), { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isDirectory() && harnessDirs.has(entry.name) && !join(entry.parentPath, entry.name).includes("node_modules"))
+        .filter(
+          (entry) =>
+            entry.isDirectory() &&
+            harnessDirs.has(entry.name) &&
+            !join(entry.parentPath, entry.name).includes("node_modules"),
+        )
         .map((entry) => join(entry.parentPath, entry.name)),
     );
     expect(found).toEqual([]);

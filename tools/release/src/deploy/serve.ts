@@ -35,7 +35,8 @@ export async function servePages(app: App, change: (site: PagesSite) => PagesSit
     for (const [name, value] of Object.entries(answer.headers)) response.setHeader(name, value);
     // A redirect keeps the query.
     if (answer.location !== undefined) response.setHeader("location", `${answer.location}${url.search}`);
-    if (answer.file !== undefined) response.setHeader("content-type", types[extname(answer.file)] ?? "application/octet-stream");
+    if (answer.file !== undefined)
+      response.setHeader("content-type", types[extname(answer.file)] ?? "application/octet-stream");
     response.statusCode = answer.status;
     response.end(answer.file === undefined ? undefined : readFileSync(join(dist, answer.file)));
   });

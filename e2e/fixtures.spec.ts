@@ -10,7 +10,9 @@ test("a canvas with no data-renderer fails, with the lane's list and with an exp
   await expect(expectRenderer(page.locator("canvas"), ["webgpu"], SHORT)).rejects.toThrow(/data-renderer/);
 });
 
-test("a canvas that says webgl2 passes where a fallback is allowed (this run is not the WebGPU lane) and fails an explicit webgpu-only list", async ({ page }) => {
+test("a canvas that says webgl2 passes where a fallback is allowed (this run is not the WebGPU lane) and fails an explicit webgpu-only list", async ({
+  page,
+}) => {
   await page.setContent(canvas('data-renderer="webgl2"'));
   expect(await expectRenderer(page.locator("canvas"))).toBe("webgl2");
   await expect(expectRenderer(page.locator("canvas"), ["webgpu"], SHORT)).rejects.toThrow(/data-renderer/);

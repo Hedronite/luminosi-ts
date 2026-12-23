@@ -10,10 +10,16 @@ function Sample({ palette, label }: { readonly palette: Palette; readonly label:
       <span className="text-xs uppercase tracking-wide" style={{ color: palette.fgMuted }}>
         {label}
       </span>
-      <span className="rounded-md px-2 py-1 text-sm" style={{ background: palette.surfaceRaised, border: `1px solid ${palette.line}` }}>
+      <span
+        className="rounded-md px-2 py-1 text-sm"
+        style={{ background: palette.surfaceRaised, border: `1px solid ${palette.line}` }}
+      >
         Aa <span style={{ color: palette.accentText }}>Link</span>
       </span>
-      <span className="self-start rounded-md px-2 py-1 text-xs font-medium" style={{ background: palette.accent, color: palette.onAccent }}>
+      <span
+        className="self-start rounded-md px-2 py-1 text-xs font-medium"
+        style={{ background: palette.accent, color: palette.onAccent }}
+      >
         Accent
       </span>
     </span>
@@ -27,7 +33,10 @@ export function Looks({ current, onPick }: { readonly current: Preset; readonly 
       <h2 id="looks-title" className="text-lg font-semibold">
         Looks
       </h2>
-      <p className="mt-1 max-w-prose text-sm text-fg-muted">A look is a set of interface and scene colors that passes WCAG contrast. Pick one to apply it to the whole catalog.</p>
+      <p className="mt-1 max-w-prose text-sm text-fg-muted">
+        A look is a set of interface and scene colors that passes WCAG contrast. Pick one to apply it to the whole
+        catalog.
+      </p>
       <LooksExportBar preset={current} />
       {presetsByCategory().map(({ category, presets: group }) => (
         <section key={category.id} aria-labelledby={`looks-${category.id}`} className="mt-6">
@@ -53,7 +62,10 @@ export function Looks({ current, onPick }: { readonly current: Preset; readonly 
                         <Sample palette={preset.dark} label="Dark" />
                       </>
                     ) : (
-                      <Sample palette={preset.scheme === "dark" ? preset.dark : preset.light} label={preset.scheme === "dark" ? "Dark only" : "Light only"} />
+                      <Sample
+                        palette={preset.scheme === "dark" ? preset.dark : preset.light}
+                        label={preset.scheme === "dark" ? "Dark only" : "Light only"}
+                      />
                     )}
                   </span>
                   <span className="flex h-2" aria-hidden="true">
@@ -62,9 +74,13 @@ export function Looks({ current, onPick }: { readonly current: Preset; readonly 
                     ))}
                   </span>
                   <span className="flex min-w-0 flex-col px-2 py-1">
-                    <span className="min-w-0 truncate font-medium" title={preset.name}>{preset.name}</span>
+                    <span className="min-w-0 truncate font-medium" title={preset.name}>
+                      {preset.name}
+                    </span>
                     <span className="text-xs text-fg-muted">
-                      {preset.scheme === undefined ? "Follows your light or dark setting" : `${preset.scheme === "dark" ? "Dark" : "Light"} only`}
+                      {preset.scheme === undefined
+                        ? "Follows your light or dark setting"
+                        : `${preset.scheme === "dark" ? "Dark" : "Light"} only`}
                       {preset.credit === undefined ? "" : ` · ${preset.credit}`}
                       {/* A generated look says where it came from: the seed is its provenance, so the card carries it (R30.1). */}
                       {preset.generated === undefined ? "" : ` · Generated · seed ${String(preset.generated.seed)}`}

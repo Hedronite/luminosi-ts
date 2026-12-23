@@ -11,12 +11,23 @@ import { z } from "zod";
 const globText = z
   .string()
   .min(1)
-  .refine((text) => !text.startsWith("/") && !text.includes("\\") && !text.includes("\0") && !text.split("/").includes(".."), "a glob is relative, with no `..` and no backslash");
+  .refine(
+    (text) => !text.startsWith("/") && !text.includes("\\") && !text.includes("\0") && !text.split("/").includes(".."),
+    "a glob is relative, with no `..` and no backslash",
+  );
 
 const relativePath = z
   .string()
   .min(1)
-  .refine((text) => !text.startsWith("/") && !text.endsWith("/") && !text.includes("\\") && !text.includes("\0") && !text.split("/").some((part) => part === ".." || part === "." || part === ""), "a path is relative, without `..` or empty parts");
+  .refine(
+    (text) =>
+      !text.startsWith("/") &&
+      !text.endsWith("/") &&
+      !text.includes("\\") &&
+      !text.includes("\0") &&
+      !text.split("/").some((part) => part === ".." || part === "." || part === ""),
+    "a path is relative, without `..` or empty parts",
+  );
 
 const sha256Hex = z.string().regex(/^[0-9a-f]{64}$/, "64 hex digits");
 
@@ -44,7 +55,10 @@ const licenseEntrySchema = z
     /** Every path of the folder no other entry names. One per folder at most. */
     remainder: z.literal(true).optional(),
   })
-  .refine((entry) => (entry.paths === undefined) !== (entry.remainder === undefined), "an entry names `paths` or is the `remainder`, not both and not neither");
+  .refine(
+    (entry) => (entry.paths === undefined) !== (entry.remainder === undefined),
+    "an entry names `paths` or is the `remainder`, not both and not neither",
+  );
 export type LicenseEntry = z.infer<typeof licenseEntrySchema>;
 /** One change a folder makes to upstream: paths kept as published, paths left out, or a file edited after vendoring. */
 const transformationSchema = z
@@ -82,9 +96,16 @@ export interface Provenance {
  * pins that predate provenance), but the generator and the check call this, so a folder missing any of the four fails.
  */
 export function provenanceOf(pin: Pin, where: string): Provenance {
-  const missing = (["license", "transformations", "vendoredOn", "reviewer"] as const).filter((field) => pin[field] === undefined);
+  const missing = (["license", "transformations", "vendoredOn", "reviewer"] as const).filter(
+    (field) => pin[field] === undefined,
+  );
   if (missing.length > 0) throw new Error(`${where}: no ${missing.join(", ")}`);
-  if (pin.license === undefined || pin.transformations === undefined || pin.vendoredOn === undefined || pin.reviewer === undefined) {
+  if (
+    pin.license === undefined ||
+    pin.transformations === undefined ||
+    pin.vendoredOn === undefined ||
+    pin.reviewer === undefined
+  ) {
     throw new Error(`${where}: incomplete provenance`);
   }
   return {
@@ -110,7 +131,11 @@ const fetchable = z
     if (pin.sources.length === 1) return;
     const places = pin.sources.map((source) => source.into);
     if (places.some((place) => place === undefined) || new Set(places).size !== places.length) {
-      context.addIssue({ code: "custom", message: "a folder with several sources gives each its own `into`", path: ["sources"] });
+      context.addIssue({
+        code: "custom",
+        message: "a folder with several sources gives each its own `into`",
+        path: ["sources"],
+      });
     }
   });
 
@@ -136,7 +161,9 @@ export function parsePin(json: unknown, where: string): Pin {
   const parsed = pinSchema.safeParse(json);
   if (parsed.success) return parsed.data;
   const first = parsed.error.issues[0];
-  throw new Error(`${where}: ${first === undefined ? "not a pin" : `${first.path.join(".") || "(pin)"}: ${first.message}`}`);
+  throw new Error(
+    `${where}: ${first === undefined ? "not a pin" : `${first.path.join(".") || "(pin)"}: ${first.message}`}`,
+  );
 }
 
 /** Where a folder's pin is. */
@@ -186,7 +213,8 @@ export const matchesGlob = (pattern: string, path: string): boolean => globExpre
 
 /** Whether a source keeps a path: inside `include` (when there is one) and not inside `exclude`. */
 export const keeps = (source: Pick<PinSource, "include" | "exclude">, path: string): boolean =>
-  (source.include === undefined || source.include.some((pattern) => matchesGlob(pattern, path))) && !(source.exclude ?? []).some((pattern) => matchesGlob(pattern, path));
+  (source.include === undefined || source.include.some((pattern) => matchesGlob(pattern, path))) &&
+  !(source.exclude ?? []).some((pattern) => matchesGlob(pattern, path));
 
 // ---- the content hash ------------------------------------------------------------------------------------------------
 
@@ -203,7 +231,8 @@ export const isLicenseBearing = (path: string): boolean => licenseName.test(path
 
 /** Whether the hash covers a file of a folder: not CREDIT.md or vendor.json (the folder's own), not .DS_Store, and, for a fetchable folder, not a license-bearing file. */
 export function hashed(path: string, isKept: boolean): boolean {
-  if (path === "CREDIT.md" || path === "vendor.json" || path.slice(path.lastIndexOf("/") + 1) === ".DS_Store") return false;
+  if (path === "CREDIT.md" || path === "vendor.json" || path.slice(path.lastIndexOf("/") + 1) === ".DS_Store")
+    return false;
   return isKept || !isLicenseBearing(path);
 }
 
@@ -215,7 +244,10 @@ export function filesUnder(dir: string): readonly string[] {
       const path = at === "" ? entry.name : `${at}/${entry.name}`;
       if (entry.isDirectory()) walk(path);
       else if (entry.isFile()) found.push(path);
-      else throw new Error(`${join(dir, path)} is not a file or a folder (a link or a device): a vendored folder holds only files`);
+      else
+        throw new Error(
+          `${join(dir, path)} is not a file or a folder (a link or a device): a vendored folder holds only files`,
+        );
     }
   };
   walk("");

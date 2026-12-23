@@ -1,7 +1,8 @@
 // What the element's bootstrap and its lazy driver say to each other. Types only, no imports: the bootstrap reads this file and must not reach three, zod or the builder.
 
 /** Where the scene document comes from: a URL to fetch, or the text of an inline `<script type="application/json">`. */
-export type DocumentSource = { readonly kind: "url"; readonly url: string } | { readonly kind: "text"; readonly text: string };
+export type DocumentSource =
+  { readonly kind: "url"; readonly url: string } | { readonly kind: "text"; readonly text: string };
 
 /** One thing wrong, as `SceneIssue` of the scene package says it: a path into the document, a short stable code and a sentence. */
 export interface ElementIssue {

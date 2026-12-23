@@ -2,7 +2,34 @@
 // Ported from hedronite.com's GLSL (CrystalFx and NoiseField): the same print levels, inks, Bayer
 // matrix, glyph ramp, sweep, loupe and smoke, written as nodes so surface shaders (TSL materials) and
 // screen effects can share one renderer.
-import { abs, clamp, convertToTexture, cos, distance, dot, exp, float, floor, fract, length, max, min, mix, pow, screenSize, screenUV, select, sin, smoothstep, step, texture, uniform, vec2, vec3, vec4 } from "three/tsl";
+import {
+  abs,
+  clamp,
+  convertToTexture,
+  cos,
+  distance,
+  dot,
+  exp,
+  float,
+  floor,
+  fract,
+  length,
+  max,
+  min,
+  mix,
+  pow,
+  screenSize,
+  screenUV,
+  select,
+  sin,
+  smoothstep,
+  step,
+  texture,
+  uniform,
+  vec2,
+  vec3,
+  vec4,
+} from "three/tsl";
 import { Color, Vector3, type Node, type RTTNode, type Texture, type TextureNode, type Vector2 } from "three/webgpu";
 import type { Inks } from "./inks.js";
 
@@ -84,7 +111,8 @@ type Vec2Node = Node<"vec2">;
 type Vec3Node = Node<"vec3">;
 
 /** `then` where `condition` holds, else `otherwise`, for vec3s (TSL's select is typed for floats and vec4s). */
-const pick3 = (condition: Node<"bool">, then: Vec3Node, otherwise: Vec3Node): Vec3Node => mix(otherwise, then, select(condition, 1, 0));
+const pick3 = (condition: Node<"bool">, then: Vec3Node, otherwise: Vec3Node): Vec3Node =>
+  mix(otherwise, then, select(condition, 1, 0));
 
 /** Sine-free hash (Dave Hoskins, hash12): stays finite where mediump is fp16. */
 function hash(p: Vec2Node): FloatNode {
@@ -109,7 +137,13 @@ const tone = (rgb: Vec3Node): FloatNode => float(1).sub(exp(dot(rgb, vec3(0.2126
  * raises s everywhere (base), during the intro, in the scan band or inside the lens, and levels
  * dissolve cell by cell.
  */
-export function printNode(input: TextureNode | RTTNode, u: PrintUniforms, inks: InkUniforms, atlas: Texture, glyphs: number) {
+export function printNode(
+  input: TextureNode | RTTNode,
+  u: PrintUniforms,
+  inks: InkUniforms,
+  atlas: Texture,
+  glyphs: number,
+) {
   const res = screenSize;
   const uv = screenUV;
   const px = uv.mul(res);
@@ -131,7 +165,11 @@ export function printNode(input: TextureNode | RTTNode, u: PrintUniforms, inks: 
   const dColor = pick3(
     level.greaterThanEqual(4),
     hot,
-    pick3(level.greaterThanEqual(3), pick3(dWarm, w2, c2), pick3(level.greaterThanEqual(2), pick3(dWarm, w1, c1), pick3(dWarm, w0, c0))),
+    pick3(
+      level.greaterThanEqual(3),
+      pick3(dWarm, w2, c2),
+      pick3(level.greaterThanEqual(2), pick3(dWarm, w1, c1), pick3(dWarm, w0, c0)),
+    ),
   );
   const dF = fract(dGrid);
   const mark = step(dF.x, 0.78).mul(step(dF.y, 0.78));
@@ -161,19 +199,44 @@ export function printNode(input: TextureNode | RTTNode, u: PrintUniforms, inks: 
   const s1 = select(sweeping, max(s0, u.scanDepth.mul(float(1).sub(smoothstep(0, 0.11, bandDistance)))), s0);
   const edge = smoothstep(0, 0.18, uv.x).mul(smoothstep(1, 0.82, uv.x));
   const life = smoothstep(1.15, 0.95, u.scan).mul(smoothstep(-0.15, 0.05, u.scan));
-  const hairline = select(sweeping, float(1).sub(smoothstep(0, u.dpr.mul(1.2), abs(px.y.sub(u.scan.mul(res.y))))).mul(edge).mul(life).mul(0.8), float(0));
+  const hairline = select(
+    sweeping,
+    float(1)
+      .sub(smoothstep(0, u.dpr.mul(1.2), abs(px.y.sub(u.scan.mul(res.y)))))
+      .mul(edge)
+      .mul(life)
+      .mul(0.8),
+    float(0),
+  );
   const r = u.lensRadius.mul(u.dpr);
   const lensDistance = px.distance(u.mouse.mul(res));
   const inside = float(1).sub(smoothstep(r.mul(0.88), r, lensDistance));
-  const ring = float(1).sub(smoothstep(0, u.dpr.mul(1.4), abs(lensDistance.sub(r)))).mul(u.lens);
+  const ring = float(1)
+    .sub(smoothstep(0, u.dpr.mul(1.4), abs(lensDistance.sub(r))))
+    .mul(u.lens);
   const s = max(s1, inside.mul(u.lens).mul(u.lensDepth));
   const ruleAmount = max(ring, hairline);
 
   // Dissolve cell by cell, the intro scatter, grain, then the rules.
   const cellNoise = hash(floor(px.div(u.dpr.mul(5))));
-  const printed = select(s.lessThanEqual(1), select(cellNoise.lessThan(s), dither, here), select(cellNoise.lessThan(s.sub(1)), ascii, dither));
-  const appeared = printed.mul(select(u.appear.lessThan(0.999), step(hash(floor(px.div(u.dpr.mul(8))).add(7)), u.appear), float(1)));
-  const grained = vec4(appeared.rgb.add(hash(px.add(fract(u.time).mul(91))).sub(0.5).mul(u.grain).mul(appeared.a).mul(step(0.001, s))), appeared.a);
+  const printed = select(
+    s.lessThanEqual(1),
+    select(cellNoise.lessThan(s), dither, here),
+    select(cellNoise.lessThan(s.sub(1)), ascii, dither),
+  );
+  const appeared = printed.mul(
+    select(u.appear.lessThan(0.999), step(hash(floor(px.div(u.dpr.mul(8))).add(7)), u.appear), float(1)),
+  );
+  const grained = vec4(
+    appeared.rgb.add(
+      hash(px.add(fract(u.time).mul(91)))
+        .sub(0.5)
+        .mul(u.grain)
+        .mul(appeared.a)
+        .mul(step(0.001, s)),
+    ),
+    appeared.a,
+  );
   const ruled = vec4(mix(grained.rgb, rule, ruleAmount), max(grained.a, ruleAmount));
   return select(s.lessThan(0.001).and(ruleAmount.lessThan(0.001)), here, ruled);
 }
@@ -183,7 +246,10 @@ export function grainNode(input: TextureNode | RTTNode, time: FloatUniform, amou
   const c = input.sample(screenUV);
   const n = hash(screenUV.mul(screenSize).add(fract(time).mul(91))).sub(0.5);
   const speck = max(n, 0).mul(amount);
-  return vec4(c.rgb.add(n.mul(amount).mul(c.a)).add(speck.mul(float(1).sub(c.a))), c.a.add(speck.mul(float(1).sub(c.a))));
+  return vec4(
+    c.rgb.add(n.mul(amount).mul(c.a)).add(speck.mul(float(1).sub(c.a))),
+    c.a.add(speck.mul(float(1).sub(c.a))),
+  );
 }
 
 /**
@@ -196,7 +262,11 @@ function smokeFieldNode(time: FloatUniform, inks: InkUniforms, intensity: FloatU
     const i = floor(p);
     const f = fract(p);
     const w = f.mul(f).mul(vec2(3).sub(f.mul(2)));
-    return mix(mix(hash(i), hash(i.add(vec2(1, 0))), w.x), mix(hash(i.add(vec2(0, 1))), hash(i.add(vec2(1, 1))), w.x), w.y);
+    return mix(
+      mix(hash(i), hash(i.add(vec2(1, 0))), w.x),
+      mix(hash(i.add(vec2(0, 1))), hash(i.add(vec2(1, 1))), w.x),
+      w.y,
+    );
   };
   const fbm = (start: Vec2Node): FloatNode => {
     let p = start;
@@ -212,7 +282,10 @@ function smokeFieldNode(time: FloatUniform, inks: InkUniforms, intensity: FloatU
   const p = screenUV.mul(vec2(screenSize.x.div(screenSize.y), 1)).mul(1.8);
   const t = time.mul(0.03);
   const q = vec2(fbm(p.add(vec2(0, t))), fbm(p.add(vec2(5.2, 1.3)).sub(t)));
-  const r = vec2(fbm(p.add(q.mul(3.6)).add(vec2(1.7, 9.2)).add(t.mul(1.4))), fbm(p.add(q.mul(3.6)).add(vec2(8.3, 2.8)).sub(t.mul(0.9))));
+  const r = vec2(
+    fbm(p.add(q.mul(3.6)).add(vec2(1.7, 9.2)).add(t.mul(1.4))),
+    fbm(p.add(q.mul(3.6)).add(vec2(8.3, 2.8)).sub(t.mul(0.9))),
+  );
   const f = fbm(p.add(r.mul(3.2)));
   const body = smoothstep(0.55, 0.95, f);
   const filament = pow(smoothstep(0.62, 0.86, f).mul(float(1).sub(smoothstep(0.86, 1, f))), 1.6);
@@ -260,10 +333,19 @@ const fall = (from: number, to: number, x: FloatNode): FloatNode => float(1).sub
  * Ported from GLSL to TSL over any scene's frame instead of its own typed-text canvas; the line and
  * triad sizes are in CSS pixels, and the colors come from the inks rather than the original's green.
  */
-export function crtNode(input: TextureNode | RTTNode, time: FloatUniform, dpr: FloatUniform, inks: InkUniforms, p: CrtUniforms) {
+export function crtNode(
+  input: TextureNode | RTTNode,
+  time: FloatUniform,
+  dpr: FloatUniform,
+  inks: InkUniforms,
+  p: CrtUniforms,
+) {
   // Push each point out by the square of the other axis: the bulge of the glass.
   const c = screenUV.mul(2).sub(1);
-  const uv = c.add(c.mul(c.yx.mul(c.yx)).mul(vec2(p.curvature.mul(0.115), p.curvature.mul(0.165)))).mul(0.5).add(0.5);
+  const uv = c
+    .add(c.mul(c.yx.mul(c.yx)).mul(vec2(p.curvature.mul(0.115), p.curvature.mul(0.165))))
+    .mul(0.5)
+    .add(0.5);
   const within = step(vec2(0), uv).mul(step(uv, vec2(1)));
   const edge = min(uv, vec2(1).sub(uv));
   const inside = within.x.mul(within.y).mul(smoothstep(0, 0.02, min(edge.x, edge.y)));
@@ -276,18 +358,45 @@ export function crtNode(input: TextureNode | RTTNode, time: FloatUniform, dpr: F
     return s.rgb.add(phosphor.mul(float(1).sub(s.a)));
   };
   let col: Vec3Node = vec3(at(uv.add(split)).x, at(uv).y, at(uv.sub(split)).z);
-  const lines = sin(uv.y.mul(Math.PI).mul(screenSize.y.div(dpr).div(p.pitch)).add(time.mul(p.motion.mul(4))));
+  const lines = sin(
+    uv.y
+      .mul(Math.PI)
+      .mul(screenSize.y.div(dpr).div(p.pitch))
+      .add(time.mul(p.motion.mul(4))),
+  );
   col = col.mul(mix(float(0.7), float(1), lines.mul(lines)));
-  const triad = screenUV.x.mul(screenSize.x).div(dpr).mul(float((Math.PI * 2) / 2.75).div(p.pitch));
-  col = col.mul(cos(vec3(triad).add(vec3(0, 2.094, 4.188))).mul(0.34).add(0.66)).mul(1.34);
+  const triad = screenUV.x
+    .mul(screenSize.x)
+    .div(dpr)
+    .mul(float((Math.PI * 2) / 2.75).div(p.pitch));
+  col = col
+    .mul(
+      cos(vec3(triad).add(vec3(0, 2.094, 4.188)))
+        .mul(0.34)
+        .add(0.66),
+    )
+    .mul(1.34);
   // The original's y ran from the bottom, screenUV's from the top: the bar still rolls upward.
-  const roll = fract(float(1).sub(uv.y).mul(0.5).sub(time.mul(p.motion.mul(0.07))));
-  col = col.add(smoothstep(0, 0.05, roll).mul(fall(0.05, 0.18, roll)).mul(p.motion.mul(0.045)));
+  const roll = fract(
+    float(1)
+      .sub(uv.y)
+      .mul(0.5)
+      .sub(time.mul(p.motion.mul(0.07))),
+  );
+  col = col.add(
+    smoothstep(0, 0.05, roll)
+      .mul(fall(0.05, 0.18, roll))
+      .mul(p.motion.mul(0.045)),
+  );
   const sheen = fall(0, 0.55, distance(uv, vec2(0.5, 0.85)));
   col = col.add(mix(vec3(1), inks.cool[2], 0.45).mul(sheen.mul(0.03)));
   col = col.mul(mix(float(0.42), float(1), fall(0.3, 0.98, length(dir.mul(vec2(1.05, 1))))));
   col = col.mul(float(1).sub(sin(time.mul(8)).mul(p.motion.mul(0.028))));
-  col = col.add(hash(screenUV.mul(screenSize).add(fract(time.mul(0.37)).mul(91))).sub(0.5).mul(0.022));
+  col = col.add(
+    hash(screenUV.mul(screenSize).add(fract(time.mul(0.37)).mul(91)))
+      .sub(0.5)
+      .mul(0.022),
+  );
   const spill = fall(0.18, 0.85, length(screenUV.sub(0.5))).mul(0.05);
   const room = inks.cool[0].mul(0.03).add(inks.cool[1].mul(spill.mul(0.5)));
   return vec4(max(mix(room, col, inside), vec3(0.004)), 1);
@@ -303,7 +412,8 @@ export interface BloomUniforms {
 /** Luminance high-pass + 9-tap tent blur mip pyramid (`0.5` -> `0.25` -> `0.125`), in TSL without WebGL-only GLSL. */
 const bloomBlur = (input: TextureNode | RTTNode, spread: FloatNode, scale: number) => {
   const step = vec2(spread).div(screenSize.mul(scale));
-  const at = (ox: number, oy: number) => input.sample(clamp(screenUV.add(step.mul(vec2(ox, oy))), vec2(0.001), vec2(0.999))).rgb;
+  const at = (ox: number, oy: number) =>
+    input.sample(clamp(screenUV.add(step.mul(vec2(ox, oy))), vec2(0.001), vec2(0.999))).rgb;
   const center = at(0, 0).mul(4);
   const edges = at(-1, 0).add(at(1, 0)).add(at(0, -1)).add(at(0, 1)).mul(2);
   const corners = at(-1, -1).add(at(1, -1)).add(at(-1, 1)).add(at(1, 1));
@@ -311,21 +421,38 @@ const bloomBlur = (input: TextureNode | RTTNode, spread: FloatNode, scale: numbe
 };
 
 /** Quarter-resolution HDR bloom mip chain (high-pass at `0.5`, progressive downsampled blur mips at `0.25` and `0.125`). */
-export function bloomMips(input: TextureNode | RTTNode, threshold: FloatUniform, radius: FloatUniform): readonly [RTTNode, RTTNode, RTTNode] {
+export function bloomMips(
+  input: TextureNode | RTTNode,
+  threshold: FloatUniform,
+  radius: FloatUniform,
+): readonly [RTTNode, RTTNode, RTTNode] {
   const s = input.sample(screenUV);
   const luma = dot(s.rgb, vec3(0.2126, 0.7152, 0.0722));
   const knee = max(threshold.mul(0.25), 0.001);
   const weight = smoothstep(threshold.sub(knee), threshold.add(knee), luma);
   const mip0 = convertToTexture(vec4(s.rgb.mul(weight), s.a), null, null, { resolutionScale: 0.5 });
-  const mip1 = convertToTexture(bloomBlur(mip0, float(1.25).add(radius.mul(1.5)), 0.5), null, null, { resolutionScale: 0.25 });
-  const mip2 = convertToTexture(bloomBlur(mip1, float(1.75).add(radius.mul(2.5)), 0.25), null, null, { resolutionScale: 0.125 });
+  const mip1 = convertToTexture(bloomBlur(mip0, float(1.25).add(radius.mul(1.5)), 0.5), null, null, {
+    resolutionScale: 0.25,
+  });
+  const mip2 = convertToTexture(bloomBlur(mip1, float(1.75).add(radius.mul(2.5)), 0.25), null, null, {
+    resolutionScale: 0.125,
+  });
   return [mip0, mip1, mip2];
 }
 
 /** Linear HDR bloom composite over `input` before tone mapping. */
-export function bloomNode(input: TextureNode | RTTNode, mips: readonly [RTTNode, RTTNode, RTTNode], gain: FloatUniform) {
+export function bloomNode(
+  input: TextureNode | RTTNode,
+  mips: readonly [RTTNode, RTTNode, RTTNode],
+  gain: FloatUniform,
+) {
   const base = input.sample(screenUV);
-  const glow = mips[0].sample(screenUV).rgb.mul(0.25).add(mips[1].sample(screenUV).rgb.mul(0.45)).add(mips[2].sample(screenUV).rgb.mul(0.3)).mul(gain);
+  const glow = mips[0]
+    .sample(screenUV)
+    .rgb.mul(0.25)
+    .add(mips[1].sample(screenUV).rgb.mul(0.45))
+    .add(mips[2].sample(screenUV).rgb.mul(0.3))
+    .mul(gain);
   const a = clamp(base.a.add(dot(glow, vec3(0.2126, 0.7152, 0.0722))), 0, 1);
   return vec4(base.rgb.add(glow), a);
 }

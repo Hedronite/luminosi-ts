@@ -47,7 +47,8 @@ interface StageState {
  */
 const stateOf = (page: Page, holding?: string): Promise<StageState> =>
   page.evaluate((name) => {
-    const get = (target: unknown, key: string): unknown => (typeof target === "object" && target !== null ? Reflect.get(target, key) : undefined);
+    const get = (target: unknown, key: string): unknown =>
+      typeof target === "object" && target !== null ? Reflect.get(target, key) : undefined;
     const call = (target: unknown, key: string, ...args: readonly unknown[]): unknown => {
       const method = get(target, key);
       return typeof method === "function" ? Reflect.apply(method, target, args) : undefined;
@@ -59,7 +60,13 @@ const stateOf = (page: Page, holding?: string): Promise<StageState> =>
       if (name !== null && call(scene, "getObjectByName", name) === undefined) continue;
       const key = call(scene, "getObjectByName", "key");
       if (key === undefined) continue;
-      const state = { room: "", keyCasts: get(key, "castShadow") === true, casting: 0, catchers: 0, meshes: new Array<string>() };
+      const state = {
+        room: "",
+        keyCasts: get(key, "castShadow") === true,
+        casting: 0,
+        catchers: 0,
+        meshes: new Array<string>(),
+      };
       const environment = get(scene, "environment");
       if (environment !== null && environment !== undefined) state.room = String(get(environment, "uuid"));
       call(scene, "traverse", (node: unknown) => {
@@ -97,13 +104,24 @@ async function settled(host: Locator): Promise<number> {
 }
 
 /** Makes one change, waits for the frame it draws, and holds the builds where they were. */
-async function inPlace(host: Locator, what: string, built: number, act: () => Promise<unknown>, repaints = true): Promise<void> {
+async function inPlace(
+  host: Locator,
+  what: string,
+  built: number,
+  act: () => Promise<unknown>,
+  repaints = true,
+): Promise<void> {
   await settled(host);
   const before = await picture(host);
   const frames = await number(host, "data-frames");
   await act();
-  await expect.poll(async () => number(host, "data-frames"), { message: `a frame after ${what}` }).toBeGreaterThan(frames);
-  if (repaints) await expect.poll(async () => (await picture(host)).equals(before), { message: `a new picture after ${what}` }).toBe(false);
+  await expect
+    .poll(async () => number(host, "data-frames"), { message: `a frame after ${what}` })
+    .toBeGreaterThan(frames);
+  if (repaints)
+    await expect
+      .poll(async () => (await picture(host)).equals(before), { message: `a new picture after ${what}` })
+      .toBe(false);
   await settled(host);
   expect(await builds(host), `builds after ${what}`).toBe(built);
 }
@@ -117,8 +135,17 @@ interface Staged {
 }
 
 const staged: readonly Staged[] = [
-  { name: "the playground", path: "/?view=playground", host: (page) => page.getByTestId("playground-viewport"), holding: "scene" },
-  { name: "a material's detail view", path: "/?asset=metal", host: (page) => page.getByRole("dialog", { name: "Metal" }).getByTestId("viewport") },
+  {
+    name: "the playground",
+    path: "/?view=playground",
+    host: (page) => page.getByTestId("playground-viewport"),
+    holding: "scene",
+  },
+  {
+    name: "a material's detail view",
+    path: "/?asset=metal",
+    host: (page) => page.getByRole("dialog", { name: "Metal" }).getByTestId("viewport"),
+  },
 ];
 
 const room = (page: Page): Locator => page.getByLabel("Room", { exact: true });
@@ -165,7 +192,9 @@ for (const stage of staged) {
     }
     await inPlace(host, "the look's own tone mapping", built, () => tone(page).selectOption(""), false);
     await inPlace(host, "a brighter exposure", built, () => exposure(page).fill("2.4"));
-    await inPlace(host, "the look's exposure", built, () => page.getByRole("button", { name: "Use the look's exposure" }).click());
+    await inPlace(host, "the look's exposure", built, () =>
+      page.getByRole("button", { name: "Use the look's exposure" }).click(),
+    );
 
     await inPlace(host, "no stage", built, () => quality(page).selectOption("off"), false);
     await inPlace(host, "the hedronite look", built, () => page.getByLabel("Look").selectOption("hedronite"));
@@ -220,7 +249,9 @@ for (const stage of staged) {
     expect(errors).toEqual([]);
   });
 
-  test(`${stage.name}'s shadow catcher adds its mesh, geometry and material, nothing else, and frees them`, async ({ page }) => {
+  test(`${stage.name}'s shadow catcher adds its mesh, geometry and material, nothing else, and frees them`, async ({
+    page,
+  }) => {
     test.slow();
     const errors = errorsOn(page);
     await watchScenes(page);
@@ -237,17 +268,23 @@ for (const stage of staged) {
     // A mesh, a plane and a shadow material: three more, and a second catcher is another three, since the first was freed.
     for (const round of [1, 2]) {
       // eslint-disable-next-line no-await-in-loop -- the second round starts from what the first left
-      await inPlace(host, `the catcher on, round ${String(round)}`, built + 3 * round, () => box(page, "Shadow catcher").check());
+      await inPlace(host, `the catcher on, round ${String(round)}`, built + 3 * round, () =>
+        box(page, "Shadow catcher").check(),
+      );
       // eslint-disable-next-line no-await-in-loop -- see above
       const on = await read();
       expect(on.catchers).toBe(1);
       expect(on.meshes, "no node is built again").toEqual(meshes);
       // eslint-disable-next-line no-await-in-loop -- see above
-      await inPlace(host, `the catcher off, round ${String(round)}`, built + 3 * round, () => box(page, "Shadow catcher").uncheck());
+      await inPlace(host, `the catcher off, round ${String(round)}`, built + 3 * round, () =>
+        box(page, "Shadow catcher").uncheck(),
+      );
       // eslint-disable-next-line no-await-in-loop -- see above
       expect((await read()).catchers).toBe(0);
       // eslint-disable-next-line no-await-in-loop -- see above
-      await expect.poll(async () => number(host, "data-geometries"), { message: "the catcher's geometry is freed" }).toBe(geometries);
+      await expect
+        .poll(async () => number(host, "data-geometries"), { message: "the catcher's geometry is freed" })
+        .toBe(geometries);
     }
     expect(errors).toEqual([]);
   });
@@ -265,7 +302,10 @@ async function everything(page: Page): Promise<void> {
 
 /** Frame count after effect settle, idle, owed = 0, and a strict held window with no new frames or build starts. */
 async function held(host: Locator, quiet = 1500): Promise<number> {
-  await expect(host, "the stage publishes data-stage-effects").toHaveAttribute("data-stage-effects", /^(settled|none|pending)$/);
+  await expect(host, "the stage publishes data-stage-effects").toHaveAttribute(
+    "data-stage-effects",
+    /^(settled|none|pending)$/,
+  );
   await expect
     .poll(async () => (await host.getAttribute("data-stage-effects")) ?? "pending", {
       message: "the stage reports its effect pipeline settled",
@@ -283,16 +323,24 @@ async function held(host: Locator, quiet = 1500): Promise<number> {
   return frames;
 }
 
-test("an animated playground with every stage feature draws nothing out of view, and resumes when it returns", async ({ page }) => {
+test("an animated playground with every stage feature draws nothing out of view, and resumes when it returns", async ({
+  page,
+}) => {
   test.slow();
   // Narrow, so the stage is not held in view beside the controls.
   await page.setViewportSize({ width: 900, height: 700 });
-  const host = await open(page, { name: "playground", path: "/?view=playground", host: (p) => p.getByTestId("playground-viewport") });
+  const host = await open(page, {
+    name: "playground",
+    path: "/?view=playground",
+    host: (p) => p.getByTestId("playground-viewport"),
+  });
   await everything(page);
   await page.getByRole("checkbox", { name: "Smoke" }).check();
   await host.scrollIntoViewIfNeeded();
   const on = await number(host, "data-frames");
-  await expect.poll(() => number(host, "data-frames"), { message: "it animates while in view" }).toBeGreaterThan(on + 2);
+  await expect
+    .poll(() => number(host, "data-frames"), { message: "it animates while in view" })
+    .toBeGreaterThan(on + 2);
 
   await page.evaluate(() => {
     window.scrollTo(0, document.body.scrollHeight);
@@ -341,7 +389,9 @@ const tabTo = async (page: Page, target: Locator, limit: number): Promise<boolea
 };
 
 for (const stage of staged) {
-  test(`${stage.name}'s stage controls are labelled, reached by Tab, at least 24 by 24, and pass axe`, async ({ page }) => {
+  test(`${stage.name}'s stage controls are labelled, reached by Tab, at least 24 by 24, and pass axe`, async ({
+    page,
+  }) => {
     test.slow();
     await open(page, stage);
     // With a full stage, shadows and an exposure of its own, every control is enabled and on the page.
@@ -373,7 +423,9 @@ for (const stage of staged) {
   });
 }
 
-test("a scene kit offers a room and quality but no shadows, and shader and effect views offer neither", async ({ page }) => {
+test("a scene kit offers a room and quality but no shadows, and shader and effect views offer neither", async ({
+  page,
+}) => {
   await page.goto("/?asset=scene-studio");
   const kit = page.getByRole("dialog", { name: "Studio" });
   await expect(kit.getByRole("group", { name: "Stage" })).toBeVisible();
@@ -401,8 +453,12 @@ for (const stage of staged) {
     for (const control of [room(page), quality(page), box(page, "Bloom"), tone(page), exposure(page)]) {
       // eslint-disable-next-line no-await-in-loop -- read one control at a time
       const at = await control.boundingBox();
-      expect((at?.x ?? 0) + (at?.width ?? 321), "the control ends inside the page's padding").toBeLessThanOrEqual(304.5);
+      expect((at?.x ?? 0) + (at?.width ?? 321), "the control ends inside the page's padding").toBeLessThanOrEqual(
+        304.5,
+      );
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), "no sideways scroll").toBeLessThanOrEqual(320);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), "no sideways scroll").toBeLessThanOrEqual(
+      320,
+    );
   });
 }

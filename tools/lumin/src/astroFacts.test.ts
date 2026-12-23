@@ -29,7 +29,13 @@ const title = "Docs";
     );
     expect(rows.map((row) => row.tag)).toEqual(["main", "button", "label", "input", "img", "button", "svg"]);
     const [, copy, label, input, image, iconButton] = rows;
-    expect(copy).toMatchObject({ text: "Copy snippet", children: 0, parent: 0, ancestors: ["main"], attrs: { type: "button" } });
+    expect(copy).toMatchObject({
+      text: "Copy snippet",
+      children: 0,
+      parent: 0,
+      ancestors: ["main"],
+      attrs: { type: "button" },
+    });
     expect(label).toMatchObject({ text: "Name", children: 1 });
     expect(input).toMatchObject({ parent: 2, ancestors: ["label", "main"], attrs: { type: "text" } });
     expect(image).toMatchObject({ attrs: { src: "/a.png", alt: "An octahedron" } });
@@ -65,20 +71,20 @@ const on = true;
 `),
     );
     const classes = rows.map((row) => row.class);
-    expect(classes).toEqual([
-      "",
-      "p-7",
-      "p-7 p-4",
-      "mt-14",
-      "p-7",
-      "p-7",
-      "p-4 gap-16",
-      "p-7",
-      "",
-      "p-7",
-    ]);
+    expect(classes).toEqual(["", "p-7", "p-7 p-4", "mt-14", "p-7", "p-7", "p-4 gap-16", "p-7", "", "p-7"]);
     // The tag after an `=>` attribute is still read, and a void element does not swallow its siblings.
-    expect(rows.map((row) => row.tag)).toEqual(["main", "div", "div", "div", "div", "button", "div", "div", "div", "div"]);
+    expect(rows.map((row) => row.tag)).toEqual([
+      "main",
+      "div",
+      "div",
+      "div",
+      "div",
+      "button",
+      "div",
+      "div",
+      "div",
+      "div",
+    ]);
   });
 
   it("keeps the file it was given, so a finding can name the path", () => {

@@ -51,7 +51,11 @@ describe("what a copy of the sources carries", () => {
     expect(expectedOf("lumin", [shaders]).terms).toEqual(["Apache-2.0 OR MIT", "MIT"]);
     expect(expectedOf("lumin", [shaders, glyphs]).terms).toContain("LicenseRef-HersheyFonts");
     expect(expectedOf("lumin", [glyphs]).notices.map((notice) => notice.file)).toContain("licenses/hershey-fonts.txt");
-    expect(expectedOf("lumin", ["dist/snapshot/packages/tokens/src/generated/looks.ts"]).notices.map((notice) => notice.file)).toContain("licenses/nord.txt");
+    expect(
+      expectedOf("lumin", ["dist/snapshot/packages/tokens/src/generated/looks.ts"]).notices.map(
+        (notice) => notice.file,
+      ),
+    ).toContain("licenses/nord.txt");
   });
 });
 
@@ -71,26 +75,44 @@ describe("the licenses of the packed packages", () => {
     return found;
   };
 
-  it.each(publishableFolders())("%s: the expression matches what it ships, and every notice is in the tarball", (folder) => {
-    expect(licenseProblems(byFolder(folder), expectedOf(folder, byFolder(folder).files), fetched)).toEqual([]);
-  });
+  it.each(publishableFolders())(
+    "%s: the expression matches what it ships, and every notice is in the tarball",
+    (folder) => {
+      expect(licenseProblems(byFolder(folder), expectedOf(folder, byFolder(folder).files), fetched)).toEqual([]);
+    },
+  );
 
   it("goes red for another expression, a missing or changed notice, a stray one, and missing credits", () => {
     const real = byFolder("postfx");
     const expected = expectedOf("postfx", real.files);
-    const planted = (change: Partial<Packed>, hashes = fetched): string => licenseProblems({ ...real, ...change }, expected, hashes).join("\n");
-    expect(planted({ manifest: { license: "MIT OR Apache-2.0" } })).toContain("does not match what it ships: (Apache-2.0 OR MIT) AND MIT");
-    expect(planted({ files: real.files.filter((file) => file !== "licenses/threeui.txt") })).toContain("licenses/threeui.txt is not in the tarball");
+    const planted = (change: Partial<Packed>, hashes = fetched): string =>
+      licenseProblems({ ...real, ...change }, expected, hashes).join("\n");
+    expect(planted({ manifest: { license: "MIT OR Apache-2.0" } })).toContain(
+      "does not match what it ships: (Apache-2.0 OR MIT) AND MIT",
+    );
+    expect(planted({ files: real.files.filter((file) => file !== "licenses/threeui.txt") })).toContain(
+      "licenses/threeui.txt is not in the tarball",
+    );
     expect(planted({ files: [...real.files, "licenses/other.txt"] })).toContain("nothing it ships calls for");
     expect(planted({ files: real.files.filter((file) => file !== "CREDITS.md") })).toContain("no CREDITS.md");
-    expect(licenseProblems(real, { ...expected, notices: [{ file: "licenses/threeui.txt", text: "another text" }] }, fetched).join("\n")).toContain("is not the text the repository holds");
-    expect(licenseProblems(byFolder("tokens"), expectedOf("tokens", byFolder("tokens").files), {}).join("\n")).toContain("licenses/nord.txt is not the text that was fetched");
+    expect(
+      licenseProblems(
+        real,
+        { ...expected, notices: [{ file: "licenses/threeui.txt", text: "another text" }] },
+        fetched,
+      ).join("\n"),
+    ).toContain("is not the text the repository holds");
+    expect(
+      licenseProblems(byFolder("tokens"), expectedOf("tokens", byFolder("tokens").files), {}).join("\n"),
+    ).toContain("licenses/nord.txt is not the text that was fetched");
   });
 
   it("names, for each fetched text, the repository and the commit it was taken at", () => {
     const rows = readFileSync(join(byFolder("tokens").dir, "CREDITS.md"), "utf8").split("\n");
     const pinned = /\| https:\/\/github\.com\/[\w.-]+\/[\w.-]+ \| `[0-9a-f]{40}` \|/;
-    const unpinned = Object.keys(fetched).filter((file) => !rows.some((row) => row.includes(`\`${file}\``) && pinned.test(row)));
+    const unpinned = Object.keys(fetched).filter(
+      (file) => !rows.some((row) => row.includes(`\`${file}\``) && pinned.test(row)),
+    );
     expect(Object.keys(fetched).length).toBe(8);
     expect(unpinned).toEqual([]);
   });
@@ -107,11 +129,19 @@ describe("the licenses of the packed packages", () => {
 
   it("credits every pack in its package's CREDITS.md, with the changes made", () => {
     const sources = publishableFolders().filter((one) => one.startsWith("icons-"));
-    const shipped = sources.flatMap((folder) => byFolder(folder).files.flatMap((file) => (/^dist\/packs\/.*\.js$/.test(file) ? [{ folder, pack: file.slice("dist/packs/".length, -".js".length) }] : [])));
-    const credits = new Map(sources.map((folder) => [folder, readFileSync(join(byFolder(folder).dir, "CREDITS.md"), "utf8")]));
+    const shipped = sources.flatMap((folder) =>
+      byFolder(folder).files.flatMap((file) =>
+        /^dist\/packs\/.*\.js$/.test(file) ? [{ folder, pack: file.slice("dist/packs/".length, -".js".length) }] : [],
+      ),
+    );
+    const credits = new Map(
+      sources.map((folder) => [folder, readFileSync(join(byFolder(folder).dir, "CREDITS.md"), "utf8")]),
+    );
     const uncredited = shipped.filter(({ folder, pack }) => credits.get(folder)?.includes(`| \`${pack}\` |`) !== true);
     expect(shipped.length).toBe(14);
     expect(uncredited).toEqual([]);
-    expect([...credits].filter(([, text]) => !text.includes("What was changed:")).map(([folder]) => folder)).toEqual([]);
+    expect([...credits].filter(([, text]) => !text.includes("What was changed:")).map(([folder]) => folder)).toEqual(
+      [],
+    );
   });
 });

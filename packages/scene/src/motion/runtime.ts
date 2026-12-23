@@ -65,8 +65,17 @@ export function createMotion(scene: Scene, options: MotionOptions = {}): MotionR
   const replay = new Set(options.replay ?? []);
   const reduced = options.reducedMotion === true;
   /** Whether the track, or the clip it is in, was asked to play again when it is seen again. */
-  const replays = (track: SceneTrack): boolean => replay.has(track.id) || scene.clips.some((clip) => clip.tracks.includes(track.id) && replay.has(clip.id));
-  const played = new Map<string, Played>(scene.tracks.map((track) => [track.id, { clock: 0, progress: 0, started: false, done: false, loaded: false, wasInView: false, wasHovered: false }] as const));
+  const replays = (track: SceneTrack): boolean =>
+    replay.has(track.id) || scene.clips.some((clip) => clip.tracks.includes(track.id) && replay.has(clip.id));
+  const played = new Map<string, Played>(
+    scene.tracks.map(
+      (track) =>
+        [
+          track.id,
+          { clock: 0, progress: 0, started: false, done: false, loaded: false, wasInView: false, wasHovered: false },
+        ] as const,
+    ),
+  );
   const values = new Map<string, TrackValue>();
   for (const track of scene.tracks) {
     const rest = asTrackValue(scene.rest[track.target]);

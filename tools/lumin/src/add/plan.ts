@@ -58,7 +58,12 @@ function rewriteClosure(
   }
 
   const testBody = smokeTest(asset);
-  files.push({ rel: `src/${asset.id}/smoke.test.ts`, bytes: Buffer.byteLength(testBody, "utf8"), content: testBody, kind: "test" });
+  files.push({
+    rel: `src/${asset.id}/smoke.test.ts`,
+    bytes: Buffer.byteLength(testBody, "utf8"),
+    content: testBody,
+    kind: "test",
+  });
   return { files, forbidden };
 }
 
@@ -113,7 +118,15 @@ export function planAdd(id: string, repoRoot: string): AddPlan {
   return {
     asset,
     dir: "",
-    files: [...files, { rel: "CREDITS.md", bytes: Buffer.byteLength(creditsMarkdown, "utf8"), content: creditsMarkdown, kind: "credits" }],
+    files: [
+      ...files,
+      {
+        rel: "CREDITS.md",
+        bytes: Buffer.byteLength(creditsMarkdown, "utf8"),
+        content: creditsMarkdown,
+        kind: "credits",
+      },
+    ],
     peerDependencies,
     creditsMarkdown,
   };

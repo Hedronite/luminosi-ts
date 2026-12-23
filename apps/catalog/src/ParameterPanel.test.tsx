@@ -8,7 +8,15 @@ const registry = await loadDescriptors();
 const markup = (id: string, overrides: Record<string, unknown> = {}): string => {
   const described = registry.get(id);
   if (described === undefined) throw new Error(`no descriptor for ${id}`);
-  return renderToStaticMarkup(<ParameterPanel described={described} assetId={id} noun="shader" overrides={overrides} start={startValues(described)} />);
+  return renderToStaticMarkup(
+    <ParameterPanel
+      described={described}
+      assetId={id}
+      noun="shader"
+      overrides={overrides}
+      start={startValues(described)}
+    />,
+  );
 };
 
 describe("ParameterPanel", () => {
@@ -29,7 +37,8 @@ describe("ParameterPanel", () => {
     expect(hologram).toMatch(/<input id="parameter-density" type="number"[^>]*min="5"[^>]*max="400"/);
     expect(hologram).toContain('type="color"');
     expect(markup("framed-solid")).toContain("<select");
-    for (const { meta } of registry.list().filter(({ fields }) => fields.some((field) => field.type === "boolean"))) expect(markup(meta.id)).toContain('role="switch"');
+    for (const { meta } of registry.list().filter(({ fields }) => fields.some((field) => field.type === "boolean")))
+      expect(markup(meta.id)).toContain('role="switch"');
   });
 
   it("offers no control for a model URL", () => {

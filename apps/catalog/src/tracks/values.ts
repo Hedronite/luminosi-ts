@@ -1,4 +1,11 @@
-import { easingTokens, propertyOf, trackDrivers, trackTriggers, type PropertyKind, type SceneTrackKeyframe } from "@hedronite/lts-scene";
+import {
+  easingTokens,
+  propertyOf,
+  trackDrivers,
+  trackTriggers,
+  type PropertyKind,
+  type SceneTrackKeyframe,
+} from "@hedronite/lts-scene";
 
 /**
  * A motion value as the document holds it and as a field shows it: a number, some text, `true` or `false`, or three numbers for a
@@ -14,7 +21,8 @@ const BARE_WORD = /^[^\s{}[\]",\\]+$/;
 export const kindOf = (target: string): PropertyKind => propertyOf(target)?.kind ?? "param";
 
 /** Whether a path names a node's rotation: the document holds it in radians, and the fields show degrees, as the transform panel beside this one does. */
-export const isRotation = (target: string): boolean => propertyOf(target)?.kind === "vec3" && target.endsWith(".rotation");
+export const isRotation = (target: string): boolean =>
+  propertyOf(target)?.kind === "vec3" && target.endsWith(".rotation");
 
 /** The id of the node a path belongs to, or "" for a path that names no node: the camera's, an effect's parameter, or nothing at all. */
 export const nodeOf = (target: string): string => propertyOf(target)?.node ?? "";
@@ -23,10 +31,12 @@ export const nodeOf = (target: string): string => propertyOf(target)?.node ?? ""
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
 /** Whether a value is three finite numbers: what a vec3 property takes, in a keyframe and in the rest pose alike. */
-const isTriple = (value: unknown): value is readonly [number, number, number] => Array.isArray(value) && value.length === 3 && value.every((item: unknown) => isNumber(item));
+const isTriple = (value: unknown): value is readonly [number, number, number] =>
+  Array.isArray(value) && value.length === 3 && value.every((item: unknown) => isNumber(item));
 
 /** Three numbers as a fresh triple, and anything else as the origin: what a field can be built from when the document holds something else there. */
-export const triple = (value: unknown): [number, number, number] => (isTriple(value) ? [value[0], value[1], value[2]] : [0, 0, 0]);
+export const triple = (value: unknown): [number, number, number] =>
+  isTriple(value) ? [value[0], value[1], value[2]] : [0, 0, 0];
 
 /** The number a value is, or 0 for one that is not: a number field the document holds something else in shows zero rather than nothing. */
 export const numberOf = (value: unknown): number => (isNumber(value) ? value : 0);
@@ -70,13 +80,16 @@ export const withoutEasing = (keyframe: SceneTrackKeyframe): SceneTrackKeyframe 
 };
 
 /** Whether text names one of the easing tokens a keyframe may carry. */
-export const isEasingToken = (value: string): value is (typeof easingTokens)[number] => easingTokens.some((token) => token === value);
+export const isEasingToken = (value: string): value is (typeof easingTokens)[number] =>
+  easingTokens.some((token) => token === value);
 
 /** Whether text names one of the things that may drive a track. */
-export const isDriver = (value: string): value is (typeof trackDrivers)[number] => trackDrivers.some((driver) => driver === value);
+export const isDriver = (value: string): value is (typeof trackDrivers)[number] =>
+  trackDrivers.some((driver) => driver === value);
 
 /** Whether text names one of the things that may start a track. */
-export const isTrigger = (value: string): value is (typeof trackTriggers)[number] => trackTriggers.some((trigger) => trigger === value);
+export const isTrigger = (value: string): value is (typeof trackTriggers)[number] =>
+  trackTriggers.some((trigger) => trigger === value);
 
 /** An id of this prefix that none of `taken` uses: `track-1`, `track-2`, … */
 export const freeId = (taken: readonly string[], prefix: string): string => {

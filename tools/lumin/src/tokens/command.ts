@@ -4,7 +4,7 @@ import { tokensExport } from "./export.js";
 import { tokensImport } from "./import.js";
 
 const usage =
-  'tokens export --look <id> --format dtcg|figma [--out FILE] [--include-scales|--no-include-scales] | tokens import <FILE> --format dtcg|figma --id <slug> --name <name> [--dry-run] [--strict] [--out FILE]';
+  "tokens export --look <id> --format dtcg|figma [--out FILE] [--include-scales|--no-include-scales] | tokens import <FILE> --format dtcg|figma --id <slug> --name <name> [--dry-run] [--strict] [--out FILE]";
 
 function tokenFormat(value: string): "dtcg" | "figma" | undefined {
   if (value === "dtcg" || value === "figma") {
@@ -13,7 +13,10 @@ function tokenFormat(value: string): "dtcg" | "figma" | undefined {
   return undefined;
 }
 
-function parseIncludeScales(values: { readonly "include-scales"?: boolean; readonly "no-include-scales"?: boolean }): boolean {
+function parseIncludeScales(values: {
+  readonly "include-scales"?: boolean;
+  readonly "no-include-scales"?: boolean;
+}): boolean {
   if (values["no-include-scales"] === true) {
     return false;
   }

@@ -32,17 +32,28 @@ export const canRedo = (history: SceneHistory): boolean => history.future.length
  */
 export function push(history: SceneHistory, scene: Scene, key?: string): SceneHistory {
   if (key !== undefined && history.gesture === key) return { ...history, present: scene, future: [] };
-  return { past: [...history.past, history.present].slice(-HISTORY_CAP), present: scene, future: [], gesture: key ?? null };
+  return {
+    past: [...history.past, history.present].slice(-HISTORY_CAP),
+    present: scene,
+    future: [],
+    gesture: key ?? null,
+  };
 }
 
 /** The history at the end of a gesture: the next change with the same key is a step of its own. */
-export const endGesture = (history: SceneHistory): SceneHistory => (history.gesture === null ? history : { ...history, gesture: null });
+export const endGesture = (history: SceneHistory): SceneHistory =>
+  history.gesture === null ? history : { ...history, gesture: null };
 
 /** One step back: the document before the present one, which becomes the next to redo. With nothing to undo, the history as it is. */
 export function undo(history: SceneHistory): SceneHistory {
   const previous = history.past.at(-1);
   if (previous === undefined) return history;
-  return { past: history.past.slice(0, -1), present: previous, future: [history.present, ...history.future], gesture: null };
+  return {
+    past: history.past.slice(0, -1),
+    present: previous,
+    future: [history.present, ...history.future],
+    gesture: null,
+  };
 }
 
 /** One step forward again: the document an undo stepped back over. With nothing to redo, the history as it is. */

@@ -18,14 +18,33 @@ import {
 } from "@hedronite/lts-scene";
 import { useId, useRef, useState } from "react";
 import { axes, fromField, readField, shown, toField, type Axis } from "../TransformPanel";
-import { defaultOf, freeId, isDriver, isEasingToken, isRotation, isTrigger, kindOf, nodeOf, numberOf, textOf, triple, valueOfText, withAxis, withoutEasing, type MotionValue } from "./values";
+import {
+  defaultOf,
+  freeId,
+  isDriver,
+  isEasingToken,
+  isRotation,
+  isTrigger,
+  kindOf,
+  nodeOf,
+  numberOf,
+  textOf,
+  triple,
+  valueOfText,
+  withAxis,
+  withoutEasing,
+  type MotionValue,
+} from "./values";
 
 /** The class a text, number or select field carries: the house style of the panels beside this one. */
-const input = "rounded-md border border-line bg-surface-raised px-2 py-1 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent aria-[invalid=true]:border-red-600";
+const input =
+  "rounded-md border border-line bg-surface-raised px-2 py-1 text-sm text-fg focus-visible:outline-2 focus-visible:outline-accent aria-[invalid=true]:border-red-600";
 const quiet = "text-xs text-fg-muted";
 /** A button never under 24 by 24 CSS pixels — the catalog's target size — however short its word. */
-const button = "min-h-6 rounded-md border border-line px-2 py-1 text-xs hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40";
-const accept = "min-h-6 rounded-md bg-accent px-3 py-2 text-sm font-medium text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
+const button =
+  "min-h-6 rounded-md border border-line px-2 py-1 text-xs hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40";
+const accept =
+  "min-h-6 rounded-md bg-accent px-3 py-2 text-sm font-medium text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50";
 /** A box in the panel: a row of a list, or a form. */
 const card = "flex flex-col gap-2 rounded-md border border-line p-2 break-all";
 /** A row of controls inside a box. */
@@ -52,7 +71,10 @@ interface BoxProps {
 }
 
 /** The options of a field that may say nothing: the empty choice first, then one per token in the document's own order. */
-const noneThen = (tokens: readonly string[], none: string): readonly (readonly [string, string])[] => [["", none], ...tokens.map((token): readonly [string, string] => [token, token])];
+const noneThen = (tokens: readonly string[], none: string): readonly (readonly [string, string])[] => [
+  ["", none],
+  ...tokens.map((token): readonly [string, string] => [token, token]),
+];
 
 interface NumberFieldProps {
   /** The id the visible label points at. */
@@ -304,7 +326,13 @@ function KeyframeRow({ doc, commit, track, at, keyframe }: KeyframeRowProps) {
           type="button"
           onClick={() => {
             // Taking a keyframe away is a step of its own, not a run of edits in one field.
-            commit(setTrackKeyframes(doc, track.id, track.keyframes.filter((_one, index) => index !== at)));
+            commit(
+              setTrackKeyframes(
+                doc,
+                track.id,
+                track.keyframes.filter((_one, index) => index !== at),
+              ),
+            );
           }}
           className={button}
         >
@@ -321,7 +349,7 @@ function TrackRow({ doc, commit, track }: BoxProps & { readonly track: SceneTrac
   const base = useId();
   const named = track.keyframes.map((keyframe) => keyframe.easing);
   const mixed = named.some((token) => token !== named[0]);
-  const easing = mixed ? "" : named[0] ?? "";
+  const easing = mixed ? "" : (named[0] ?? "");
   const last = track.keyframes[track.keyframes.length - 1];
   const kind = kindOf(track.target);
   const writeEasing = (token: (typeof easingTokens)[number] | undefined): void => {
@@ -329,7 +357,9 @@ function TrackRow({ doc, commit, track }: BoxProps & { readonly track: SceneTrac
       setTrackKeyframes(
         doc,
         track.id,
-        track.keyframes.map((keyframe) => (token === undefined ? withoutEasing(keyframe) : { ...keyframe, easing: token })),
+        track.keyframes.map((keyframe) =>
+          token === undefined ? withoutEasing(keyframe) : { ...keyframe, easing: token },
+        ),
       ),
       `track.${track.id}.easing`,
     );
@@ -357,7 +387,10 @@ function TrackRow({ doc, commit, track }: BoxProps & { readonly track: SceneTrac
           value={track.driver ?? ""}
           options={noneThen(trackDrivers, "Not said")}
           onChoose={(next) => {
-            commit(setTrackMotion(doc, track.id, { driver: isDriver(next) ? next : undefined }), `track.${track.id}.driver`);
+            commit(
+              setTrackMotion(doc, track.id, { driver: isDriver(next) ? next : undefined }),
+              `track.${track.id}.driver`,
+            );
           }}
         />
         <SelectField
@@ -366,7 +399,10 @@ function TrackRow({ doc, commit, track }: BoxProps & { readonly track: SceneTrac
           value={track.trigger ?? ""}
           options={noneThen(trackTriggers, "Not said")}
           onChoose={(next) => {
-            commit(setTrackMotion(doc, track.id, { trigger: isTrigger(next) ? next : undefined }), `track.${track.id}.trigger`);
+            commit(
+              setTrackMotion(doc, track.id, { trigger: isTrigger(next) ? next : undefined }),
+              `track.${track.id}.trigger`,
+            );
           }}
         />
         <SelectField
@@ -491,7 +527,10 @@ function AddTrackForm({ doc, commit }: BoxProps) {
           }}
           className={`${input} w-full font-mono`}
         />
-        <span className={quiet}>One of node.&lt;id&gt;.position | .rotation | .scale, node.&lt;id&gt;.surface.params.&lt;name&gt;, effect.&lt;id&gt;.params.&lt;name&gt;, camera.position | .target | .fov.</span>
+        <span className={quiet}>
+          One of node.&lt;id&gt;.position | .rotation | .scale, node.&lt;id&gt;.surface.params.&lt;name&gt;,
+          effect.&lt;id&gt;.params.&lt;name&gt;, camera.position | .target | .fov.
+        </span>
       </div>
       <div className={line}>
         <NumberField
@@ -728,8 +767,8 @@ export function TrackPanel({ doc, commit }: TrackPanelProps) {
         Tracks
       </h3>
       <p className={quiet}>
-        Motion as data: a track drives one property from its keyframes, a rest value is the pose reduced motion holds, and a clip names the tracks that play
-        together.
+        Motion as data: a track drives one property from its keyframes, a rest value is the pose reduced motion holds,
+        and a clip names the tracks that play together.
       </p>
       {doc.tracks.length === 0 ? (
         <p className={quiet}>Nothing moves yet: a track added below drives one property of the document.</p>
@@ -746,7 +785,9 @@ export function TrackPanel({ doc, commit }: TrackPanelProps) {
       </fieldset>
       <fieldset className={stack}>
         <legend className="text-xs font-medium">Rest</legend>
-        <p className={quiet}>Every animated property has one: a number, some text, true or false, or three numbers in brackets.</p>
+        <p className={quiet}>
+          Every animated property has one: a number, some text, true or false, or three numbers in brackets.
+        </p>
         {paths.length === 0 ? (
           <p className={quiet}>No rest values yet: adding a track writes one for the property it drives.</p>
         ) : (

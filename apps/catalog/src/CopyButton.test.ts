@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { copyText, type CopyHost } from "./CopyButton";
 
 /** A host whose routes record what they were asked to copy. */
-function host(options: { readonly api?: "ok" | "denied" | "throws" | "absent"; readonly exec?: "ok" | "refused" | "throws" }): { readonly host: CopyHost; readonly written: string[]; readonly executed: string[] } {
+function host(options: {
+  readonly api?: "ok" | "denied" | "throws" | "absent";
+  readonly exec?: "ok" | "refused" | "throws";
+}): { readonly host: CopyHost; readonly written: string[]; readonly executed: string[] } {
   const written: string[] = [];
   const executed: string[] = [];
   const api = options.api ?? "absent";
@@ -18,7 +21,9 @@ function host(options: { readonly api?: "ok" | "denied" | "throws" | "absent"; r
               writeText: (text) => {
                 if (api === "throws") throw new TypeError("clipboard is not available");
                 written.push(text);
-                return api === "denied" ? Promise.reject(new DOMException("denied", "NotAllowedError")) : Promise.resolve();
+                return api === "denied"
+                  ? Promise.reject(new DOMException("denied", "NotAllowedError"))
+                  : Promise.resolve();
               },
             },
       execCopy: (text) => {
@@ -55,7 +60,11 @@ describe("copyText", () => {
   });
 
   it("asks for a manual copy when every route fails, and never throws", async () => {
-    const cases = (["absent", "denied", "throws"] as const).flatMap((api) => (["refused", "throws"] as const).map((exec) => ({ api, exec })));
-    await Promise.all(cases.map(async ({ api, exec }) => expect(copyText("snippet", host({ api, exec }).host)).resolves.toBe("manual")));
+    const cases = (["absent", "denied", "throws"] as const).flatMap((api) =>
+      (["refused", "throws"] as const).map((exec) => ({ api, exec })),
+    );
+    await Promise.all(
+      cases.map(async ({ api, exec }) => expect(copyText("snippet", host({ api, exec }).host)).resolves.toBe("manual")),
+    );
   });
 });

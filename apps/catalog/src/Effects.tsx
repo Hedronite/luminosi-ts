@@ -16,7 +16,8 @@ import { parseSubject, parseSurface, subjectValue, surfaceValue, type StageSubje
 const framedSurface: StageSurface = { kind: "framed" };
 const ownSurface: StageSurface = { kind: "own" };
 
-const field = "rounded-lg border border-line bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-accent";
+const field =
+  "rounded-lg border border-line bg-surface px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-accent";
 
 /** One-ink prints, from the look's own colors. */
 const inkModes = [
@@ -29,7 +30,9 @@ type InkMode = (typeof inkModes)[number]["id"];
 const isInkMode = (value: string): value is InkMode => inkModes.some((mode) => mode.id === value);
 
 const subjectName = (subject: StageSubject, objects: readonly Placeable[]): string =>
-  subject.kind === "solid" ? primitiveInfo(subject.id).name : (objects.find((object) => object.id === subject.id)?.name ?? subject.id);
+  subject.kind === "solid"
+    ? primitiveInfo(subject.id).name
+    : (objects.find((object) => object.id === subject.id)?.name ?? subject.id);
 
 const surfaceName = (surface: StageSurface): string => {
   switch (surface.kind) {
@@ -68,7 +71,8 @@ export function Effects({ shaders }: { readonly shaders: readonly AssetMeta[] })
         Effects
       </h2>
       <p className="mt-1 max-w-prose text-sm text-fg-muted">
-        Surface shaders and screen effects on one stage. Put a shader on a solid or a real object, stack screen effects from hedronite.com over it in the look's inks, and point at the stage for the lens.
+        Surface shaders and screen effects on one stage. Put a shader on a solid or a real object, stack screen effects
+        from hedronite.com over it in the look's inks, and point at the stage for the lens.
       </p>
 
       <div className="mt-4 grid gap-6 lg:grid-cols-[18rem_1fr]">
@@ -116,7 +120,9 @@ export function Effects({ shaders }: { readonly shaders: readonly AssetMeta[] })
                 if (next !== undefined) setSurface(next);
               }}
             >
-              <option value={surfaceValue(plain)}>{plain.kind === "framed" ? "Framed glass (hedronite.com)" : "Its own materials"}</option>
+              <option value={surfaceValue(plain)}>
+                {plain.kind === "framed" ? "Framed glass (hedronite.com)" : "Its own materials"}
+              </option>
               <optgroup label="Surface shaders">
                 {effectIds.map((id) => (
                   <option key={id} value={surfaceValue({ kind: "shader", id })}>
@@ -147,7 +153,9 @@ export function Effects({ shaders }: { readonly shaders: readonly AssetMeta[] })
                   }}
                 />
                 {screenEffectInfo[id].name}
-                {screenEffectInfo[id].interactive === true ? <span className="text-fg-muted">(point or tap)</span> : null}
+                {screenEffectInfo[id].interactive === true ? (
+                  <span className="text-fg-muted">(point or tap)</span>
+                ) : null}
               </label>
             ))}
           </fieldset>
@@ -172,7 +180,11 @@ export function Effects({ shaders }: { readonly shaders: readonly AssetMeta[] })
           )}
         </div>
 
-        <div ref={host} data-testid="effects-stage" className="overflow-hidden rounded-xl border border-line bg-surface-raised">
+        <div
+          ref={host}
+          data-testid="effects-stage"
+          className="overflow-hidden rounded-xl border border-line bg-surface-raised"
+        >
           <EffectStage
             effects={effects}
             palette={preset.scene}
@@ -190,7 +202,9 @@ export function Effects({ shaders }: { readonly shaders: readonly AssetMeta[] })
         <h3 id="surface-title" className="font-semibold">
           Surface shaders
         </h3>
-        <p className="mt-1 text-sm text-fg-muted">Effects that live on a surface. Pick one to put it on the stage, under whatever screen effects are on.</p>
+        <p className="mt-1 text-sm text-fg-muted">
+          Effects that live on a surface. Pick one to put it on the stage, under whatever screen effects are on.
+        </p>
         <ul className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
           {shaders.map((meta) => {
             const id = meta.id;

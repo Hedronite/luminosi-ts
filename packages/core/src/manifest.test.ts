@@ -6,7 +6,14 @@ import { createRegistry, DuplicateAssetError } from "./registry.js";
 const manifest = {
   package: "@hedronite/lts-icons",
   assets: [
-    { id: "arrow-right", kind: "icon", name: "Arrow right", version: "0.1.0", tags: ["navigation"], added: "2026-11-15" },
+    {
+      id: "arrow-right",
+      kind: "icon",
+      name: "Arrow right",
+      version: "0.1.0",
+      tags: ["navigation"],
+      added: "2026-11-15",
+    },
     { id: "check", kind: "icon", name: "Check", version: "0.1.0" },
   ],
 };
@@ -36,24 +43,46 @@ describe("registerManifest", () => {
   });
 
   it("keeps an adopted asset's origin", () => {
-    const adopted = { ...manifest, assets: [{ ...manifest.assets[1], origin: { vendor: "lucide", relation: "adopted", path: "icons/check.svg", note: "Redrawn on the grid." } }] };
-    expect(registerManifest(createRegistry(), adopted)[0]?.origin).toEqual({ vendor: "lucide", relation: "adopted", path: "icons/check.svg", note: "Redrawn on the grid." });
+    const adopted = {
+      ...manifest,
+      assets: [
+        {
+          ...manifest.assets[1],
+          origin: { vendor: "lucide", relation: "adopted", path: "icons/check.svg", note: "Redrawn on the grid." },
+        },
+      ],
+    };
+    expect(registerManifest(createRegistry(), adopted)[0]?.origin).toEqual({
+      vendor: "lucide",
+      relation: "adopted",
+      path: "icons/check.svg",
+      note: "Redrawn on the grid.",
+    });
   });
 
   it("rejects an origin path that climbs out of its folder or starts at the root", () => {
     for (const path of ["../secrets", "/etc/passwd", "a/../../b"]) {
-      const bad = { ...manifest, assets: [{ ...manifest.assets[1], origin: { vendor: "lucide", relation: "adopted", path } }] };
+      const bad = {
+        ...manifest,
+        assets: [{ ...manifest.assets[1], origin: { vendor: "lucide", relation: "adopted", path } }],
+      };
       expect(() => registerManifest(createRegistry(), bad)).toThrow(z.ZodError);
     }
   });
 
   it("rejects an origin that does not say how the asset stands to its source", () => {
     for (const relation of [undefined, "copied", "Ported"]) {
-      const bad = { ...manifest, assets: [{ ...manifest.assets[1], origin: { vendor: "lucide", relation, path: "icons/check.svg" } }] };
+      const bad = {
+        ...manifest,
+        assets: [{ ...manifest.assets[1], origin: { vendor: "lucide", relation, path: "icons/check.svg" } }],
+      };
       expect(() => registerManifest(createRegistry(), bad)).toThrow(z.ZodError);
     }
     for (const relation of ["ported", "adopted", "inspired"]) {
-      const good = { ...manifest, assets: [{ ...manifest.assets[1], origin: { vendor: "lucide", relation, path: "icons/check.svg" } }] };
+      const good = {
+        ...manifest,
+        assets: [{ ...manifest.assets[1], origin: { vendor: "lucide", relation, path: "icons/check.svg" } }],
+      };
       expect(registerManifest(createRegistry(), good)[0]?.origin?.relation).toBe(relation);
     }
   });

@@ -20,7 +20,9 @@ test("the Effects tab puts surface shaders and screen effects on one stage, on r
 
   // A surface shader from the list goes onto the stage, under the screen effects already on.
   await page.getByRole("region", { name: "Surface shaders" }).getByRole("button", { name: "Toon outline" }).click();
-  await expect(page.getByRole("region", { name: "Surface shaders" }).getByRole("button", { name: "Toon outline" })).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("region", { name: "Surface shaders" }).getByRole("button", { name: "Toon outline" }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("group", { name: /in Toon outline, under Scan sweep, Lens\.$/ })).toBeVisible();
 
   // On a real object, with another shader and other screen effects.
@@ -28,7 +30,9 @@ test("the Effects tab puts surface shaders and screen effects on one stage, on r
   await page.getByLabel("Surface", { exact: true }).selectOption("shader:hologram");
   await page.getByRole("checkbox", { name: "Dither" }).check();
   await page.getByRole("checkbox", { name: /^Lens/ }).uncheck();
-  await expect(page.getByRole("group", { name: "Your dress watch in Hologram, under Scan sweep, Dither." })).toBeVisible();
+  await expect(
+    page.getByRole("group", { name: "Your dress watch in Hologram, under Scan sweep, Dither." }),
+  ).toBeVisible();
   await page.getByLabel("Ink", { exact: true }).selectOption("accent");
   // Back to the watch's own materials, then a solid in a material preset.
   await page.getByLabel("Surface", { exact: true }).selectOption("own");
@@ -38,7 +42,9 @@ test("the Effects tab puts surface shaders and screen effects on one stage, on r
   const before = Number(await stage.getAttribute("data-frames"));
   await expect.poll(async () => Number(await stage.getAttribute("data-frames"))).toBeGreaterThan(before);
   const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual(
+    [],
+  );
   expect(errors).toEqual([]);
 });
 
@@ -133,7 +139,9 @@ test("a pause, a look and an ink leave the effect pipeline's targets alone", asy
   await expect(page.locator("html")).toHaveAttribute("data-preset", "hedronite");
   await page.getByLabel("Ink", { exact: true }).selectOption("accent");
   const frames = await counted(stage, "data-frames");
-  await expect.poll(() => counted(stage, "data-frames"), { message: "a frame after the look and the ink" }).toBeGreaterThan(frames);
+  await expect
+    .poll(() => counted(stage, "data-frames"), { message: "a frame after the look and the ink" })
+    .toBeGreaterThan(frames);
   await page.waitForTimeout(600);
   expect(await effectBuilds(stage), "effect builds after a pause, a look and an ink").toBe(built);
   expect(errors).toEqual([]);
@@ -143,10 +151,14 @@ test("an effect added to the stack, and one taken off, each build a new pipeline
   const errors = errorsOn(page);
   const { stage, built } = await effectsStage(page);
   await page.getByRole("checkbox", { name: "Dither" }).check();
-  await expect.poll(() => effectBuilds(stage), { message: "effect builds after an effect is added", timeout: 30_000 }).toBeGreaterThan(built);
+  await expect
+    .poll(() => effectBuilds(stage), { message: "effect builds after an effect is added", timeout: 30_000 })
+    .toBeGreaterThan(built);
   const added = await settledBuilds(stage, "data-effect-builds");
   await page.getByRole("checkbox", { name: "Dither" }).uncheck();
-  await expect.poll(() => effectBuilds(stage), { message: "effect builds after an effect is removed", timeout: 30_000 }).toBeGreaterThan(added);
+  await expect
+    .poll(() => effectBuilds(stage), { message: "effect builds after an effect is removed", timeout: 30_000 })
+    .toBeGreaterThan(added);
   expect(errors).toEqual([]);
 });
 
@@ -161,7 +173,12 @@ test("a forced remount builds the effect pipeline again", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Growth" })).toBeVisible();
   await expect(stage).toHaveCount(0);
   await views.getByRole("button", { name: "Effects", exact: true }).click();
-  await expect.poll(() => effectBuilds(page.getByTestId("effects-stage")), { message: "effect builds after a remount", timeout: 30_000 }).toBeGreaterThan(built);
+  await expect
+    .poll(() => effectBuilds(page.getByTestId("effects-stage")), {
+      message: "effect builds after a remount",
+      timeout: 30_000,
+    })
+    .toBeGreaterThan(built);
   expect(errors).toEqual([]);
 });
 
@@ -173,11 +190,15 @@ test("a screen effect's parameter edit moves it in place", async ({ page }) => {
   await expectRenderer(host.locator("canvas"));
   await expect(host).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: 15000 });
   const built = await settledBuilds(host, "data-effect-builds");
-  const cell = dialog.getByRole("region", { name: "Parameters", exact: true }).getByRole("spinbutton", { name: "Cell", exact: true });
+  const cell = dialog
+    .getByRole("region", { name: "Parameters", exact: true })
+    .getByRole("spinbutton", { name: "Cell", exact: true });
   const setCell = async (value: string): Promise<void> => {
     const frames = await counted(host, "data-frames");
     await cell.fill(value);
-    await expect.poll(() => counted(host, "data-frames"), { message: `a frame after Cell ${value}` }).toBeGreaterThan(frames);
+    await expect
+      .poll(() => counted(host, "data-frames"), { message: `a frame after Cell ${value}` })
+      .toBeGreaterThan(frames);
     await page.waitForTimeout(500);
     expect(await effectBuilds(host), `effect builds after Cell ${value}`).toBe(built);
   };
@@ -194,10 +215,14 @@ test("a new ASCII ramp, which is built into the effect, makes a new pipeline", a
   await expectRenderer(host.locator("canvas"));
   await expect(host).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: 15000 });
   const built = await settledBuilds(host, "data-effect-builds");
-  const ramp = ascii.getByRole("region", { name: "Parameters", exact: true }).getByRole("textbox", { name: "Ramp", exact: true });
+  const ramp = ascii
+    .getByRole("region", { name: "Parameters", exact: true })
+    .getByRole("textbox", { name: "Ramp", exact: true });
   await ramp.fill(" .:#");
   await ramp.press("Enter");
-  await expect.poll(() => effectBuilds(host), { message: "effect builds after a new ramp", timeout: 30_000 }).toBeGreaterThan(built);
+  await expect
+    .poll(() => effectBuilds(host), { message: "effect builds after a new ramp", timeout: 30_000 })
+    .toBeGreaterThan(built);
   expect(errors).toEqual([]);
 });
 
@@ -224,7 +249,9 @@ async function texturesOnceDrawn(stage: Locator): Promise<number> {
   return since.textures;
 }
 
-test("a glass node under screen effects leaves no textures behind as its pipeline is built and freed again", async ({ page }) => {
+test("a glass node under screen effects leaves no textures behind as its pipeline is built and freed again", async ({
+  page,
+}) => {
   // Five rebuilds, each waiting for the new pipeline to draw, after the stage has loaded: on the container shard that is more than the default limit, and the count and its wait stay as they are.
   test.slow();
   const errors = errorsOn(page);
@@ -237,7 +264,9 @@ test("a glass node under screen effects leaves no textures behind as its pipelin
   const rebuilt = async (on: boolean): Promise<number> => {
     const before = await effectBuilds(stage);
     await (on ? dither.check() : dither.uncheck());
-    await expect.poll(() => effectBuilds(stage), { message: "effect builds after a change of the stack", timeout: 30_000 }).toBeGreaterThan(before);
+    await expect
+      .poll(() => effectBuilds(stage), { message: "effect builds after a change of the stack", timeout: 30_000 })
+      .toBeGreaterThan(before);
     return texturesOnceDrawn(stage);
   };
   const readings: number[] = [];
@@ -246,7 +275,10 @@ test("a glass node under screen effects leaves no textures behind as its pipelin
     readings.push(await rebuilt(on));
   }
   const [first, off, second, offAgain, third] = readings;
-  expect({ withDither: [first, second, third], without: [off, offAgain] }, "textures after each of five rebuilds").toEqual({ withDither: [first, first, first], without: [off, off] });
+  expect(
+    { withDither: [first, second, third], without: [off, offAgain] },
+    "textures after each of five rebuilds",
+  ).toEqual({ withDither: [first, first, first], without: [off, off] });
   expect(errors).toEqual([]);
 });
 
@@ -254,14 +286,22 @@ test("every stage publishes the renderer's memory counts, and an effects stage i
   await page.goto("/?view=effects");
   const stage = page.getByTestId("effects-stage");
   await expect(stage).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: 15000 });
-  await Promise.all(["data-geometries", "data-textures", "data-targets", "data-effect-builds"].map((attribute) => expect(stage).toHaveAttribute(attribute, /^\d+$/)));
+  await Promise.all(
+    ["data-geometries", "data-textures", "data-targets", "data-effect-builds"].map((attribute) =>
+      expect(stage).toHaveAttribute(attribute, /^\d+$/),
+    ),
+  );
   // The WebGPU renderer counts its render targets: the scene pass and the stack's own are there.
   await expect.poll(() => counted(stage, "data-targets"), { message: "render targets in use" }).toBeGreaterThan(0);
   await expect.poll(() => counted(stage, "data-geometries"), { message: "geometries in use" }).toBeGreaterThan(0);
   await page.goto("/?asset=metal");
   const viewport = page.getByRole("dialog", { name: "Metal" }).getByTestId("viewport");
   await expectRenderer(viewport.locator("canvas"));
-  await Promise.all(["data-geometries", "data-textures", "data-targets"].map((attribute) => expect(viewport).toHaveAttribute(attribute, /^\d+$/)));
+  await Promise.all(
+    ["data-geometries", "data-textures", "data-targets"].map((attribute) =>
+      expect(viewport).toHaveAttribute(attribute, /^\d+$/),
+    ),
+  );
   await expect(viewport).not.toHaveAttribute("data-effect-builds", /.*/);
 });
 
@@ -296,7 +336,9 @@ test("the playground combines framed solids, objects and screen effects, and exp
   await expect(viewport).toHaveAttribute("aria-label", /under Dither, Smoke\./);
   const frames = Number(await viewport.getAttribute("data-frames"));
   // With effects on, the scene renders every frame.
-  await expect.poll(async () => Number(await viewport.getAttribute("data-frames")), { timeout: 15000 }).toBeGreaterThan(frames + 5);
+  await expect
+    .poll(async () => Number(await viewport.getAttribute("data-frames")), { timeout: 15000 })
+    .toBeGreaterThan(frames + 5);
 
   const json = page.getByRole("region", { name: "JSON export" }).locator("code");
   // The document keeps its effects in the order they were added; the effect library decides the order they run in.
@@ -304,13 +346,17 @@ test("the playground combines framed solids, objects and screen effects, and exp
   await expect(json).toContainText('"kind": "object", "id": "dress-watch"');
   const tsx = page.getByRole("region", { name: "React export" }).locator("code");
   await expect(tsx).toContainText('<FramedSolid primitive="catalan-rhombic-triacontahedron"');
-  await expect(tsx).toContainText("<ScreenEffectsPass effects={effects} palette={palette} reducedMotion={reducedMotion} monochrome={palette.glass} />");
+  await expect(tsx).toContainText(
+    "<ScreenEffectsPass effects={effects} palette={palette} reducedMotion={reducedMotion} monochrome={palette.glass} />",
+  );
   await expect(tsx).toContainText('<PrimitiveMesh primitive="platonic-icosahedron" shader="dissolve"');
   await expect(tsx).toContainText("<WebGPUCanvas camera=");
   expect(errors).toEqual([]);
 });
 
-test("the playground offers a material only for the objects whose descriptor takes one, and exports it", async ({ page }) => {
+test("the playground offers a material only for the objects whose descriptor takes one, and exports it", async ({
+  page,
+}) => {
   const errors = errorsOn(page);
   await page.goto("/?view=playground");
   await page.getByLabel("Add", { exact: true }).selectOption("object");
@@ -323,11 +369,15 @@ test("the playground offers a material only for the objects whose descriptor tak
   await objects.selectOption("crystal-cluster");
   await page.getByLabel("Surface", { exact: true }).selectOption("metal");
   await page.getByRole("button", { name: "Add to scene" }).click();
-  await expect(page.locator("code").filter({ hasText: '<LibraryObject object="crystal-cluster" params={{ material: "metal" }}' })).toBeVisible();
+  await expect(
+    page.locator("code").filter({ hasText: '<LibraryObject object="crystal-cluster" params={{ material: "metal" }}' }),
+  ).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test("when the descriptors fail to load, the playground and the Effects stage say the objects could not be loaded", async ({ page }) => {
+test("when the descriptors fail to load, the playground and the Effects stage say the objects could not be loaded", async ({
+  page,
+}) => {
   await page.route(/\/assets\/descriptors-[^/]+\.js$/, (route) => route.abort());
   await page.goto("/?view=playground");
   await page.getByLabel("Add", { exact: true }).selectOption("object");

@@ -10,6 +10,13 @@ export const EffectClockContext = createContext<EffectClock | undefined>(undefin
  * its shaders hold still with it. Make one with `createEffectClock` from `@hedronite/lts-shaders/three`. Swapping
  * the clock rebuilds the shaders under it.
  */
-export function EffectClockProvider({ clock, children }: { readonly clock: EffectClock; readonly children: ReactNode }) {
+// prettier-ignore
+export function EffectClockProvider({
+  clock,
+  children
+}: {
+  readonly clock: EffectClock;
+  readonly children: ReactNode;
+}) {
   return <EffectClockContext value={clock}>{children}</EffectClockContext>;
 }

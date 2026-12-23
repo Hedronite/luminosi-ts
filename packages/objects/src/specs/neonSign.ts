@@ -55,11 +55,16 @@ function roundedRectangle(width: number, height: number, radius: number, steps: 
 
 /** A circle of `radius` about (cx, cy), `count` points. */
 const circle = (cx: number, cy: number, radius: number, count: number): V2[] =>
-  Array.from({ length: count }, (_, i): V2 => [cx + radius * Math.cos((2 * Math.PI * i) / count), cy + radius * Math.sin((2 * Math.PI * i) / count)]);
+  Array.from({ length: count }, (_, i): V2 => [
+    cx + radius * Math.cos((2 * Math.PI * i) / count),
+    cy + radius * Math.sin((2 * Math.PI * i) / count),
+  ]);
 
 function checkText(text: string): string {
   if (text.length < 1 || text.length > 12 || !/^[ -~]+$/.test(text) || text.trim() === "") {
-    throw new RangeError(`the sign's text is 1 to 12 printable ASCII characters, not only spaces; got ${JSON.stringify(text)}`);
+    throw new RangeError(
+      `the sign's text is 1 to 12 printable ASCII characters, not only spaces; got ${JSON.stringify(text)}`,
+    );
   }
   return text;
 }
@@ -93,23 +98,75 @@ export function neonSignSpec({ text = "OPEN", glow = 1.6 }: NeonSignOptions = {}
         material: "plate",
       },
       // The word, in glowing strokes, centred on the plate.
-      { id: "word", parent: "plate", shape: { type: "text", text: checkText(text), size: 0.2, maxWidth: NEON_SIGN_TEXT_WIDTH, radius: 0.016, align: "center" }, shader: neon(1), position: [0, -0.1, FRONT] },
+      {
+        id: "word",
+        parent: "plate",
+        shape: {
+          type: "text",
+          text: checkText(text),
+          size: 0.2,
+          maxWidth: NEON_SIGN_TEXT_WIDTH,
+          radius: 0.016,
+          align: "center",
+        },
+        shader: neon(1),
+        position: [0, -0.1, FRONT],
+      },
       // The border: a closed spline round the plate's edge, glowing too.
       {
         id: "border",
         parent: "plate",
-        shape: { type: "tube", path: { kind: "catmull-rom", points: roundedRectangle(WIDTH - 0.1, HEIGHT - 0.09, 0.06, 3).map(([x, y]) => [x, y, FRONT]), closed: true, segments: 96 }, radius: 0.011, radialSegments: 8 },
+        shape: {
+          type: "tube",
+          path: {
+            kind: "catmull-rom",
+            points: roundedRectangle(WIDTH - 0.1, HEIGHT - 0.09, 0.06, 3).map(([x, y]) => [x, y, FRONT]),
+            closed: true,
+            segments: 96,
+          },
+          radius: 0.011,
+          radialSegments: 8,
+        },
         shader: neon(0.6),
       },
       // The bracket: a square bar down the wall and out over the sign, sharp at its bend.
-      { id: "wall-plate", shape: { type: "box", size: [0.12, 0.34, 0.02] }, material: "metal", position: [0, ARM + 0.13, WALL] },
+      {
+        id: "wall-plate",
+        shape: { type: "box", size: [0.12, 0.34, 0.02] },
+        material: "metal",
+        position: [0, ARM + 0.13, WALL],
+      },
       {
         id: "bracket",
-        shape: { type: "sweep", profile: [[-0.014, -0.014], [0.014, -0.014], [0.014, 0.014], [-0.014, 0.014]], path: { kind: "polyline", points: [[0, ARM + 0.27, WALL + 0.02], [0, ARM, WALL + 0.02], [0, ARM, 0.02]] } },
+        shape: {
+          type: "sweep",
+          profile: [
+            [-0.014, -0.014],
+            [0.014, -0.014],
+            [0.014, 0.014],
+            [-0.014, 0.014],
+          ],
+          path: {
+            kind: "polyline",
+            points: [
+              [0, ARM + 0.27, WALL + 0.02],
+              [0, ARM, WALL + 0.02],
+              [0, ARM, 0.02],
+            ],
+          },
+        },
         material: "metal",
       },
       // Four screws round the wall plate.
-      { id: "screw", parent: "wall-plate", shape: { type: "cylinder", radiusTop: 0.012, radiusBottom: 0.012, height: 0.012, segments: 12 }, material: "metal", shapePosition: [0, 0.1, 0.012], shapeRotation: [QUARTER, 0, 0], repeat: { kind: "radial", count: 4, axis: "z" } },
+      {
+        id: "screw",
+        parent: "wall-plate",
+        shape: { type: "cylinder", radiusTop: 0.012, radiusBottom: 0.012, height: 0.012, segments: 12 },
+        material: "metal",
+        shapePosition: [0, 0.1, 0.012],
+        shapeRotation: [QUARTER, 0, 0],
+        repeat: { kind: "radial", count: 4, axis: "z" },
+      },
       // The chain from the arm's tip down to the plate: one link, repeated, each turned a quarter to the one above it in pairs.
       {
         id: "chain",

@@ -12,7 +12,6 @@ const rotatedPerFace = (faces: readonly (readonly number[])[], seed: number): re
     return [...face.slice(at), ...face.slice(0, at)];
   });
 
-
 const points = (d: string): readonly (readonly [number, number])[] => {
   const pairs: [number, number][] = [];
   for (const match of d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)) pairs.push([Number(match[1]), Number(match[2])]);
@@ -99,7 +98,9 @@ describe("the solids renderer", () => {
     const text = JSON.stringify(solidIcons());
     expect(text).not.toMatch(/#[0-9a-f]{3,8}|rgb\(|hsl\(|oklch\(/i);
     const paints = solidIcons().flatMap((icon) => [icon.paint, ...icon.paths]);
-    expect(paints.flatMap((paint) => [paint.fill ?? "none", paint.stroke ?? "none"])).not.toContain(expect.not.stringMatching(/^(currentColor|none)$/));
+    expect(paints.flatMap((paint) => [paint.fill ?? "none", paint.stroke ?? "none"])).not.toContain(
+      expect.not.stringMatching(/^(currentColor|none)$/),
+    );
   });
 
   it("is deterministic: the same id renders the same bytes", () => {
@@ -110,8 +111,12 @@ describe("the solids renderer", () => {
 });
 
 /** The view-space normal of a face, the same Newell sum and `viewRotate` the renderer uses. */
-function normalOf(vertices: readonly (readonly number[])[], face: readonly number[]): readonly [number, number, number] {
-  const rotate = (v: readonly number[]): readonly [number, number, number] => viewRotate([v[0] ?? 0, v[1] ?? 0, v[2] ?? 0]);
+function normalOf(
+  vertices: readonly (readonly number[])[],
+  face: readonly number[],
+): readonly [number, number, number] {
+  const rotate = (v: readonly number[]): readonly [number, number, number] =>
+    viewRotate([v[0] ?? 0, v[1] ?? 0, v[2] ?? 0]);
   const at = face.map((index) => rotate(vertices[index] ?? [0, 0, 0]));
   let x = 0;
   let y = 0;

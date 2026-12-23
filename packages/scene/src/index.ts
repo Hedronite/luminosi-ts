@@ -1,4 +1,13 @@
-export { ROOM_BLUR, ROOM_SPECS, STUDIO_BLUR, type RoomCardSpec, type RoomColorExpr, type RoomColorToken, type RoomSpec } from "./rooms.js";
+// prettier-ignore
+export {
+  ROOM_BLUR,
+  ROOM_SPECS,
+  STUDIO_BLUR,
+  type RoomCardSpec,
+  type RoomColorExpr,
+  type RoomColorToken,
+  type RoomSpec
+} from "./rooms.js";
 export { ringLayout, type Vec3 } from "./layout.js";
 export { migrate } from "./migrate.js";
 export { assetCredit, creditsFor, lookCredit } from "./credits.js";
@@ -67,10 +76,38 @@ export {
   type LightsChange,
   type TransformChange,
 } from "./edit.js";
-export { canRedo, canUndo, createHistory, endGesture, HISTORY_CAP, push, redo, undo, type SceneHistory } from "./history.js";
+// prettier-ignore
+export {
+  canRedo,
+  canUndo,
+  createHistory,
+  endGesture,
+  HISTORY_CAP,
+  push,
+  redo,
+  undo,
+  type SceneHistory
+} from "./history.js";
 export { decodeScene, encodeScene, SHARE_LIMITS, SHARE_PREFIX } from "./share.js";
 // The motion runtime: a document's tracks, evaluated. It imports no renderer, so a caller may play a document anywhere.
-export { anchorsOf, createConductor, progressAt, DAMPING, LONGEST_STEP, type Conductor, type ScrollInput, type ScrollState } from "./motion/conductor.js";
+// prettier-ignore
+export {
+  anchorsOf,
+  createConductor,
+  progressAt,
+  DAMPING,
+  LONGEST_STEP,
+  type Conductor,
+  type ScrollInput,
+  type ScrollState
+} from "./motion/conductor.js";
 export { easingOf, easings, type Easing } from "./motion/easing.js";
 export { clipEasingOf, spanOf, valueAt, type TrackValue } from "./motion/evaluate.js";
-export { createMotion, type MotionFrame, type MotionInput, type MotionOptions, type MotionRuntime } from "./motion/runtime.js";
+// prettier-ignore
+export {
+  createMotion,
+  type MotionFrame,
+  type MotionInput,
+  type MotionOptions,
+  type MotionRuntime
+} from "./motion/runtime.js";

@@ -1,12 +1,28 @@
 import { loadDescriptors } from "@hedronite/lts-registry";
 import { stackStructure } from "@hedronite/lts-postfx/three";
 import { describe, expect, it } from "vitest";
-import { accepts, dropsUnset, fitParams, formatParams, readParams, shownFields, startValues, structuralParams, withEdit } from "./paramFit";
+import {
+  accepts,
+  dropsUnset,
+  fitParams,
+  formatParams,
+  readParams,
+  shownFields,
+  startValues,
+  structuralParams,
+  withEdit,
+} from "./paramFit";
 
 const registry = await loadDescriptors();
 
 /** What a surface shader's build hands back: the parts of its handle this reads. */
-const isHandle = (value: unknown): value is { readonly structural: readonly string[]; readonly dispose: () => void } => typeof value === "object" && value !== null && "structural" in value && Array.isArray(value.structural) && "dispose" in value && typeof value.dispose === "function";
+const isHandle = (value: unknown): value is { readonly structural: readonly string[]; readonly dispose: () => void } =>
+  typeof value === "object" &&
+  value !== null &&
+  "structural" in value &&
+  Array.isArray(value.structural) &&
+  "dispose" in value &&
+  typeof value.dispose === "function";
 
 const need = (id: string) => {
   const descriptor = registry.get(id);
@@ -16,7 +32,11 @@ const need = (id: string) => {
 
 describe("readParams", () => {
   it("reads pairs joined by commas as text, and a JSON object as it is", () => {
-    expect(readParams("density=80, speed=3.5,color=#ff8800")).toEqual({ density: "80", speed: "3.5", color: "#ff8800" });
+    expect(readParams("density=80, speed=3.5,color=#ff8800")).toEqual({
+      density: "80",
+      speed: "3.5",
+      color: "#ff8800",
+    });
     expect(readParams('{"density":80,"tint":"#112233"}')).toEqual({ density: 80, tint: "#112233" });
   });
 
@@ -43,7 +63,8 @@ describe("fitParams", () => {
 
   it("reads booleans, choices and text by their parameter's type", () => {
     const watch = need("dress-watch");
-    for (const field of watch.fields.filter((each) => each.type === "boolean")) expect(fitParams(watch, `${field.key}=true`)).toEqual({ [field.key]: true });
+    for (const field of watch.fields.filter((each) => each.type === "boolean"))
+      expect(fitParams(watch, `${field.key}=true`)).toEqual({ [field.key]: true });
     const ascii = need("ascii");
     expect(fitParams(ascii, '{"ramp":" .:#"}')).toEqual({ ramp: " .:#" });
     const framed = need("framed-solid");
@@ -58,7 +79,9 @@ describe("shownFields", () => {
     expect(glb.fields.map((field) => field.key)).toEqual(["url"]);
     expect(shownFields(glb)).toEqual([]);
     expect(fitParams(glb, "url=/elsewhere.glb")).toEqual({});
-    expect(shownFields(need("framed-solid")).map((field) => field.key)).toEqual(need("framed-solid").fields.map((field) => field.key));
+    expect(shownFields(need("framed-solid")).map((field) => field.key)).toEqual(
+      need("framed-solid").fields.map((field) => field.key),
+    );
   });
 });
 
@@ -92,7 +115,9 @@ describe("what is shown with nothing in the address, and edits", () => {
 describe("formatParams", () => {
   it("writes pairs when they read back, and JSON when a text holds a comma, an equals sign or a brace", () => {
     expect(formatParams({})).toBe("");
-    expect(formatParams({ density: 80, speed: 1.5, tint: "#112233", flag: true })).toBe("density=80,speed=1.5,tint=#112233,flag=true");
+    expect(formatParams({ density: 80, speed: 1.5, tint: "#112233", flag: true })).toBe(
+      "density=80,speed=1.5,tint=#112233,flag=true",
+    );
     const ramp = { ramp: " .,:#" };
     expect(formatParams(ramp)).toBe(JSON.stringify(ramp));
   });
@@ -102,7 +127,18 @@ describe("formatParams", () => {
       const start = startValues(descriptor);
       const edited = Object.fromEntries(
         shownFields(descriptor).flatMap((field) => {
-          const value = field.type === "boolean" ? field.default !== true : field.type === "choice" ? field.options?.find((option) => option !== field.default) : field.type === "color" ? "#123456" : field.type === "string" ? "a,b=c" : field.min !== undefined && field.max !== undefined && field.default !== field.max ? field.max : undefined;
+          const value =
+            field.type === "boolean"
+              ? field.default !== true
+              : field.type === "choice"
+                ? field.options?.find((option) => option !== field.default)
+                : field.type === "color"
+                  ? "#123456"
+                  : field.type === "string"
+                    ? "a,b=c"
+                    : field.min !== undefined && field.max !== undefined && field.default !== field.max
+                      ? field.max
+                      : undefined;
           return value === undefined || !accepts(descriptor, field.key, value) ? [] : [[field.key, value]];
         }),
       );
@@ -114,11 +150,17 @@ describe("formatParams", () => {
 
 describe("structuralParams", () => {
   it("lists exactly what each surface shader's handle says is baked in", async () => {
-    const handles = await Promise.all(registry.list({ kind: "shader" }).map(async (descriptor) => ({ id: descriptor.meta.id, built: await descriptor.build() })));
+    const handles = await Promise.all(
+      registry
+        .list({ kind: "shader" })
+        .map(async (descriptor) => ({ id: descriptor.meta.id, built: await descriptor.build() })),
+    );
     expect(handles.length).toBeGreaterThan(0);
     for (const { id, built } of handles) {
       expect(isHandle(built)).toBe(true);
-      expect(isHandle(built) ? [...built.structural].sort() : undefined).toEqual([...(structuralParams[id] ?? [])].sort());
+      expect(isHandle(built) ? [...built.structural].sort() : undefined).toEqual(
+        [...(structuralParams[id] ?? [])].sort(),
+      );
       if (isHandle(built)) built.dispose();
     }
   });

@@ -11,12 +11,15 @@ const repoRoot = join(import.meta.dirname, "../../..");
 
 describe("planAdd universal registry coverage", () => {
   const assets = loadRegistry().list();
-  it.each(assets.map((asset) => [asset.id, asset.kind] as const))("%s (%s) plans without workspace specifiers", (id) => {
-    const plan = planAdd(id, repoRoot);
-    const specs = plan.files.flatMap((file) => scanSpecifiers(file.content));
-    expect(specs.some((spec) => spec.startsWith("@hedronite/"))).toBe(false);
-    expect(specs.some((spec) => spec.includes("workspace:"))).toBe(false);
-  });
+  it.each(assets.map((asset) => [asset.id, asset.kind] as const))(
+    "%s (%s) plans without workspace specifiers",
+    (id) => {
+      const plan = planAdd(id, repoRoot);
+      const specs = plan.files.flatMap((file) => scanSpecifiers(file.content));
+      expect(specs.some((spec) => spec.startsWith("@hedronite/"))).toBe(false);
+      expect(specs.some((spec) => spec.includes("workspace:"))).toBe(false);
+    },
+  );
 
   const credited = assets.filter((asset) => asset.origin !== undefined);
   it.each(credited.map((asset) => [asset.id, asset.origin?.vendor] as const))("%s credits origin %s", (id, vendor) => {

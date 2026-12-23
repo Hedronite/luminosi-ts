@@ -36,7 +36,11 @@ export interface NewObjectOptions {
 
 const registry = loadRegistry();
 
-function run(command: string, args: readonly string[], options: { cwd?: string; env?: NodeJS.ProcessEnv } = {}): { code: number; stdout: string; stderr: string } {
+function run(
+  command: string,
+  args: readonly string[],
+  options: { cwd?: string; env?: NodeJS.ProcessEnv } = {},
+): { code: number; stdout: string; stderr: string } {
   const result = spawnSync(command, [...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, ...options });
   if (result.error !== undefined) return { code: 127, stdout: "", stderr: result.error.message };
   return { code: result.status ?? 1, stdout: result.stdout, stderr: result.stderr };
@@ -47,12 +51,23 @@ function verdict(scores: unknown): Record<string, unknown> {
   if (typeof scores !== "object" || scores === null) return {};
   const pick = (key: string): unknown => Object.entries(scores).find(([k]) => k === key)?.[1];
   const signals = pick("signals");
-  const iou: unknown = typeof signals === "object" && signals !== null ? Object.entries(signals).find(([k]) => k === "silhouetteIoU")?.[1] : undefined;
-  return { verdict: pick("verdict"), fidelity: pick("fidelity"), fidelityTarget: pick("fidelityTarget"), silhouetteIoU: iou, hardGateFailures: pick("hardGateFailures") };
+  const iou: unknown =
+    typeof signals === "object" && signals !== null
+      ? Object.entries(signals).find(([k]) => k === "silhouetteIoU")?.[1]
+      : undefined;
+  return {
+    verdict: pick("verdict"),
+    fidelity: pick("fidelity"),
+    fidelityTarget: pick("fidelityTarget"),
+    silhouetteIoU: iou,
+    hardGateFailures: pick("hardGateFailures"),
+  };
 }
 
 const referenceIn = (workspace: string): string | undefined => {
-  const file = readdirSync(workspace).find((name) => name.startsWith("reference.") && IMAGE.has(extname(name).toLowerCase()));
+  const file = readdirSync(workspace).find(
+    (name) => name.startsWith("reference.") && IMAGE.has(extname(name).toLowerCase()),
+  );
   return file === undefined ? undefined : join(workspace, file);
 };
 
@@ -60,9 +75,11 @@ const referenceIn = (workspace: string): string | undefined => {
 export async function newObject(id: string, options: NewObjectOptions, paths: ObjectPaths): Promise<Envelope> {
   const command = "new-object";
   if (!SLUG.test(id)) return fail(command, "usage", `id "${id}" must be a lowercase slug like "your-desk-lamp"`);
-  if ((options.fromImage === undefined) === (options.fromWorkspace === undefined)) return fail(command, "usage", "pass exactly one of --from-image IMG or --from-workspace DIR");
+  if ((options.fromImage === undefined) === (options.fromWorkspace === undefined))
+    return fail(command, "usage", "pass exactly one of --from-image IMG or --from-workspace DIR");
   const specPath = join("assets/src/objects", `${id}.json`);
-  if (registry.get(id) !== undefined || existsSync(join(paths.root, specPath))) return fail(command, "exists", `an asset or object source "${id}" already exists`);
+  if (registry.get(id) !== undefined || existsSync(join(paths.root, specPath)))
+    return fail(command, "exists", `an asset or object source "${id}" already exists`);
   const tool = join(paths.root, "tools/img-to-object");
   const workspaces = paths.workspaces ?? join(paths.root, ".img-to-object");
 
@@ -72,7 +89,12 @@ export async function newObject(id: string, options: NewObjectOptions, paths: Ob
     if (!IMAGE.has(ext)) return fail(command, "invalid", "the reference must be a .png, .jpg or .jpeg file");
     if (!existsSync(image)) return fail(command, "invalid", `no image at ${image}`);
     const workspace = join(workspaces, id);
-    if (existsSync(workspace)) return fail(command, "exists", `a workspace for "${id}" already exists at ${workspace}; continue it, then run --from-workspace`);
+    if (existsSync(workspace))
+      return fail(
+        command,
+        "exists",
+        `a workspace for "${id}" already exists at ${workspace}; continue it, then run --from-workspace`,
+      );
     const reference = join(workspace, `reference${ext}`);
     const state = join(workspace, ".img2threejs", "state.json");
     const sculptSpec = join(workspace, "object-sculpt-spec.json");
@@ -84,11 +106,25 @@ export async function newObject(id: string, options: NewObjectOptions, paths: Ob
       skill: relative(paths.root, join(tool, "upstream/SKILL.md")),
       then: `lumin new-object ${id} --from-workspace ${workspace}`,
     };
-    if (options.dryRun === true) return ok(command, { ...plan, next: "python3 forge/next.py (after the workspace exists)", dryRun: true });
+    if (options.dryRun === true)
+      return ok(command, { ...plan, next: "python3 forge/next.py (after the workspace exists)", dryRun: true });
     mkdirSync(workspace, { recursive: true });
     copyFileSync(image, reference);
-    const init = run("python3", ["-I", join(tool, "upstream/forge/state.py"), "init", "--state", state, "--reference", reference, "--spec", sculptSpec]);
-    if (init.code !== 0) return fail(command, "failed", `forge state init failed: ${init.stderr.trim() || init.stdout.trim()}`, { data: plan });
+    const init = run("python3", [
+      "-I",
+      join(tool, "upstream/forge/state.py"),
+      "init",
+      "--state",
+      state,
+      "--reference",
+      reference,
+      "--spec",
+      sculptSpec,
+    ]);
+    if (init.code !== 0)
+      return fail(command, "failed", `forge state init failed: ${init.stderr.trim() || init.stdout.trim()}`, {
+        data: plan,
+      });
     const next = run("python3", ["-I", join(tool, "upstream/forge/next.py"), "--state", state]);
     return ok(command, { ...plan, next: (next.stdout.trim() || next.stderr.trim()).slice(0, 2000), dryRun: false });
   }
@@ -97,16 +133,31 @@ export async function newObject(id: string, options: NewObjectOptions, paths: Ob
   const sculptSpec = join(workspace, "object-sculpt-spec.json");
   if (!existsSync(sculptSpec)) return fail(command, "invalid", `no object-sculpt-spec.json in ${workspace}`);
   const tags = options.tags ?? ["object-spec", "image-reconstruction"];
-  if (tags.length === 0 || !tags.every((t) => SLUG.test(t))) return fail(command, "usage", "--tags needs one or more slugs, comma-separated");
+  if (tags.length === 0 || !tags.every((t) => SLUG.test(t)))
+    return fail(command, "usage", "--tags needs one or more slugs, comma-separated");
 
   // Emit through the forge's own socket, with the plugin installed in a workspace-local home.
   const home = join(workspace, ".img2-home");
   const install = run("python3", ["-I", join(tool, "plugin/install.py"), "--home", home]);
-  if (install.code !== 0) return fail(command, "failed", `could not install the lts-object-spec target: ${install.stderr.trim()}`);
-  const emit = run("python3", ["-I", join(tool, "upstream/forge/stage3_build/emit_target.py"), "--spec", sculptSpec, "--target", "lts-object-spec", "--workspace", workspace], {
-    cwd: workspace,
-    env: { ...process.env, IMG2_HOME: home },
-  });
+  if (install.code !== 0)
+    return fail(command, "failed", `could not install the lts-object-spec target: ${install.stderr.trim()}`);
+  const emit = run(
+    "python3",
+    [
+      "-I",
+      join(tool, "upstream/forge/stage3_build/emit_target.py"),
+      "--spec",
+      sculptSpec,
+      "--target",
+      "lts-object-spec",
+      "--workspace",
+      workspace,
+    ],
+    {
+      cwd: workspace,
+      env: { ...process.env, IMG2_HOME: home },
+    },
+  );
   if (emit.code !== 0) {
     const message = emit.stderr.trim() || emit.stdout.trim();
     return fail(command, message.includes("action-ready") ? "not_ready" : "failed", message.slice(0, 2000));
@@ -130,7 +181,12 @@ export async function newObject(id: string, options: NewObjectOptions, paths: Ob
     writeFileSync(reviewSpec, `${JSON.stringify(spec, null, 2)}\n`);
     try {
       const result = await reviewObject({ spec: reviewSpec, reference, out: reviewDir });
-      review = { ...verdict(result.scores), sheet: result.files.sheet, render: result.files.render, threeQuarter: result.files.threeQuarter };
+      review = {
+        ...verdict(result.scores),
+        sheet: result.files.sheet,
+        render: result.files.render,
+        threeQuarter: result.files.threeQuarter,
+      };
     } catch (error: unknown) {
       review = { skipped: error instanceof Error ? error.message : String(error) };
     }
@@ -166,17 +222,30 @@ export async function reviewObjectCommand(options: ReviewObjectOptions, paths: O
   const command = "review-object";
   if (!existsSync(options.spec)) return fail(command, "invalid", `no spec at ${options.spec}`);
   if (!existsSync(options.reference)) return fail(command, "invalid", `no reference image at ${options.reference}`);
-  if (!existsSync(join(paths.root, "apps/catalog/dist/embed.html"))) return fail(command, "not_built", "the catalog is not built (it holds the embed page): run bun run build");
+  if (!existsSync(join(paths.root, "apps/catalog/dist/embed.html")))
+    return fail(command, "not_built", "the catalog is not built (it holds the embed page): run bun run build");
   try {
     const result = await reviewObject({
       spec: options.spec,
       reference: options.reference,
-      out: options.out ?? join(paths.workspaces ?? join(paths.root, ".img-to-object"), "reviews", new Date().toISOString().replace(/[:.]/g, "-")),
+      out:
+        options.out ??
+        join(
+          paths.workspaces ?? join(paths.root, ".img-to-object"),
+          "reviews",
+          new Date().toISOString().replace(/[:.]/g, "-"),
+        ),
       ...(options.look === undefined ? {} : { look: options.look }),
       ...(options.yaw === undefined ? {} : { yaw: options.yaw }),
       ...(options.pitch === undefined ? {} : { pitch: options.pitch }),
     });
-    return ok(command, { spec: result.spec, look: result.look, view: result.view, files: result.files, ...verdict(result.scores) });
+    return ok(command, {
+      spec: result.spec,
+      look: result.look,
+      view: result.view,
+      files: result.files,
+      ...verdict(result.scores),
+    });
   } catch (error: unknown) {
     return fail(command, "failed", error instanceof Error ? error.message : String(error));
   }

@@ -22,7 +22,15 @@ export interface AssetKindMap {
 export type AssetKind = keyof AssetKindMap;
 
 /** The kinds LuminosiTS ships, in the order the catalog lists them. They are registered by default. */
-export const assetKinds = ["icon", "primitive", "object", "scene", "material", "shader", "effect"] as const satisfies readonly AssetKind[];
+export const assetKinds = [
+  "icon",
+  "primitive",
+  "object",
+  "scene",
+  "material",
+  "shader",
+  "effect",
+] as const satisfies readonly AssetKind[];
 
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const semver = /^\d+\.\d+\.\d+$/;
@@ -77,7 +85,10 @@ export const assetOriginSchema = z
     /** A path inside the vendored folder, with forward slashes and no leading slash. */
     path: originPathSchema,
     /** The pinned commit the port came from; absent only when its folder has none (a kept, version-pinned folder). */
-    commit: z.string().regex(/^[0-9a-f]{40}$/, "a full 40-hex commit").optional(),
+    commit: z
+      .string()
+      .regex(/^[0-9a-f]{40}$/, "a full 40-hex commit")
+      .optional(),
     /** The license the ported path is under, as its folder's pin states it (an SPDX id or expression). */
     license: z.string().min(1).optional(),
     /** What the port changed, one sentence each: a TSL rewrite, a trimmed API, a moved uniform. */

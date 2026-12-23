@@ -75,7 +75,11 @@ function idsOf(entries: readonly unknown[]): Set<string> {
   return ids;
 }
 
-function withMotion(document: Scene, effects: readonly SceneEffect[] = document.effects, unbound: ReadonlySet<string> = NO_NODES): Scene {
+function withMotion(
+  document: Scene,
+  effects: readonly SceneEffect[] = document.effects,
+  unbound: ReadonlySet<string> = NO_NODES,
+): Scene {
   const nodes = document.nodes;
   const effectIds = idsOf(effects);
   const stays = (track: SceneTrack): boolean => {
@@ -109,7 +113,9 @@ function withMotion(document: Scene, effects: readonly SceneEffect[] = document.
     effects: [...effects],
     tracks,
     rest,
-    clips: document.clips.map((clip) => ({ ...clip, tracks: clip.tracks.filter((id) => kept.has(id)) })).filter((clip) => clip.tracks.length > 0),
+    clips: document.clips
+      .map((clip) => ({ ...clip, tracks: clip.tracks.filter((id) => kept.has(id)) }))
+      .filter((clip) => clip.tracks.length > 0),
   };
 }
 
@@ -124,7 +130,13 @@ function read(candidate: unknown): SceneResult {
 /** An id that is no node's: named in the message when it is text, and said to be text when it is not (an object with no string form cannot be written into a message). */
 const unknownNode = (id: string): SceneResult => ({
   ok: false,
-  issues: [{ path: ["nodes"], code: "unknown-node", message: typeof id === "string" ? `no node has the id "${id}"` : "a node id is text" }],
+  issues: [
+    {
+      path: ["nodes"],
+      code: "unknown-node",
+      message: typeof id === "string" ? `no node has the id "${id}"` : "a node id is text",
+    },
+  ],
 });
 
 /** An id that is no track's. */
@@ -161,7 +173,7 @@ export function removeNode(scene: Scene, id: string): SceneResult {
   if (!scene.nodes.some((node) => node.id === id)) return unknownNode(id);
   const gone = new Set<string>([id]);
   // Each pass takes the nodes that stand in a node already taken, until none does.
-  for (let grown = true; grown; ) {
+  for (let grown = true; grown;) {
     grown = false;
     for (const node of scene.nodes) {
       if (node.parent !== null && gone.has(node.parent) && !gone.has(node.id)) {
@@ -190,11 +202,24 @@ export function setSurface(scene: Scene, id: string, surface: SceneSurface | und
   // Built field by field rather than by omitting `surface`: a node with a key set to undefined would have the key and fail the shape.
   const next: SceneNode =
     surface === undefined
-      ? { id: node.id, parent: node.parent, position: node.position, rotation: node.rotation, scale: node.scale, asset: node.asset }
+      ? {
+          id: node.id,
+          parent: node.parent,
+          position: node.position,
+          rotation: node.rotation,
+          scale: node.scale,
+          asset: node.asset,
+        }
       : { ...node, surface };
   // A parameter path binds to the surface's asset: a different surface (or none) leaves its parameters naming nothing, and the tracks and rest that went with them go too.
   const unbound = new Set<string>(surfaceAsset(node.surface) === surfaceAsset(surface) ? [] : [id]);
-  return read(withMotion({ ...scene, nodes: scene.nodes.map((candidate) => (candidate.id === id ? next : candidate)) }, scene.effects, unbound));
+  return read(
+    withMotion(
+      { ...scene, nodes: scene.nodes.map((candidate) => (candidate.id === id ? next : candidate)) },
+      scene.effects,
+      unbound,
+    ),
+  );
 }
 
 /** The document with this screen effect stack, in this order: each effect once. A track on an effect that left goes with it. */
@@ -254,7 +279,11 @@ export function setTrackKeyframes(scene: Scene, id: string, keyframes: SceneTrac
 }
 
 /** The track with this driver or trigger, or with none when the field is null: the document says nothing rather than nothing-yet. */
-export function setTrackMotion(scene: Scene, id: string, change: { readonly driver?: SceneTrack["driver"]; readonly trigger?: SceneTrack["trigger"] }): SceneResult {
+export function setTrackMotion(
+  scene: Scene,
+  id: string,
+  change: { readonly driver?: SceneTrack["driver"]; readonly trigger?: SceneTrack["trigger"] },
+): SceneResult {
   return changingTrack(scene, id, (track) => {
     const next = { ...track };
     if ("driver" in change) {

@@ -1,9 +1,20 @@
 import type { DescriptorRegistry } from "@hedronite/lts-core";
 import { loadDescriptors } from "@hedronite/lts-registry";
-import { checkRefs, decodeScene, migrate, SHARE_LIMITS, type Resolve, type Scene, type SceneIssue, type SceneResult } from "@hedronite/lts-scene";
+import {
+  checkRefs,
+  decodeScene,
+  migrate,
+  SHARE_LIMITS,
+  type Resolve,
+  type Scene,
+  type SceneIssue,
+  type SceneResult,
+} from "@hedronite/lts-scene";
 
 /** What the playground makes of a document it was handed (a file, or a link): the document to open, or what is wrong with it. */
-export type Opened = { readonly ok: true; readonly scene: Scene } | { readonly ok: false; readonly title: string; readonly issues: readonly SceneIssue[] };
+export type Opened =
+  | { readonly ok: true; readonly scene: Scene }
+  | { readonly ok: false; readonly title: string; readonly issues: readonly SceneIssue[] };
 
 /** The end of a saved file's name. */
 const SAVE_SUFFIX = ".lts-scene.json";
@@ -31,7 +42,13 @@ export function accept(read: SceneResult, resolve: Resolve, cap: number): Opened
   if (!read.ok) return refuse("This is not a scene document", read.issues);
   const { scene } = read;
   if (scene.nodes.length > cap) {
-    return refuse("This scene is too big for the playground", [{ path: ["nodes"], code: "too-many-nodes", message: `the playground holds at most ${String(cap)} things, and this scene has ${String(scene.nodes.length)}` }]);
+    return refuse("This scene is too big for the playground", [
+      {
+        path: ["nodes"],
+        code: "too-many-nodes",
+        message: `the playground holds at most ${String(cap)} things, and this scene has ${String(scene.nodes.length)}`,
+      },
+    ]);
   }
   const issues = checkRefs(scene, resolve);
   return issues.length === 0 ? { ok: true, scene } : refuse("This scene does not match the library", issues);
@@ -42,15 +59,27 @@ export const openText = (text: string, resolve: Resolve, cap: number): Opened =>
 
 /** A file the playground will not read at all, by its size: the refusal, or undefined when it is small enough to read. */
 export function refuseFile(size: number): Opened | undefined {
-  return size > MAX_FILE_BYTES ? refuse("This file is too big to be a scene", [{ path: [], code: "file-too-large", message: `a scene file is at most ${String(MAX_FILE_BYTES)} bytes, and this one has ${String(size)}` }]) : undefined;
+  return size > MAX_FILE_BYTES
+    ? refuse("This file is too big to be a scene", [
+        {
+          path: [],
+          code: "file-too-large",
+          message: `a scene file is at most ${String(MAX_FILE_BYTES)} bytes, and this one has ${String(size)}`,
+        },
+      ])
+    : undefined;
 }
 
 /** An issue as a line to read: where it is in the document, then what is wrong. */
-export const describeIssue = (issue: SceneIssue): string => (issue.path.length === 0 ? issue.message : `${issue.path.join(".")}: ${issue.message}`);
+export const describeIssue = (issue: SceneIssue): string =>
+  issue.path.length === 0 ? issue.message : `${issue.path.join(".")}: ${issue.message}`;
 
 /** The name a saved file takes from the name of one that was opened: its stem, without the scene suffix or `.json`. */
 export function stemOf(fileName: string): string {
-  const stem = fileName.replace(/\.lts-scene\.json$/i, "").replace(/\.json$/i, "").trim();
+  const stem = fileName
+    .replace(/\.lts-scene\.json$/i, "")
+    .replace(/\.json$/i, "")
+    .trim();
   return stem === "" ? "scene" : stem;
 }
 
@@ -68,7 +97,14 @@ export function linkFor(page: Pick<Location, "origin" | "pathname">, link: strin
 }
 
 /** What the playground says when the library it checks a document against cannot be loaded: nothing is opened without it. */
-const libraryFailed = (): Opened => refuse("The library could not be loaded", [{ path: [], code: "library-unavailable", message: "a scene is checked against the library, and it did not load: reload the page and try again" }]);
+const libraryFailed = (): Opened =>
+  refuse("The library could not be loaded", [
+    {
+      path: [],
+      code: "library-unavailable",
+      message: "a scene is checked against the library, and it did not load: reload the page and try again",
+    },
+  ]);
 
 /** The lookup for the library as it loads (its descriptors arrive in a chunk of their own), or undefined when they could not be loaded. */
 async function library(looks: readonly string[]): Promise<Resolve | undefined> {
@@ -80,14 +116,20 @@ async function library(looks: readonly string[]): Promise<Resolve | undefined> {
 }
 
 /** A scene file, read and checked: refused by size before it is read, then as `openText` takes its text. */
-export async function openFile(file: Pick<File, "size" | "text">, looks: readonly string[], cap: number): Promise<Opened> {
+export async function openFile(
+  file: Pick<File, "size" | "text">,
+  looks: readonly string[],
+  cap: number,
+): Promise<Opened> {
   const tooBig = refuseFile(file.size);
   if (tooBig !== undefined) return tooBig;
   let text: string;
   try {
     text = await file.text();
   } catch {
-    return refuse("This file could not be read", [{ path: [], code: "unreadable-file", message: "the browser could not read it" }]);
+    return refuse("This file could not be read", [
+      { path: [], code: "unreadable-file", message: "the browser could not read it" },
+    ]);
   }
   const resolve = await library(looks);
   return resolve === undefined ? libraryFailed() : openText(text, resolve, cap);

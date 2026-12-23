@@ -13,10 +13,7 @@ function checkAccentUi(palette: Palette, scheme: "light" | "dark", pairsChecked:
     const ratio = contrastRatio(palette.accent, palette[bg]);
     pairsChecked.push({ scheme, fg: "accent", bg, ratio, pass: ratio >= ACCENT_UI_MIN });
     if (ratio < ACCENT_UI_MIN) {
-      throw new InterchangeContrastError(
-        { ok: false, pairsChecked, adjustments: [] },
-        `accent on ${bg} below 3:1`,
-      );
+      throw new InterchangeContrastError({ ok: false, pairsChecked, adjustments: [] }, `accent on ${bg} below 3:1`);
     }
   }
 }
@@ -84,10 +81,7 @@ export function finalizeContrast(preset: Preset, raw: RawPreset, strict?: boolea
         continue;
       }
 
-      throw new InterchangeContrastError(
-        { ok: false, pairsChecked, adjustments },
-        `${fgKey} on ${bgKey} below 4.5:1`,
-      );
+      throw new InterchangeContrastError({ ok: false, pairsChecked, adjustments }, `${fgKey} on ${bgKey} below 4.5:1`);
     }
 
     checkAccentUi(next, scheme, pairsChecked);

@@ -1,11 +1,32 @@
 // Reading a scene document for the scene operations: from a path, from stdin (`-`) or given inline. Whatever the way in,
 // the document is read, migrated, parsed and checked against the registry the same way, so the way in changes nothing.
 import { randomUUID } from "node:crypto";
-import { closeSync, constants, lstatSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  closeSync,
+  constants,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { finishDescriptor, finishIds, isFinishId } from "@hedronite/lts-materials/finishes/info";
 import { loadDescriptors } from "@hedronite/lts-registry";
-import { assetCredit, checkRefs, lookCredit, migrate, SCENE_VERSION, SHARE_LIMITS, type RefKind, type Resolve, type Scene } from "@hedronite/lts-scene";
+import {
+  assetCredit,
+  checkRefs,
+  lookCredit,
+  migrate,
+  SCENE_VERSION,
+  SHARE_LIMITS,
+  type RefKind,
+  type Resolve,
+  type Scene,
+} from "@hedronite/lts-scene";
 import { presets } from "@hedronite/lts-tokens";
 import { distance } from "../catalog.js";
 import { fail, type Envelope } from "../envelope.js";
@@ -38,11 +59,17 @@ export interface Failure {
 export type Outcome<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly failure: Failure };
 
 const good = <T>(value: T): Outcome<T> => ({ ok: true, value });
-const bad = <T>(kind: string, error: string, data?: Readonly<Record<string, unknown>>): Outcome<T> => ({ ok: false, failure: { kind, error, ...(data === undefined ? {} : { data }) } });
+const bad = <T>(kind: string, error: string, data?: Readonly<Record<string, unknown>>): Outcome<T> => ({
+  ok: false,
+  failure: { kind, error, ...(data === undefined ? {} : { data }) },
+});
 
 /** The failure as an envelope for `command`. */
 export const failureEnvelope = (command: string, failure: Failure): Envelope =>
-  fail(command, failure.kind, failure.error, { ...(failure.matches === undefined ? {} : { matches: failure.matches }), ...(failure.data === undefined ? {} : { data: failure.data }) });
+  fail(command, failure.kind, failure.error, {
+    ...(failure.matches === undefined ? {} : { matches: failure.matches }),
+    ...(failure.data === undefined ? {} : { data: failure.data }),
+  });
 
 /** What the operations touch outside themselves: the files they read and write. MCP's server gives a version that holds them to its roots. */
 export interface Files {
@@ -74,7 +101,11 @@ export interface Loaded {
   readonly migratedFrom?: number;
 }
 
-const tooLarge = <T>(what: string, size: string): Outcome<T> => bad("too_large", `${what} is ${size}; a scene document is at most ${String(MAX_DOCUMENT_BYTES)} bytes, and a larger one is refused, not cut`);
+const tooLarge = <T>(what: string, size: string): Outcome<T> =>
+  bad(
+    "too_large",
+    `${what} is ${size}; a scene document is at most ${String(MAX_DOCUMENT_BYTES)} bytes, and a larger one is refused, not cut`,
+  );
 
 const BOM = new RegExp(`^${String.fromCharCode(0xfeff)}`);
 
@@ -258,7 +289,11 @@ const KIND_OF: Readonly<Record<string, RefKind>> = {
 /** The candidates nearest in spelling to `id`, nearest first: a few edits away, or one holding the other. */
 export function closestIds(id: string, candidates: readonly string[], limit = 5): readonly string[] {
   const scored = candidates
-    .map((candidate) => ({ candidate, d: distance(id, candidate), within: candidate.includes(id) || id.includes(candidate) }))
+    .map((candidate) => ({
+      candidate,
+      d: distance(id, candidate),
+      within: candidate.includes(id) || id.includes(candidate),
+    }))
     .filter(({ candidate, d, within }) => within || d <= Math.max(2, Math.ceil(candidate.length * 0.3)));
   return scored
     .sort((x, y) => x.d - y.d || (x.candidate < y.candidate ? -1 : 1))
@@ -281,7 +316,12 @@ export function refIssues(scene: Scene, ctx: Context): readonly ReportedIssue[] 
   return checkRefs(scene, ctx.resolve).map((issue) => {
     const kind = KIND_OF[issue.code];
     const named = kind === undefined ? undefined : at(scene, issue.path);
-    return { path: issue.path, code: issue.code, message: issue.message, ...(kind === undefined || typeof named !== "string" ? {} : { matches: closestIds(named, ctx.ids(kind)) }) };
+    return {
+      path: issue.path,
+      code: issue.code,
+      message: issue.message,
+      ...(kind === undefined || typeof named !== "string" ? {} : { matches: closestIds(named, ctx.ids(kind)) }),
+    };
   });
 }
 
@@ -307,18 +347,24 @@ export async function loadDocument(source: Source, ctx: Context): Promise<Outcom
   if (!raw.ok) return raw;
   const { value } = raw;
   const declared = declaredVersion(value);
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return invalid([{ path: [], code: "wrong-type", message: "a scene document is a JSON object" }]);
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return invalid([{ path: [], code: "wrong-type", message: "a scene document is a JSON object" }]);
   const read = migrate(value);
   if (!read.ok) return invalid(read.issues, declared);
   const issues = refIssues(read.scene, ctx);
   if (issues.length > 0) return invalid(issues, declared);
-  return good({ scene: read.scene, version: SCENE_VERSION, ...(declared !== undefined && declared < SCENE_VERSION ? { migratedFrom: declared } : {}) });
+  return good({
+    scene: read.scene,
+    version: SCENE_VERSION,
+    ...(declared !== undefined && declared < SCENE_VERSION ? { migratedFrom: declared } : {}),
+  });
 }
 
 /** Why a file was not written, in the words every write gives. */
 function notWritten(error: unknown): Outcome<never> {
   const code = error instanceof Error && "code" in error ? error.code : undefined;
-  if (code === "EEXIST" || code === "ELOOP") return bad("exists", "that file exists; name a new path, or pass --force to replace it");
+  if (code === "EEXIST" || code === "ELOOP")
+    return bad("exists", "that file exists; name a new path, or pass --force to replace it");
   if (code === "ENOENT") return bad("failed", "the folder for that file does not exist");
   return bad("failed", "the file could not be written");
 }
@@ -367,7 +413,9 @@ export const diskFiles: Files = {
       if (stat.size > MAX_DOCUMENT_BYTES) return tooLarge("the file", `${String(stat.size)} bytes (nothing was read)`);
       return decode(readFileSync(path));
     } catch (error) {
-      return error instanceof Error && "code" in error && error.code === "ENOENT" ? bad("not_found", "no such file") : bad("failed", "the file could not be read");
+      return error instanceof Error && "code" in error && error.code === "ENOENT"
+        ? bad("not_found", "no such file")
+        : bad("failed", "the file could not be read");
     }
   },
   write(path, text, force) {
@@ -401,7 +449,8 @@ export const diskFiles: Files = {
 
 /** Stdin, read up to the cap and no further. */
 async function readStdin(): Promise<Outcome<string>> {
-  if (process.stdin.isTTY) return bad("usage", "`-` reads the document from stdin, and stdin is a terminal: pipe it in");
+  if (process.stdin.isTTY)
+    return bad("usage", "`-` reads the document from stdin, and stdin is a terminal: pipe it in");
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of process.stdin) {
@@ -435,7 +484,15 @@ export async function nodeContext(): Promise<Context> {
       const credit = assetCredit(descriptor.meta);
       return credit === undefined ? descriptor : { parameters: descriptor.parameters, credit };
     },
-    ids: (kind) => (kind === "look" ? looks : kind === "finish" ? [...finishIds] : registry.list().filter((descriptor) => descriptor.meta.kind === kind).map((descriptor) => descriptor.meta.id)),
+    ids: (kind) =>
+      kind === "look"
+        ? looks
+        : kind === "finish"
+          ? [...finishIds]
+          : registry
+              .list()
+              .filter((descriptor) => descriptor.meta.kind === kind)
+              .map((descriptor) => descriptor.meta.id),
     files: diskFiles,
     stdin: readStdin,
   };

@@ -16,7 +16,9 @@ const meshesIn = (root: Object3D): Mesh[] => {
 
 describe("PrimitiveMesh", () => {
   it("renders the primitive with its material, then frees both on unmount", async () => {
-    const renderer = await ReactThreeTestRenderer.create(<PrimitiveMesh primitive="platonic-octahedron" material="glass" position={[1, 0, 0]} />);
+    const renderer = await ReactThreeTestRenderer.create(
+      <PrimitiveMesh primitive="platonic-octahedron" material="glass" position={[1, 0, 0]} />,
+    );
     const [mesh] = meshesIn(renderer.scene.instance);
     if (mesh === undefined) throw new Error("no mesh rendered");
     expect(mesh.geometry.name).toBe("platonic-octahedron");
@@ -75,7 +77,9 @@ describe("a change of look", () => {
   };
 
   it("recolors a primitive's material in place: the same material, the same geometry, nothing freed", async () => {
-    const renderer = await ReactThreeTestRenderer.create(<PrimitiveMesh primitive="platonic-cube" material="metal" palette={neutral.scene} />);
+    const renderer = await ReactThreeTestRenderer.create(
+      <PrimitiveMesh primitive="platonic-cube" material="metal" palette={neutral.scene} />,
+    );
     const material = surface(renderer.scene.instance);
     const geometry = meshesIn(renderer.scene.instance)[0]?.geometry;
     const freed = vi.fn();
@@ -105,7 +109,10 @@ describe("a change of look", () => {
     );
     const after = meshesIn(renderer.scene.instance).map((mesh) => mesh.material);
     expect(after).toEqual(before);
-    for (const material of after) expect(material instanceof MeshPhysicalMaterial && material.color.equals(new Color(hedronite.scene.metal))).toBe(true);
+    for (const material of after)
+      expect(material instanceof MeshPhysicalMaterial && material.color.equals(new Color(hedronite.scene.metal))).toBe(
+        true,
+      );
     await renderer.unmount();
   });
 });

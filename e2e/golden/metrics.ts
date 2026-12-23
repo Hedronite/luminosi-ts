@@ -68,7 +68,10 @@ interface Blocked {
 }
 
 function blocked(picture: Picture): Blocked {
-  if (picture.width % BLOCKS !== 0 || picture.height % BLOCKS !== 0) throw new RangeError(`a ${String(picture.width)}x${String(picture.height)} picture does not divide into ${String(BLOCKS)} blocks`);
+  if (picture.width % BLOCKS !== 0 || picture.height % BLOCKS !== 0)
+    throw new RangeError(
+      `a ${String(picture.width)}x${String(picture.height)} picture does not divide into ${String(BLOCKS)} blocks`,
+    );
   const across = picture.width / BLOCKS;
   const down = picture.height / BLOCKS;
   const color = new Float64Array(BLOCKS * BLOCKS * 3);
@@ -99,7 +102,8 @@ export function looseDistance(frame: Picture, golden: Picture): LooseDistance {
   let coverage = 0;
   for (let block = 0; block < BLOCKS * BLOCKS; block += 1) {
     let step = 0;
-    for (let channel = 0; channel < 3; channel += 1) step += Math.abs((a.color[block * 3 + channel] ?? 0) - (b.color[block * 3 + channel] ?? 0)) / 3;
+    for (let channel = 0; channel < 3; channel += 1)
+      step += Math.abs((a.color[block * 3 + channel] ?? 0) - (b.color[block * 3 + channel] ?? 0)) / 3;
     tone += step;
     local = Math.max(local, step);
     coverage += Math.abs((a.cover[block] ?? 0) - (b.cover[block] ?? 0));
@@ -116,5 +120,8 @@ export function looseRatio(distance: LooseDistance, asset?: string): number {
 export const looseFails = (distance: LooseDistance, asset?: string): boolean => looseRatio(distance, asset) > 1;
 
 function sameSize(a: Picture, b: Picture): void {
-  if (a.width !== b.width || a.height !== b.height) throw new RangeError(`pictures differ in size: ${String(a.width)}x${String(a.height)} and ${String(b.width)}x${String(b.height)}`);
+  if (a.width !== b.width || a.height !== b.height)
+    throw new RangeError(
+      `pictures differ in size: ${String(a.width)}x${String(a.height)} and ${String(b.width)}x${String(b.height)}`,
+    );
 }

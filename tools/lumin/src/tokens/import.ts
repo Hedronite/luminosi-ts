@@ -26,7 +26,7 @@ export type TokensImportInput = {
 
 function validateSlug(command: string, id: string): Envelope | null {
   if (!LOOK_ID.test(id)) {
-    return fail(command, "usage", '--id must match /^[a-z0-9][a-z0-9-]*$/');
+    return fail(command, "usage", "--id must match /^[a-z0-9][a-z0-9-]*$/");
   }
   return null;
 }
@@ -82,7 +82,10 @@ export function tokensImport(input: TokensImportInput): Envelope {
 
   let result;
   try {
-    result = input.format === "dtcg" ? fromDtcg(raw, { strict: input.strict }) : fromFigmaVariables(raw, { strict: input.strict });
+    result =
+      input.format === "dtcg"
+        ? fromDtcg(raw, { strict: input.strict })
+        : fromFigmaVariables(raw, { strict: input.strict });
   } catch (error: unknown) {
     if (error instanceof InterchangeValidationError) {
       return fail(command, "invalid", "token interchange validation failed", { data: { issues: error.issues } });

@@ -53,7 +53,10 @@ function hullFace(points: readonly Vec3[], i: number, j: number, k: number): num
 /** Sorts a face's vertex indices counter-clockwise around its outward normal. */
 function orderAround(points: readonly Vec3[], indices: readonly number[], normal: Vec3): number[] {
   const at = (index: number): Vec3 => points[index] ?? [0, 0, 0];
-  const centre = scale(indices.reduce<Vec3>((sum, index) => add(sum, at(index)), [0, 0, 0]), 1 / indices.length);
+  const centre = scale(
+    indices.reduce<Vec3>((sum, index) => add(sum, at(index)), [0, 0, 0]),
+    1 / indices.length,
+  );
   const u = normalize(sub(at(indices[0] ?? 0), centre));
   const w = cross(normal, u);
   const angle = (index: number): number => {

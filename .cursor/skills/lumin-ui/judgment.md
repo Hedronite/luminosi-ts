@@ -107,4 +107,3 @@ serif, a glass surface or a card is not a finding. A pattern is a finding when i
   the opening viewport and below the fold, and check the populated, empty and error states; the rendered pass is what turns a
   finding into evidence. In this repository that is `lumin-ui render --url` for the mechanical parts and a person's eyes for
   the rest.
-

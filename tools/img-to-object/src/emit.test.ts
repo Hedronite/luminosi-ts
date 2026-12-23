@@ -21,7 +21,14 @@ afterAll(() => {
 
 const reportSchema = z.object({
   parts: z.number(),
-  materials: z.array(z.object({ id: z.string(), color: z.enum(["base", "accent", "metal", "glass", "emissive"]), shade: z.number(), neutralResult: z.string() })),
+  materials: z.array(
+    z.object({
+      id: z.string(),
+      color: z.enum(["base", "accent", "metal", "glass", "emissive"]),
+      shade: z.number(),
+      neutralResult: z.string(),
+    }),
+  ),
   warnings: z.array(z.string()),
 });
 
@@ -48,14 +55,23 @@ const shapeOf = (root: Object3D, id: string): Object3D => {
   return shape;
 };
 
-const center = (object: Object3D): readonly number[] => new Box3().setFromObject(object).getCenter(new Vector3()).toArray();
+const center = (object: Object3D): readonly number[] =>
+  new Box3().setFromObject(object).getCenter(new Vector3()).toArray();
 
 const lamp = join(tool, "fixtures", "your-desk-lamp.sculpt.json");
 const conformance = join(tool, "upstream", "forge", "tests", "fixtures", "reference_target_conformance_spec.json");
 
 describe("the lts-object-spec emitter", () => {
   it("measures shades against the same neutral palette the library ships", () => {
-    const result = spawnSync("python3", ["-I", "-c", `import sys; sys.path.insert(0, ${JSON.stringify(join(tool, "plugin"))}); import json, emit_object_spec as e; print(json.dumps(e.NEUTRAL_SCENE))`], { encoding: "utf8" });
+    const result = spawnSync(
+      "python3",
+      [
+        "-I",
+        "-c",
+        `import sys; sys.path.insert(0, ${JSON.stringify(join(tool, "plugin"))}); import json, emit_object_spec as e; print(json.dumps(e.NEUTRAL_SCENE))`,
+      ],
+      { encoding: "utf8" },
+    );
     const palette: unknown = JSON.parse(result.stdout);
     expect(palette).toEqual({
       base: neutral.scene.base,
@@ -80,12 +96,15 @@ describe("the lts-object-spec emitter", () => {
   it.each([
     ["the desk lamp sample", lamp],
     ["the upstream conformance spec", conformance],
-  ])("writes %s as a version 1 spec, which the strict version 1 schema reads and which migrates unchanged", (_, source) => {
-    const { raw, spec } = emit(source);
-    const v1 = objectSpecV1Schema.parse(raw);
-    expect(v1.version).toBe(1);
-    expect(spec).toEqual({ ...v1, version: 2 });
-  });
+  ])(
+    "writes %s as a version 1 spec, which the strict version 1 schema reads and which migrates unchanged",
+    (_, source) => {
+      const { raw, spec } = emit(source);
+      const v1 = objectSpecV1Schema.parse(raw);
+      expect(v1.version).toBe(1);
+      expect(spec).toEqual({ ...v1, version: 2 });
+    },
+  );
 
   it("reports shades that shadeHex reproduces exactly", () => {
     for (const source of [lamp, conformance]) {

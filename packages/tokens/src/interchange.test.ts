@@ -6,16 +6,7 @@ import { InterchangeContrastError, InterchangeValidationError } from "./intercha
 import { fromDtcg, toDtcg } from "./interchange/dtcg.js";
 import { fromFigmaVariables, toFigmaVariables } from "./interchange/figma.js";
 
-const HEX_KEYS = [
-  "surface",
-  "surfaceRaised",
-  "fg",
-  "fgMuted",
-  "line",
-  "accent",
-  "accentText",
-  "onAccent",
-] as const;
+const HEX_KEYS = ["surface", "surfaceRaised", "fg", "fgMuted", "line", "accent", "accentText", "onAccent"] as const;
 
 const SCENE_KEYS = [
   "base",

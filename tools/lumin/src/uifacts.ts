@@ -8,7 +8,6 @@ import { astroFacts } from "./astroFacts.js";
 
 /** One JSX element. Attribute values are the literal string, `true` for a bare attribute, or `{…}` source for an expression. */
 
-
 const ICON_MODULES = /icons(\/react)?$|lucide|heroicons/;
 
 /** Literal text a className expression is built from: string literals, template heads and spans, ternary arms. */
@@ -16,7 +15,11 @@ function classText(node: ts.Node | undefined): string {
   if (node === undefined) return "";
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
   if (ts.isJsxExpression(node)) return classText(node.expression);
-  if (ts.isTemplateExpression(node)) return [node.head.text, ...node.templateSpans.map((span) => `${classText(span.expression)} ${span.literal.text}`)].join(" ");
+  if (ts.isTemplateExpression(node))
+    return [
+      node.head.text,
+      ...node.templateSpans.map((span) => `${classText(span.expression)} ${span.literal.text}`),
+    ].join(" ");
   if (ts.isConditionalExpression(node)) return `${classText(node.whenTrue)} ${classText(node.whenFalse)}`;
   if (ts.isBinaryExpression(node)) return `${classText(node.left)} ${classText(node.right)}`;
   if (ts.isParenthesizedExpression(node)) return classText(node.expression);
@@ -34,9 +37,14 @@ export function uiFacts(file: string, text: string): readonly UiElement[] {
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const iconNames = new Set<string>();
   for (const statement of source.statements) {
-    if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier) && ICON_MODULES.test(statement.moduleSpecifier.text)) {
+    if (
+      ts.isImportDeclaration(statement) &&
+      ts.isStringLiteral(statement.moduleSpecifier) &&
+      ICON_MODULES.test(statement.moduleSpecifier.text)
+    ) {
       const named = statement.importClause?.namedBindings;
-      if (named !== undefined && ts.isNamedImports(named)) for (const element of named.elements) iconNames.add(element.name.text);
+      if (named !== undefined && ts.isNamedImports(named))
+        for (const element of named.elements) iconNames.add(element.name.text);
     }
   }
   const isIcon = (tag: string): boolean => tag === "svg" || tag.endsWith("Icon") || iconNames.has(tag);
@@ -62,9 +70,20 @@ export function uiFacts(file: string, text: string): readonly UiElement[] {
         .filter(ts.isJsxText)
         .map((child) => child.text.replace(/\s+/g, " ").trim())
         .filter((t) => t !== "");
-      const dynamic = kids.filter((child) => ts.isJsxExpression(child) && child.expression !== undefined && !ts.isStringLiteral(child.expression)).length;
-      const literal = kids.flatMap((child) => (ts.isJsxExpression(child) && child.expression !== undefined && ts.isStringLiteral(child.expression) ? [child.expression.text] : []));
-      const childTag = (child: ts.JsxChild): string => (ts.isJsxElement(child) ? tagName(child.openingElement.tagName) : ts.isJsxSelfClosingElement(child) ? tagName(child.tagName) : "");
+      const dynamic = kids.filter(
+        (child) => ts.isJsxExpression(child) && child.expression !== undefined && !ts.isStringLiteral(child.expression),
+      ).length;
+      const literal = kids.flatMap((child) =>
+        ts.isJsxExpression(child) && child.expression !== undefined && ts.isStringLiteral(child.expression)
+          ? [child.expression.text]
+          : [],
+      );
+      const childTag = (child: ts.JsxChild): string =>
+        ts.isJsxElement(child)
+          ? tagName(child.openingElement.tagName)
+          : ts.isJsxSelfClosingElement(child)
+            ? tagName(child.tagName)
+            : "";
       out.push({
         file,
         line: source.getLineAndCharacterOfPosition(opening.getStart(source)).line + 1,
@@ -72,7 +91,12 @@ export function uiFacts(file: string, text: string): readonly UiElement[] {
         attrs,
         class: classText(className).replace(/\s+/g, " ").trim(),
         text: [...words, ...literal].join(" "),
-        iconOnly: elements.length > 0 && words.length === 0 && literal.length === 0 && dynamic === 0 && elements.every((child) => isIcon(childTag(child))),
+        iconOnly:
+          elements.length > 0 &&
+          words.length === 0 &&
+          literal.length === 0 &&
+          dynamic === 0 &&
+          elements.every((child) => isIcon(childTag(child))),
         children: elements.length,
         dynamic,
         ancestors,

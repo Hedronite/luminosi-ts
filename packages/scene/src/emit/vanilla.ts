@@ -1,13 +1,29 @@
 import { ROOM_SPECS, type RoomColorExpr, type RoomColorToken } from "../rooms.js";
 import type { Scene, SceneNode } from "../schema.js";
-import { assetScale, creditExport, creditHeader, forest, hasMotion, importLine, literal, lookSource, motionSource, names, num, usesFinish, type Entry, type EmitOptions } from "./common.js";
+import {
+  assetScale,
+  creditExport,
+  creditHeader,
+  forest,
+  hasMotion,
+  importLine,
+  literal,
+  lookSource,
+  motionSource,
+  names,
+  num,
+  usesFinish,
+  type Entry,
+  type EmitOptions,
+} from "./common.js";
 
 const isShader = (node: SceneNode): boolean => node.surface !== undefined && "shader" in node.surface;
 
 /** The material source for a node's faces or surface: a shader's material, or a preset's. `fallback` is the preset a node with no surface gets. */
 function faces(node: SceneNode, fallback: string): string {
   const { surface } = node;
-  if (surface !== undefined && "shader" in surface) return `createEffect(${JSON.stringify(surface.shader)}, ${literal(surface.params ?? {})}, palette, options.clock === undefined ? {} : { clock: options.clock }).material`;
+  if (surface !== undefined && "shader" in surface)
+    return `createEffect(${JSON.stringify(surface.shader)}, ${literal(surface.params ?? {})}, palette, options.clock === undefined ? {} : { clock: options.clock }).material`;
   if (surface !== undefined && "material" in surface && surface.finish !== undefined) {
     return `createFinishedMaterial(${JSON.stringify(surface.material)}, ${JSON.stringify(surface.finish.id)}, ${literal(surface.finish.params ?? {})}, palette).material`;
   }
@@ -39,7 +55,12 @@ function build(node: SceneNode, at: number): readonly string[] {
       ];
     }
     case "object":
-      return [`  loads.push(load(${JSON.stringify(asset.id)}, ${literal(asset.params ?? {})}).then((object) => {`, `    if (controller.signal.aborted) disposeObject(object);`, `    else ${group}.add(object);`, "  }));"];
+      return [
+        `  loads.push(load(${JSON.stringify(asset.id)}, ${literal(asset.params ?? {})}).then((object) => {`,
+        `    if (controller.signal.aborted) disposeObject(object);`,
+        `    else ${group}.add(object);`,
+        "  }));",
+      ];
   }
 }
 
@@ -132,8 +153,14 @@ function environmentLines(scene: Scene): VanillaRoomConfig {
 
   if (hdri !== undefined) {
     threeValues.push("EquirectangularReflectionMapping");
-    const safeCredit = hdri.credit.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim();
-    const safeUrl = hdri.url.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim();
+    const safeCredit = hdri.credit
+      .replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const safeUrl = hdri.url
+      .replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
     lines.push(
       `  // Optional HDRI (${hdri.license}): ${safeCredit} (${safeUrl})`,
       "  loads.push(",
@@ -202,7 +229,9 @@ export function toVanilla(scene: Scene, options: EmitOptions = {}): string {
   const objects = drawn.some(({ asset }) => asset.kind === "object");
   const shaders = drawn.some(isShader);
   const finishes = usesFinish(scene);
-  const materials = drawn.some((node) => node.asset.kind === "framed" || (node.asset.kind === "primitive" && !isShader(node)));
+  const materials = drawn.some(
+    (node) => node.asset.kind === "framed" || (node.asset.kind === "primitive" && !isShader(node)),
+  );
   const effects = scene.effects.length > 0;
   const stage = scene.stage;
   const fullStage = stage !== undefined && stage.quality !== "lite";
@@ -214,7 +243,11 @@ export function toVanilla(scene: Scene, options: EmitOptions = {}): string {
   const [x, y, z] = scene.camera.target;
   const env = environmentLines(scene);
   const needsLookLighting = stage !== undefined && (stage.toneMapping === undefined || stage.exposure === undefined);
-  const toneConstByMode: Record<string, string> = { aces: "ACESFilmicToneMapping", agx: "AgXToneMapping", neutral: "NeutralToneMapping" };
+  const toneConstByMode: Record<string, string> = {
+    aces: "ACESFilmicToneMapping",
+    agx: "AgXToneMapping",
+    neutral: "NeutralToneMapping",
+  };
   const explicitToneConst = stage?.toneMapping === undefined ? undefined : toneConstByMode[stage.toneMapping];
   const toneImports =
     stage === undefined
@@ -222,11 +255,28 @@ export function toVanilla(scene: Scene, options: EmitOptions = {}): string {
       : explicitToneConst !== undefined
         ? [explicitToneConst]
         : ["ACESFilmicToneMapping", "AgXToneMapping", "NeutralToneMapping"];
-  const shadowImports = shadowsOn ? ["DirectionalLight", "Mesh", "PCFShadowMap", ...(catcherOn ? ["PlaneGeometry", "ShadowMaterial"] : [])] : [];
-  const tokenValues = [...new Set([...look.values, ...env.tokenValues, ...(needsLookLighting ? ["sceneLighting"] : [])])].sort();
-  const threeValues = [...new Set(["Group", ...(primitives ? ["Mesh"] : []), "PerspectiveCamera", "Scene", "Vector2", ...env.threeValues, ...toneImports, ...shadowImports])].sort();
+  const shadowImports = shadowsOn
+    ? ["DirectionalLight", "Mesh", "PCFShadowMap", ...(catcherOn ? ["PlaneGeometry", "ShadowMaterial"] : [])]
+    : [];
+  const tokenValues = [
+    ...new Set([...look.values, ...env.tokenValues, ...(needsLookLighting ? ["sceneLighting"] : [])]),
+  ].sort();
+  const threeValues = [
+    ...new Set([
+      "Group",
+      ...(primitives ? ["Mesh"] : []),
+      "PerspectiveCamera",
+      "Scene",
+      "Vector2",
+      ...env.threeValues,
+      ...toneImports,
+      ...shadowImports,
+    ]),
+  ].sort();
   // Each effect's parameters are checked and filled with its defaults by its own schema, as `createScene` fills them.
-  const stack = effects ? `[${scene.effects.map((effect) => `{ id: ${JSON.stringify(effect.id)}, params: screenEffectSchemas[${JSON.stringify(effect.id)}].parse(${literal(effect.params ?? {})}) }`).join(", ")}]` : "[]";
+  const stack = effects
+    ? `[${scene.effects.map((effect) => `{ id: ${JSON.stringify(effect.id)}, params: screenEffectSchemas[${JSON.stringify(effect.id)}].parse(${literal(effect.params ?? {})}) }`).join(", ")}]`
+    : "[]";
   return [
     "// Generated from a scene document: change the document and generate this again.",
     ...creditHeader(credits),
@@ -238,18 +288,29 @@ export function toVanilla(scene: Scene, options: EmitOptions = {}): string {
     ...(effects ? [importLine("{ screenEffectSchemas }", "@hedronite/lts-postfx")] : []),
     ...(hasPipeline ? [importLine("{ ScreenEffects }", "@hedronite/lts-postfx/three")] : []),
     ...(primitives || framed ? [importLine("{ primitive }", "@hedronite/lts-primitives")] : []),
-    importLine(names([...(primitives || framed ? ["createPolyhedronGeometry"] : []), "createStudioLights", "disposeObject"].sort()), "@hedronite/lts-primitives/three"),
+    importLine(
+      names(
+        [...(primitives || framed ? ["createPolyhedronGeometry"] : []), "createStudioLights", "disposeObject"].sort(),
+      ),
+      "@hedronite/lts-primitives/three",
+    ),
     importLine(shaders ? "{ createEffect, type EffectClock }" : "{ type EffectClock }", "@hedronite/lts-shaders/three"),
     importLine(names(tokenValues, look.types), "@hedronite/lts-tokens"),
     importLine(names(threeValues, motion ? ["Object3D"] : []), "three"),
-    ...(scene.environment.hdri === undefined ? [] : [importLine("{ HDRLoader }", "three/examples/jsm/loaders/HDRLoader.js")]),
-    ...(scene.environment.kind === "studio" ? [importLine("{ RoomEnvironment }", "three/examples/jsm/environments/RoomEnvironment.js")] : []),
+    ...(scene.environment.hdri === undefined
+      ? []
+      : [importLine("{ HDRLoader }", "three/examples/jsm/loaders/HDRLoader.js")]),
+    ...(scene.environment.kind === "studio"
+      ? [importLine("{ RoomEnvironment }", "three/examples/jsm/environments/RoomEnvironment.js")]
+      : []),
     importLine("{ PMREMGenerator, type WebGPURenderer }", "three/webgpu"),
     "",
     ...look.lines,
     ...(credits.length === 0 ? [] : ["", ...creditExport(credits)]),
     ...(motion ? ["", ...motionSource(scene)] : []),
-    ...(objects ? ["", "const objects = new Map(descriptors.map((descriptor) => [descriptor.meta.id, descriptor]));"] : []),
+    ...(objects
+      ? ["", "const objects = new Map(descriptors.map((descriptor) => [descriptor.meta.id, descriptor]));"]
+      : []),
     "",
     "export interface Options {",
     "  /** Where surface shaders read time from. Default: three's wall clock. */",
@@ -265,7 +326,12 @@ export function toVanilla(scene: Scene, options: EmitOptions = {}): string {
     "  readonly ready: Promise<void>;",
     "  /** Draws a frame. The camera's aspect follows the renderer's size at each call. */",
     "  readonly render: (delta: number) => void;",
-    ...(motion ? ["  /** One step of the document's motion: the seconds since the last, and what the drivers read. */", "  readonly advance: (seconds: number, input?: MotionInput) => void;"] : []),
+    ...(motion
+      ? [
+          "  /** One step of the document's motion: the seconds since the last, and what the drivers read. */",
+          "  readonly advance: (seconds: number, input?: MotionInput) => void;",
+        ]
+      : []),
     "  readonly dispose: () => void;",
     "}",
     "",
@@ -352,25 +418,42 @@ export function toVanilla(scene: Scene, options: EmitOptions = {}): string {
           ...(needsLookLighting ? ["  const stageLighting = sceneLighting(palette);"] : []),
           ...(explicitToneConst !== undefined
             ? [`  renderer.toneMapping = ${explicitToneConst};`]
-            : ['  renderer.toneMapping = ({ aces: ACESFilmicToneMapping, agx: AgXToneMapping, neutral: NeutralToneMapping } as const)[stageLighting.toneMapping];']),
+            : [
+                "  renderer.toneMapping = ({ aces: ACESFilmicToneMapping, agx: AgXToneMapping, neutral: NeutralToneMapping } as const)[stageLighting.toneMapping];",
+              ]),
           `  renderer.toneMappingExposure = ${stage.exposure !== undefined ? num(stage.exposure) : "stageLighting.exposure"};`,
         ]),
-    ...(hasPipeline ? [`  const effects = new ScreenEffects(renderer, scene, camera, ${stack}, { palette, reducedMotion: options.reducedMotion === true${ink}${stage === undefined ? "" : `, stage: ${literal({ quality: stage.quality, ...(stage.bloom === undefined ? {} : { bloom: stage.bloom }), ...(stage.dof === undefined ? {} : { dof: stage.dof }) })}`} });`] : []),
+    ...(hasPipeline
+      ? [
+          `  const effects = new ScreenEffects(renderer, scene, camera, ${stack}, { palette, reducedMotion: options.reducedMotion === true${ink}${stage === undefined ? "" : `, stage: ${literal({ quality: stage.quality, ...(stage.bloom === undefined ? {} : { bloom: stage.bloom }), ...(stage.dof === undefined ? {} : { dof: stage.dof }) })}`} });`,
+        ]
+      : []),
     "  return {",
     "    scene,",
     "    camera,",
     ...(shadowsOn && objects
-      ? ['    ready: Promise.all(loads).then(() => { root.traverse((child) => { if (child instanceof Mesh && child.name !== "shadow-catcher") { child.castShadow = true; child.receiveShadow = true; } }); }),']
-      : ['    ready: Promise.all(loads).then(() => undefined),']),
+      ? [
+          '    ready: Promise.all(loads).then(() => { root.traverse((child) => { if (child instanceof Mesh && child.name !== "shadow-catcher") { child.castShadow = true; child.receiveShadow = true; } }); }),',
+        ]
+      : ["    ready: Promise.all(loads).then(() => undefined),"]),
     "    render: (delta) => {",
     "      renderer.getSize(size);",
     "      if (size.y > 0 && Math.abs(camera.aspect - size.x / size.y) > 1e-6) {",
     "        camera.aspect = size.x / size.y;",
     "        camera.updateProjectionMatrix();",
     "      }",
-    ...(hasPipeline ? ["      effects.setSize();", "      effects.render(delta);"] : ["      renderer.render(scene, camera);"]),
+    ...(hasPipeline
+      ? ["      effects.setSize();", "      effects.render(delta);"]
+      : ["      renderer.render(scene, camera);"]),
     "    },",
-    ...(motion ? ["    advance: (seconds: number, input: MotionInput = {}) => {", "      motion.step(seconds, input);", "      motionApply(motion.values, motionTargets);", "    },"] : []),
+    ...(motion
+      ? [
+          "    advance: (seconds: number, input: MotionInput = {}) => {",
+          "      motion.step(seconds, input);",
+          "      motionApply(motion.values, motionTargets);",
+          "    },",
+        ]
+      : []),
     "    dispose: () => {",
     "      controller.abort();",
     "      scene.remove(root);",

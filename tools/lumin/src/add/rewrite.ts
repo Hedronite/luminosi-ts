@@ -8,15 +8,21 @@ export function rewriteFileImports(
   fromRepo: string,
 ): string {
   const replaceIn = (text: string) =>
-    text.replace(/((?:import|export)\s+(?:type\s+)?(?:\{[^}]*\}|\*\s+as\s+[\w$]+|[\w$]+)\s+from\s+["'])([^"']+)(["'])/g, (_, pre: string, spec: string, post: string) =>
-      pre + rewriteSpec(spec, fromOut, mapping, resolveSpec, fromRepo) + post,
+    text.replace(
+      /((?:import|export)\s+(?:type\s+)?(?:\{[^}]*\}|\*\s+as\s+[\w$]+|[\w$]+)\s+from\s+["'])([^"']+)(["'])/g,
+      (_, pre: string, spec: string, post: string) =>
+        pre + rewriteSpec(spec, fromOut, mapping, resolveSpec, fromRepo) + post,
     );
   let out = replaceIn(source);
-  out = out.replace(/(export\s+(?:type\s+)?(?:\{[^}]*\}|\*)\s+from\s+["'])([^"']+)(["'])/g, (_, pre: string, spec: string, post: string) =>
-    pre + rewriteSpec(spec, fromOut, mapping, resolveSpec, fromRepo) + post,
+  out = out.replace(
+    /(export\s+(?:type\s+)?(?:\{[^}]*\}|\*)\s+from\s+["'])([^"']+)(["'])/g,
+    (_, pre: string, spec: string, post: string) =>
+      pre + rewriteSpec(spec, fromOut, mapping, resolveSpec, fromRepo) + post,
   );
-  out = out.replace(/(import\s*\(\s*["'])([^"']+)(["']\s*\))/g, (_, pre: string, spec: string, post: string) =>
-    pre + rewriteSpec(spec, fromOut, mapping, resolveSpec, fromRepo) + post,
+  out = out.replace(
+    /(import\s*\(\s*["'])([^"']+)(["']\s*\))/g,
+    (_, pre: string, spec: string, post: string) =>
+      pre + rewriteSpec(spec, fromOut, mapping, resolveSpec, fromRepo) + post,
   );
   return out;
 }

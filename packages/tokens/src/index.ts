@@ -16,7 +16,15 @@ export {
   type Linear,
 } from "./color.js";
 export { clipToGamut, inGamut, linearToOklab, oklabToLinear } from "./oklch.js";
-export { DEAD_BAND, FOCUS_TARGET, generateLook, luminanceOf, TEXT_TARGET, type GenerateOptions } from "./generateLook.js";
+// prettier-ignore
+export {
+  DEAD_BAND,
+  FOCUS_TARGET,
+  generateLook,
+  luminanceOf,
+  TEXT_TARGET,
+  type GenerateOptions
+} from "./generateLook.js";
 export { themeCss } from "./css.js";
 export {
   duskLightTints,

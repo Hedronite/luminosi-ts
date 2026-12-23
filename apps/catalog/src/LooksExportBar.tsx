@@ -77,7 +77,13 @@ export function LooksExportBar({ preset }: { readonly preset: Preset }) {
       <span id={labelId} className="text-sm font-medium text-fg-muted">
         Export {preset.name}:
       </span>
-      <button type="button" className={buttonClass} onClick={() => { runCopy("dtcg", "DTCG JSON"); }}>
+      <button
+        type="button"
+        className={buttonClass}
+        onClick={() => {
+          runCopy("dtcg", "DTCG JSON");
+        }}
+      >
         Copy DTCG
       </button>
       <button

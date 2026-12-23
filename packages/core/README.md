@@ -6,8 +6,8 @@ The shared foundation: the asset registry, manifests, asset descriptors and seed
 import { createRegistry, registerManifest, createRandom } from "@hedronite/lts-core";
 
 const registry = createRegistry();
-registerManifest(registry, manifest);               // all or nothing; ids are unique
-const random = createRandom(42);                     // same seed, same sequence
+registerManifest(registry, manifest); // all or nothing; ids are unique
+const random = createRandom(42); // same seed, same sequence
 ```
 
 ## Kinds
@@ -16,7 +16,9 @@ An asset's `kind` is a registered kind. The seven LuminosiTS ships (`icon`, `pri
 
 ```ts
 declare module "@hedronite/lts-core" {
-  interface AssetKindMap { sound: true }
+  interface AssetKindMap {
+    sound: true;
+  }
 }
 registerKind("sound");
 ```
@@ -31,8 +33,8 @@ Each asset package exports its descriptors from `@hedronite/lts-<package>/descri
 import { descriptors } from "@hedronite/lts-objects/descriptors";
 
 const watch = descriptors.find((d) => d.meta.id === "dress-watch");
-watch.fields;                                        // hours, minutes, seconds, with labels, bounds and steps
-watch.snippets({ hours: 3 });                        // usage code with the parameters filled in
+watch.fields; // hours, minutes, seconds, with labels, bounds and steps
+watch.snippets({ hours: 3 }); // usage code with the parameters filled in
 const object = await watch.build({ hours: 3 }, palette); // loads three.js here, and only here
 ```
 

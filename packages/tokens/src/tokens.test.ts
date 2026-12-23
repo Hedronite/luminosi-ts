@@ -40,19 +40,18 @@ describe("color math", () => {
 // WCAG 2.2: 4.5:1 for body text, 3:1 for UI components and large text.
 const textPairs = TEXT_PAIRS;
 
-describe.each(presets.flatMap((preset) => [[preset.id, "light", preset.light] as const, [preset.id, "dark", preset.dark] as const]))(
-  "%s preset, %s scheme",
-  (_id, _scheme, palette) => {
-    it.each(textPairs)("%s on %s has at least 4.5:1 contrast", (fg, bg) => {
-      expect(contrastRatio(palette[fg], palette[bg])).toBeGreaterThanOrEqual(4.5);
-    });
+describe.each(
+  presets.flatMap((preset) => [[preset.id, "light", preset.light] as const, [preset.id, "dark", preset.dark] as const]),
+)("%s preset, %s scheme", (_id, _scheme, palette) => {
+  it.each(textPairs)("%s on %s has at least 4.5:1 contrast", (fg, bg) => {
+    expect(contrastRatio(palette[fg], palette[bg])).toBeGreaterThanOrEqual(4.5);
+  });
 
-    it("accent on both surfaces has at least 3:1 contrast (controls and focus rings)", () => {
-      expect(contrastRatio(palette.accent, palette.surface)).toBeGreaterThanOrEqual(3);
-      expect(contrastRatio(palette.accent, palette.surfaceRaised)).toBeGreaterThanOrEqual(3);
-    });
-  },
-);
+  it("accent on both surfaces has at least 3:1 contrast (controls and focus rings)", () => {
+    expect(contrastRatio(palette.accent, palette.surface)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(palette.accent, palette.surfaceRaised)).toBeGreaterThanOrEqual(3);
+  });
+});
 
 describe("themeCss", () => {
   const css = themeCss(presets);
@@ -215,7 +214,12 @@ const removedNames = [
 ];
 
 /** Hits that are text, not a class, each named by file and line with what it is. */
-const ALLOWED_HITS: readonly { readonly file: string; readonly line: number; readonly name: string; readonly why: string }[] = [
+const ALLOWED_HITS: readonly {
+  readonly file: string;
+  readonly line: number;
+  readonly name: string;
+  readonly why: string;
+}[] = [
   {
     file: "packages/scene/src/motion/easing.ts",
     line: 12,
@@ -239,7 +243,8 @@ const scanHits = (): readonly Hit[] => {
     const shown = relative(repoRoot, file).split(sep).join("/");
     const lines = readFileSync(file, "utf8").split("\n");
     lines.forEach((text, index) => {
-      for (const [name, pattern] of patterns) if (pattern.test(text)) hits.push({ file: shown, line: index + 1, name, text: text.trim().slice(0, 120) });
+      for (const [name, pattern] of patterns)
+        if (pattern.test(text)) hits.push({ file: shown, line: index + 1, name, text: text.trim().slice(0, 120) });
     });
   }
   return hits;
@@ -249,18 +254,27 @@ describe("the removed utilities are gone from every string", () => {
   const hits = scanHits();
 
   it("scans the trees it is meant to scan", () => {
-    expect([join(repoRoot, "apps"), join(repoRoot, "packages")].flatMap((dir) => scanned(dir)).length).toBeGreaterThan(100);
+    expect([join(repoRoot, "apps"), join(repoRoot, "packages")].flatMap((dir) => scanned(dir)).length).toBeGreaterThan(
+      100,
+    );
   });
 
   it("finds no removed utility outside the allowed text", () => {
     const allowed = new Set(ALLOWED_HITS.map((one) => `${one.file}:${String(one.line)}:${one.name}`));
-    const offenders = hits.filter((hit) => !allowed.has(`${hit.file}:${String(hit.line)}:${hit.name}`)).map((hit) => `${hit.file}:${String(hit.line)}: ${hit.name} | ${hit.text}`);
-    expect(offenders, "a removed utility is used again: restore its `initial` line and its test row, or migrate the use").toEqual([]);
+    const offenders = hits
+      .filter((hit) => !allowed.has(`${hit.file}:${String(hit.line)}:${hit.name}`))
+      .map((hit) => `${hit.file}:${String(hit.line)}: ${hit.name} | ${hit.text}`);
+    expect(
+      offenders,
+      "a removed utility is used again: restore its `initial` line and its test row, or migrate the use",
+    ).toEqual([]);
   });
 
   it("still finds every allowed hit, so the list cannot outlive its reason", () => {
     const seen = new Set(hits.map((hit) => `${hit.file}:${String(hit.line)}:${hit.name}`));
-    const stale = ALLOWED_HITS.filter((one) => !seen.has(`${one.file}:${String(one.line)}:${one.name}`)).map((one) => `${one.file}:${String(one.line)}: ${one.name} (${one.why})`);
+    const stale = ALLOWED_HITS.filter((one) => !seen.has(`${one.file}:${String(one.line)}:${one.name}`)).map(
+      (one) => `${one.file}:${String(one.line)}: ${one.name} (${one.why})`,
+    );
     expect(stale, "an allowed hit is gone: drop it from ALLOWED_HITS").toEqual([]);
   });
 });

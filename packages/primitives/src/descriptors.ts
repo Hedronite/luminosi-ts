@@ -24,7 +24,9 @@ export const descriptors: readonly AssetDescriptor<PrimitiveGeometry>[] = manife
         code: `import { primitive } from "@hedronite/lts-primitives";\nimport { createPolyhedronGeometry } from "@hedronite/lts-primitives/three";\nimport { Mesh, MeshStandardMaterial } from "three";\n\nconst geometry = createPolyhedronGeometry(primitive("{{id}}"));\n{{scaled}}const mesh = new Mesh(geometry, new MeshStandardMaterial());\n// Later: geometry.dispose();`,
       },
     ],
-    vars: ({ scale }) => ({ scaled: scale === 1 ? "" : `geometry.scale(${String(scale)}, ${String(scale)}, ${String(scale)});\n` }),
+    vars: ({ scale }) => ({
+      scaled: scale === 1 ? "" : `geometry.scale(${String(scale)}, ${String(scale)}, ${String(scale)});\n`,
+    }),
     build: async ({ scale }) => {
       const { createPolyhedronGeometry } = await import("./three.js");
       const geometry = createPolyhedronGeometry(primitive(asset.id), asset.id);

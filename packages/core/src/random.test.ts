@@ -23,16 +23,21 @@ describe("createRandom", () => {
 
   it("keeps range and int within their bounds for any seed", () => {
     fc.assert(
-      fc.property(fc.integer(), fc.integer({ min: -1000, max: 1000 }), fc.integer({ min: 0, max: 1000 }), (seed, min, span) => {
-        const random = createRandom(seed);
-        const r = random.range(min, min + span + 1);
-        expect(r).toBeGreaterThanOrEqual(min);
-        expect(r).toBeLessThan(min + span + 1);
-        const i = random.int(min, min + span);
-        expect(Number.isInteger(i)).toBe(true);
-        expect(i).toBeGreaterThanOrEqual(min);
-        expect(i).toBeLessThanOrEqual(min + span);
-      }),
+      fc.property(
+        fc.integer(),
+        fc.integer({ min: -1000, max: 1000 }),
+        fc.integer({ min: 0, max: 1000 }),
+        (seed, min, span) => {
+          const random = createRandom(seed);
+          const r = random.range(min, min + span + 1);
+          expect(r).toBeGreaterThanOrEqual(min);
+          expect(r).toBeLessThan(min + span + 1);
+          const i = random.int(min, min + span);
+          expect(Number.isInteger(i)).toBe(true);
+          expect(i).toBeGreaterThanOrEqual(min);
+          expect(i).toBeLessThanOrEqual(min + span);
+        },
+      ),
     );
   });
 

@@ -60,7 +60,13 @@ export interface ReviewResult {
   readonly reference: ReferenceMeasure & { readonly path: string };
   readonly look: string;
   readonly view: { readonly yaw: number; readonly pitch: number };
-  readonly files: { readonly render: string; readonly threeQuarter: string; readonly sheet: string; readonly scores: string; readonly review: string };
+  readonly files: {
+    readonly render: string;
+    readonly threeQuarter: string;
+    readonly sheet: string;
+    readonly scores: string;
+    readonly review: string;
+  };
   /** The Divine Eye's verdict, as it reported it. */
   readonly scores: unknown;
 }
@@ -72,9 +78,11 @@ export interface ReviewResult {
  */
 function python(script: string, args: readonly string[], { verdictExit = false } = {}): string {
   const result = spawnSync("python3", ["-I", script, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  if (result.error !== undefined) throw new Error(`could not run python3: ${result.error.message}`, { cause: result.error });
+  if (result.error !== undefined)
+    throw new Error(`could not run python3: ${result.error.message}`, { cause: result.error });
   const reported = verdictExit && result.stdout.trimStart().startsWith("{");
-  if (result.status !== 0 && !reported) throw new Error(`${script.slice(tool.length + 1)} failed: ${result.stderr.trim() || result.stdout.trim()}`);
+  if (result.status !== 0 && !reported)
+    throw new Error(`${script.slice(tool.length + 1)} failed: ${result.stderr.trim() || result.stdout.trim()}`);
   return result.stdout;
 }
 
@@ -108,7 +116,9 @@ async function serve(dist: string, spec: string): Promise<{ server: Server; orig
       response.writeHead(404).end();
       return;
     }
-    response.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+    response
+      .writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream" })
+      .end(readFileSync(file));
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const { port } = z.object({ port: z.number() }).parse(server.address());
@@ -122,7 +132,13 @@ interface View {
   readonly fit?: ReferenceMeasure["box"];
 }
 
-async function render(origin: string, views: readonly View[], size: { width: number; height: number }, look: string, background: string): Promise<void> {
+async function render(
+  origin: string,
+  views: readonly View[],
+  size: { width: number; height: number },
+  look: string,
+  background: string,
+): Promise<void> {
   const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   try {
     // One page per view, side by side: each draws one frame and is screenshotted.
@@ -144,7 +160,8 @@ async function render(origin: string, views: readonly View[], size: { width: num
         const status = await page.waitForFunction(
           () => {
             const state: unknown = Reflect.get(globalThis, "__ltsEmbed");
-            if (typeof state !== "object" || state === null || !("status" in state) || state.status === "loading") return false;
+            if (typeof state !== "object" || state === null || !("status" in state) || state.status === "loading")
+              return false;
             return "error" in state ? `error: ${String(state.error)}` : String(state.status);
           },
           undefined,
@@ -175,7 +192,10 @@ export async function reviewObject(options: ReviewOptions): Promise<ReviewResult
 
   const measure = measureReference(reference);
   const scale = Math.min(1, (options.maxSide ?? 1024) / Math.max(measure.width, measure.height));
-  const size = { width: Math.max(16, Math.round(measure.width * scale)), height: Math.max(16, Math.round(measure.height * scale)) };
+  const size = {
+    width: Math.max(16, Math.round(measure.width * scale)),
+    height: Math.max(16, Math.round(measure.height * scale)),
+  };
 
   const out = resolve(options.out);
   mkdirSync(out, { recursive: true });
@@ -200,13 +220,29 @@ export async function reviewObject(options: ReviewOptions): Promise<ReviewResult
       measure.background,
     );
   } finally {
-    await new Promise<void>((done) => server.close(() => {
-      done();
-    }));
+    await new Promise<void>((done) =>
+      server.close(() => {
+        done();
+      }),
+    );
   }
 
-  python(join(forge, "stage4_review", "make_comparison_sheet.py"), ["--reference", reference, "--render", files.render, "--out", files.sheet, "--json"]);
-  const scores: unknown = JSON.parse(python(join(forge, "stage4_review", "divine_eye.py"), ["--reference", reference, "--render", files.render, "--json"], { verdictExit: true }));
+  python(join(forge, "stage4_review", "make_comparison_sheet.py"), [
+    "--reference",
+    reference,
+    "--render",
+    files.render,
+    "--out",
+    files.sheet,
+    "--json",
+  ]);
+  const scores: unknown = JSON.parse(
+    python(
+      join(forge, "stage4_review", "divine_eye.py"),
+      ["--reference", reference, "--render", files.render, "--json"],
+      { verdictExit: true },
+    ),
+  );
   writeFileSync(files.scores, `${JSON.stringify(scores, null, 2)}\n`);
 
   const result: ReviewResult = {

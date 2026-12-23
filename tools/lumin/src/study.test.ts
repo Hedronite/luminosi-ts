@@ -2,11 +2,23 @@ import { describe, expect, it } from "vitest";
 import { studyFiles } from "./study.js";
 
 const files = [
-  { path: "src/film.ts", text: 'import { MeshBasicNodeMaterial } from "three/webgpu";\nimport { mx_noise_float } from "three/tsl";\nimport { hue } from "./hue";\nexport function film() { return new MeshBasicNodeMaterial(); }' },
+  {
+    path: "src/film.ts",
+    text: 'import { MeshBasicNodeMaterial } from "three/webgpu";\nimport { mx_noise_float } from "three/tsl";\nimport { hue } from "./hue";\nexport function film() { return new MeshBasicNodeMaterial(); }',
+  },
   { path: "src/hue.ts", text: "export const hue = 0.5;\nexport type Hue = number;" },
-  { path: "src/tube.ts", text: 'export const FRAG = "precision highp float; uniform vec2 uRes; void main(){ gl_FragColor = vec4(gl_FragCoord.xy / uRes, 0., 1.); }";' },
-  { path: "src/feather.ts", text: 'export const FRAG = "void main(){ float ign = fract(dot(gl_FragCoord.xy, vec2(0.06, 0.005))); gl_FragColor = vec4(ign); }";' },
-  { path: "src/Panel.tsx", text: 'import { useState } from "react";\nimport gsap from "gsap";\nexport function Panel() { return null; }' },
+  {
+    path: "src/tube.ts",
+    text: 'export const FRAG = "precision highp float; uniform vec2 uRes; void main(){ gl_FragColor = vec4(gl_FragCoord.xy / uRes, 0., 1.); }";',
+  },
+  {
+    path: "src/feather.ts",
+    text: 'export const FRAG = "void main(){ float ign = fract(dot(gl_FragCoord.xy, vec2(0.06, 0.005))); gl_FragColor = vec4(ign); }";',
+  },
+  {
+    path: "src/Panel.tsx",
+    text: 'import { useState } from "react";\nimport gsap from "gsap";\nexport function Panel() { return null; }',
+  },
   { path: "src/types.ts", text: "export interface Options { size: number }\nexport type Mode = 'a' | 'b';" },
 ];
 
@@ -15,7 +27,13 @@ describe("studyFiles", () => {
   const module = (path: string) => study.modules.find((m) => m.path === path);
 
   it("reads each module's role, techniques, exports and local closure", () => {
-    expect(module("src/film.ts")).toMatchObject({ role: "tsl-material", exports: ["film"], local: ["src/hue.ts"], closure: ["src/film.ts", "src/hue.ts"], selfContained: true });
+    expect(module("src/film.ts")).toMatchObject({
+      role: "tsl-material",
+      exports: ["film"],
+      local: ["src/hue.ts"],
+      closure: ["src/film.ts", "src/hue.ts"],
+      selfContained: true,
+    });
     expect(module("src/film.ts")?.techniques).toEqual(expect.arrayContaining(["tsl", "noise"]));
     expect(module("src/tube.ts")).toMatchObject({ role: "screen-shader", techniques: ["glsl", "fullscreen"] });
     expect(module("src/types.ts")?.role).toBe("types");

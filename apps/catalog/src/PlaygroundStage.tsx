@@ -53,7 +53,11 @@ export default function PlaygroundStage({
   const buildsInFlight = useRef<(() => number) | undefined>(undefined);
   const effectsSettled = useRef<(() => boolean) | undefined>(undefined);
   return (
-    <WebGPUCanvas frameloop={stageFrameloop(onscreen, !animated || motion.still)} dpr={[1, 2]} camera={{ position: [0, 2.2, 5.5], fov: 40 }}>
+    <WebGPUCanvas
+      frameloop={stageFrameloop(onscreen, !animated || motion.still)}
+      dpr={[1, 2]}
+      camera={{ position: [0, 2.2, 5.5], fov: 40 }}
+    >
       <WakeOnShow shown={onscreen} />
       <RedrawOnLook lookId={lookId} />
       <Controls keys={host} />
@@ -81,7 +85,18 @@ export default function PlaygroundStage({
           }}
         />
       </EffectClockProvider>
-      <GpuCounts target={host} clockRef={clockRef} shaderClock={shaderClock} watch={builtRef} shown={onscreen} screenEffects holdRef={motion.holdRef} buildStarts={buildStarts} buildsInFlight={buildsInFlight} effectsSettled={effectsSettled} />
+      <GpuCounts
+        target={host}
+        clockRef={clockRef}
+        shaderClock={shaderClock}
+        watch={builtRef}
+        shown={onscreen}
+        screenEffects
+        holdRef={motion.holdRef}
+        buildStarts={buildStarts}
+        buildsInFlight={buildsInFlight}
+        effectsSettled={effectsSettled}
+      />
     </WebGPUCanvas>
   );
 }

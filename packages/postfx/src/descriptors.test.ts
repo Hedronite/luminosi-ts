@@ -19,7 +19,12 @@ vi.mock("three/tsl", () => {
 
 describe("screen effect descriptors", () => {
   it("describe every screen effect in the manifest exactly once", () => {
-    expect(compareDescriptors(manifest, descriptors)).toEqual({ missing: [], extra: [], duplicate: [], mismatched: [] });
+    expect(compareDescriptors(manifest, descriptors)).toEqual({
+      missing: [],
+      extra: [],
+      duplicate: [],
+      mismatched: [],
+    });
     expect(descriptors).toHaveLength(manifest.assets.length);
   });
 

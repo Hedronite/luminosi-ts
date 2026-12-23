@@ -17,7 +17,9 @@ const user = { uid: 1000, gid: 1000 };
 
 describe("isolation", () => {
   it("has one way on macOS, two on Linux in order, and none elsewhere", () => {
-    expect(isolationsFor("darwin", user).map((one) => one.wrap(["x"], { A: "1" }).slice(0, 3))).toEqual([["sandbox-exec", "-p", "(version 1)(allow default)(deny network*)"]]);
+    expect(isolationsFor("darwin", user).map((one) => one.wrap(["x"], { A: "1" }).slice(0, 3))).toEqual([
+      ["sandbox-exec", "-p", "(version 1)(allow default)(deny network*)"],
+    ]);
     expect(isolationsFor("linux", user).map((one) => one.wrap(["x"], {})[0])).toEqual(["unshare", "sudo"]);
     expect(isolationsFor("win32", user)).toEqual([]);
   });
@@ -25,11 +27,15 @@ describe("isolation", () => {
   it("puts the variables and the command inside the cut, and drops root before them", () => {
     const [, sudo] = isolationsFor("linux", user);
     const line = sudo?.wrap(["bun", "inside.ts"], { CI: "1" }).join(" ");
-    expect(line).toBe("sudo -n unshare --net -- setpriv --reuid=1000 --regid=1000 --clear-groups -- env CI=1 bun inside.ts");
+    expect(line).toBe(
+      "sudo -n unshare --net -- setpriv --reuid=1000 --regid=1000 --clear-groups -- env CI=1 bun inside.ts",
+    );
   });
 
   it("takes the first way that runs", () => {
-    expect(chooseIsolation(isolationsFor("linux", user), (command) => command[0] === "sudo").name).toBe("sudo unshare, own network namespace");
+    expect(chooseIsolation(isolationsFor("linux", user), (command) => command[0] === "sudo").name).toBe(
+      "sudo unshare, own network namespace",
+    );
   });
 
   it("fails, never skips, when no way runs", () => {
@@ -40,11 +46,16 @@ describe("isolation", () => {
 
 describe("what the consumer installs and adds", () => {
   const catalog = z
-    .looseObject({ workspaces: z.looseObject({ catalog: z.record(z.string(), z.string()) }), devDependencies: z.record(z.string(), z.string()) })
+    .looseObject({
+      workspaces: z.looseObject({ catalog: z.record(z.string(), z.string()) }),
+      devDependencies: z.record(z.string(), z.string()),
+    })
     .parse(JSON.parse(readFileSync(join(root, "package.json"), "utf8")));
 
   it("pins third-party packages to the versions the repository uses", () => {
-    const pins = z.looseObject({ dependencies: z.record(z.string(), z.string()) }).parse(JSON.parse(readFileSync(join(pinsDir, "package.json"), "utf8"))).dependencies;
+    const pins = z
+      .looseObject({ dependencies: z.record(z.string(), z.string()) })
+      .parse(JSON.parse(readFileSync(join(pinsDir, "package.json"), "utf8"))).dependencies;
     const used = { ...catalog.devDependencies, ...catalog.workspaces.catalog };
     expect(Object.entries(pins).filter(([name, version]) => used[name] !== version)).toEqual([]);
     expect(Object.keys(pins).filter((name) => name.startsWith("@hedronite/"))).toEqual([]);
@@ -61,7 +72,8 @@ describe("what the consumer installs and adds", () => {
 });
 
 describe("the pins' lockfile", () => {
-  const text = '  "packages": {\n    "@a/b": ["@a/b@1.0.0", "", { "dependencies": { "c": "^2" } }, "sha512-x"],\n\n    "c": ["c@2.1.0", "", {}, "sha512-y"],\n  }\n';
+  const text =
+    '  "packages": {\n    "@a/b": ["@a/b@1.0.0", "", { "dependencies": { "c": "^2" } }, "sha512-x"],\n\n    "c": ["c@2.1.0", "", {}, "sha512-y"],\n  }\n';
 
   it("reads each locked package with its integrity, and makes an override of each", () => {
     const locked = lockedIn(text);
@@ -83,7 +95,9 @@ describe("the pins' lockfile", () => {
 
   it("holds every pinned package once, and its digest follows its text", () => {
     const locked = lockedIn(pinsLock());
-    const manifest = z.looseObject({ dependencies: z.record(z.string(), z.string()) }).parse(JSON.parse(readFileSync(join(pinsDir, "package.json"), "utf8")));
+    const manifest = z
+      .looseObject({ dependencies: z.record(z.string(), z.string()) })
+      .parse(JSON.parse(readFileSync(join(pinsDir, "package.json"), "utf8")));
     const overrides = overridesFor(locked);
     expect(Object.entries(manifest.dependencies).filter(([name, version]) => overrides[name] !== version)).toEqual([]);
     expect(locked.length).toBeGreaterThan(50);
@@ -98,7 +112,15 @@ describe("entriesOf", () => {
   });
 
   it("lists every export, with patterns expanded over their files", () => {
-    const manifest = { name: "@hedronite/x", exports: { ".": { import: "./dist/index.js" }, "./theme.css": { default: "./dist/theme.css" }, "./*": { import: "./dist/packs/*.js" }, "./types-only": { types: "./dist/t.d.ts" } } };
+    const manifest = {
+      name: "@hedronite/x",
+      exports: {
+        ".": { import: "./dist/index.js" },
+        "./theme.css": { default: "./dist/theme.css" },
+        "./*": { import: "./dist/packs/*.js" },
+        "./types-only": { types: "./dist/t.d.ts" },
+      },
+    };
     for (const path of ["dist/packs/b.js", "dist/packs/a.js", "dist/packs/a.d.ts"]) {
       mkdirSync(dirname(join(dir, path)), { recursive: true });
       writeFileSync(join(dir, path), "");

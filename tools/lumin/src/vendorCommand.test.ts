@@ -68,9 +68,15 @@ function world() {
   const cacheDir = join(base, "cache");
   const content = temp();
   write(content, upstream);
-  write(join(vendorDir, "demo"), { "CREDIT.md": "# Credit\n", LICENSE: "MIT\n", "vendor.json": `${JSON.stringify({ schema: 1, kept: false, sources: [{ source: "https://github.com/someone/demo", commit }], contentHash: digestOf(content, false).hash })}\n` });
+  write(join(vendorDir, "demo"), {
+    "CREDIT.md": "# Credit\n",
+    LICENSE: "MIT\n",
+    "vendor.json": `${JSON.stringify({ schema: 1, kept: false, sources: [{ source: "https://github.com/someone/demo", commit }], contentHash: digestOf(content, false).hash })}\n`,
+  });
   write(join(vendorDir, "kept"), { "CREDIT.md": "# Credit\n", LICENSE: "CC\n", "icons/a.svg": "<svg/>\n" });
-  write(join(vendorDir, "kept"), { "vendor.json": `${JSON.stringify({ schema: 1, kept: true, keptReason: "there is no repository to fetch from", source: "https://example.com/", contentHash: digestOf(join(vendorDir, "kept"), true).hash })}\n` });
+  write(join(vendorDir, "kept"), {
+    "vendor.json": `${JSON.stringify({ schema: 1, kept: true, keptReason: "there is no repository to fetch from", source: "https://example.com/", contentHash: digestOf(join(vendorDir, "kept"), true).hash })}\n`,
+  });
   const calls: string[] = [];
   const download = (url: string): Promise<AsyncIterable<Uint8Array>> => {
     calls.push(url);
@@ -84,7 +90,17 @@ describe("lumin vendor fetch", () => {
   it("fetches every pinned folder into the cache, names a kept folder as kept, and writes nothing in the repository", async () => {
     const { vendorDir, cacheDir, calls, context } = world();
     const result = await vendorCommand("fetch", [], { force: false }, context);
-    expect(result).toMatchObject({ ok: true, command: "vendor fetch", data: { cache: cacheDir, folders: [{ folder: "demo", status: "fetched", commits: [commit], files: 2 }, { folder: "kept", status: "kept" }] } });
+    expect(result).toMatchObject({
+      ok: true,
+      command: "vendor fetch",
+      data: {
+        cache: cacheDir,
+        folders: [
+          { folder: "demo", status: "fetched", commits: [commit], files: 2 },
+          { folder: "kept", status: "kept" },
+        ],
+      },
+    });
     expect(calls).toEqual([`https://codeload.github.com/someone/demo/tar.gz/${commit}`]);
     expect(readFileSync(join(cacheDir, "demo/src/a.ts"), "utf8")).toBe(upstream["src/a.ts"]);
     expect(digestOf(join(vendorDir, "demo"), false).files).toBe(0);
@@ -93,21 +109,43 @@ describe("lumin vendor fetch", () => {
   it("does not fetch again what the cache holds for the pin, unless --force", async () => {
     const { calls, context } = world();
     await vendorCommand("fetch", ["demo"], { force: false }, context);
-    expect(await vendorCommand("fetch", ["demo"], { force: false }, context)).toMatchObject({ ok: true, data: { folders: [{ folder: "demo", status: "cached" }] } });
+    expect(await vendorCommand("fetch", ["demo"], { force: false }, context)).toMatchObject({
+      ok: true,
+      data: { folders: [{ folder: "demo", status: "cached" }] },
+    });
     expect(calls).toHaveLength(1);
-    expect(await vendorCommand("fetch", ["demo"], { force: true }, context)).toMatchObject({ ok: true, data: { folders: [{ folder: "demo", status: "fetched" }] } });
+    expect(await vendorCommand("fetch", ["demo"], { force: true }, context)).toMatchObject({
+      ok: true,
+      data: { folders: [{ folder: "demo", status: "fetched" }] },
+    });
     expect(calls).toHaveLength(2);
   });
 
   it("is a hash_mismatch envelope with both hashes when the archive is not the pin's, and a usage or unknown_vendor envelope for a bad ask", async () => {
     const { vendorDir, cacheDir, context } = world();
-    write(join(vendorDir, "demo"), { "vendor.json": `${JSON.stringify({ schema: 1, kept: false, sources: [{ source: "https://github.com/someone/demo", commit }], contentHash: "f".repeat(64) })}\n` });
+    write(join(vendorDir, "demo"), {
+      "vendor.json": `${JSON.stringify({ schema: 1, kept: false, sources: [{ source: "https://github.com/someone/demo", commit }], contentHash: "f".repeat(64) })}\n`,
+    });
     const bad = await vendorCommand("fetch", ["demo"], { force: false }, context);
     const naming: unknown = expect.stringContaining("f".repeat(64));
-    expect(bad).toMatchObject({ ok: false, kind: "hash_mismatch", exit: 1, data: { expected: "f".repeat(64), folder: "demo" }, error: naming });
+    expect(bad).toMatchObject({
+      ok: false,
+      kind: "hash_mismatch",
+      exit: 1,
+      data: { expected: "f".repeat(64), folder: "demo" },
+      error: naming,
+    });
     expect(() => readFileSync(join(cacheDir, "demo/src/a.ts"))).toThrow();
-    expect(await vendorCommand("fetch", ["nope"], { force: false }, context)).toMatchObject({ ok: false, kind: "unknown_vendor", exit: 1 });
-    expect(await vendorCommand("sync", [], { force: false }, context)).toMatchObject({ ok: false, kind: "usage", exit: 2 });
+    expect(await vendorCommand("fetch", ["nope"], { force: false }, context)).toMatchObject({
+      ok: false,
+      kind: "unknown_vendor",
+      exit: 1,
+    });
+    expect(await vendorCommand("sync", [], { force: false }, context)).toMatchObject({
+      ok: false,
+      kind: "usage",
+      exit: 2,
+    });
     expect(await vendorCommand("", [], { force: false }, context)).toMatchObject({ ok: false, kind: "usage", exit: 2 });
   });
 });
@@ -118,27 +156,53 @@ describe("lumin vendor verify", () => {
     await vendorCommand("fetch", [], { force: false }, context);
     const before = calls.length;
     const result = await vendorCommand("verify", [], { force: false }, context);
-    expect(result).toMatchObject({ ok: true, data: { folders: [{ folder: "demo", status: "verified", files: 1 }, { folder: "kept", status: "kept" }], notFetched: [] } });
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        folders: [
+          { folder: "demo", status: "verified", files: 1 },
+          { folder: "kept", status: "kept" },
+        ],
+        notFetched: [],
+      },
+    });
     expect(calls).toHaveLength(before);
   });
 
   it("is not_fetched for a folder asked for that the cache lacks, and for nothing fetched at all", async () => {
     const { context } = world();
-    expect(await vendorCommand("verify", ["demo"], { force: false }, context)).toMatchObject({ ok: false, kind: "not_fetched", exit: 1 });
+    expect(await vendorCommand("verify", ["demo"], { force: false }, context)).toMatchObject({
+      ok: false,
+      kind: "not_fetched",
+      exit: 1,
+    });
     // Only the kept folder is there to verify: that is a pass of one folder, and `notFetched` says what was not.
-    expect(await vendorCommand("verify", [], { force: false }, context)).toMatchObject({ ok: true, data: { folders: [{ folder: "kept", status: "kept" }], notFetched: ["demo"] } });
+    expect(await vendorCommand("verify", [], { force: false }, context)).toMatchObject({
+      ok: true,
+      data: { folders: [{ folder: "kept", status: "kept" }], notFetched: ["demo"] },
+    });
   });
 
   it("names a cached file that was changed, a license that differs from the repository's, and a kept folder that was edited", async () => {
     const { vendorDir, cacheDir, context } = world();
     await vendorCommand("fetch", [], { force: false }, context);
     write(join(vendorDir, "demo"), { LICENSE: "changed\n" });
-    expect(await vendorCommand("verify", ["demo"], { force: false }, context)).toMatchObject({ ok: false, kind: "license_changed", data: { differences: ["LICENSE"] } });
+    expect(await vendorCommand("verify", ["demo"], { force: false }, context)).toMatchObject({
+      ok: false,
+      kind: "license_changed",
+      data: { differences: ["LICENSE"] },
+    });
     write(join(vendorDir, "demo"), { LICENSE: "MIT\n" });
     write(cacheDir, { "demo/src/a.ts": "tampered\n" });
-    expect(await vendorCommand("verify", ["demo"], { force: false }, context)).toMatchObject({ ok: false, kind: "hash_mismatch" });
+    expect(await vendorCommand("verify", ["demo"], { force: false }, context)).toMatchObject({
+      ok: false,
+      kind: "hash_mismatch",
+    });
     write(cacheDir, { "demo/src/a.ts": upstream["src/a.ts"] });
     write(join(vendorDir, "kept"), { "icons/a.svg": "<svg id='x'/>\n" });
-    expect(await vendorCommand("verify", ["kept"], { force: false }, context)).toMatchObject({ ok: false, kind: "hash_mismatch" });
+    expect(await vendorCommand("verify", ["kept"], { force: false }, context)).toMatchObject({
+      ok: false,
+      kind: "hash_mismatch",
+    });
   });
 });

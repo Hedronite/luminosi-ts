@@ -14,7 +14,15 @@ export function PackIcon({ icon, size = 24, title, ...rest }: PackIconProps) {
   const titleId = useId();
   const a11y = title === undefined ? { "aria-hidden": true } : { role: "img", "aria-labelledby": titleId };
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox={icon.viewBox} {...icon.paint} {...a11y} {...rest}>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox={icon.viewBox}
+      {...icon.paint}
+      {...a11y}
+      {...rest}
+    >
       {title === undefined ? null : <title id={titleId}>{title}</title>}
       {icon.paths.map((path, index) => (
         // Paths have no identity beyond their order, and an icon never reorders them.

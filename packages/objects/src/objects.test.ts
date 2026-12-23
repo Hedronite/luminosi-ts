@@ -16,19 +16,24 @@ describe("crystalCluster", () => {
 
   it("keeps every crystal upright within 50°, rooted on the floor, and inside a unit sphere", () => {
     fc.assert(
-      fc.property(fc.integer({ min: 1, max: 64 }), fc.double({ min: 0, max: 1, noNaN: true }), fc.integer(), (count, spread, seed) => {
-        const crystals = crystalCluster({ count, spread, seed });
-        expect(crystals).toHaveLength(count);
-        for (const c of crystals) {
-          expect(Math.hypot(...c.axis)).toBeCloseTo(1, 9);
-          expect(c.axis[1]).toBeGreaterThanOrEqual(Math.cos((50 * Math.PI) / 180) - 1e-9);
-          const base = c.position.map((p, i) => p - ((c.axis[i] ?? 0) * c.height) / 2);
-          expect(base[1]).toBeCloseTo(-0.6, 9);
-          const tip = c.position.map((p, i) => p + ((c.axis[i] ?? 0) * c.height) / 2);
-          expect(Math.hypot(...tip)).toBeLessThan(1);
-          expect([5, 6, 8]).toContain(c.sides);
-        }
-      }),
+      fc.property(
+        fc.integer({ min: 1, max: 64 }),
+        fc.double({ min: 0, max: 1, noNaN: true }),
+        fc.integer(),
+        (count, spread, seed) => {
+          const crystals = crystalCluster({ count, spread, seed });
+          expect(crystals).toHaveLength(count);
+          for (const c of crystals) {
+            expect(Math.hypot(...c.axis)).toBeCloseTo(1, 9);
+            expect(c.axis[1]).toBeGreaterThanOrEqual(Math.cos((50 * Math.PI) / 180) - 1e-9);
+            const base = c.position.map((p, i) => p - ((c.axis[i] ?? 0) * c.height) / 2);
+            expect(base[1]).toBeCloseTo(-0.6, 9);
+            const tip = c.position.map((p, i) => p + ((c.axis[i] ?? 0) * c.height) / 2);
+            expect(Math.hypot(...tip)).toBeLessThan(1);
+            expect([5, 6, 8]).toContain(c.sides);
+          }
+        },
+      ),
       { numRuns: 50 },
     );
   });
@@ -72,14 +77,25 @@ describe("loadGltf", () => {
   async function triangleGlb(compress: boolean): Promise<ArrayBuffer> {
     const document = new Document();
     const buffer = document.createBuffer();
-    const position = document.createAccessor().setType("VEC3").setArray(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0])).setBuffer(buffer);
-    const mesh = document.createMesh("triangle").addPrimitive(document.createPrimitive().setAttribute("POSITION", position));
+    const position = document
+      .createAccessor()
+      .setType("VEC3")
+      .setArray(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]))
+      .setBuffer(buffer);
+    const mesh = document
+      .createMesh("triangle")
+      .addPrimitive(document.createPrimitive().setAttribute("POSITION", position));
     document.createScene().addChild(document.createNode("triangle").setMesh(mesh));
     if (compress) {
       await MeshoptEncoder.ready;
-      document.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+      document
+        .createExtension(EXTMeshoptCompression)
+        .setRequired(true)
+        .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
     }
-    const io = new WebIO().registerExtensions([EXTMeshoptCompression]).registerDependencies({ "meshopt.encoder": MeshoptEncoder });
+    const io = new WebIO()
+      .registerExtensions([EXTMeshoptCompression])
+      .registerDependencies({ "meshopt.encoder": MeshoptEncoder });
     const bytes = await io.writeBinary(document);
     return bytes.slice().buffer;
   }

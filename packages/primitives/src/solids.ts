@@ -10,7 +10,8 @@ export type PlatonicSolid = (typeof platonicSolids)[number];
 const signs = (v: Vec3): Vec3[] => {
   const out: Vec3[] = [];
   for (const x of v[0] === 0 ? [0] : [v[0], -v[0]])
-    for (const y of v[1] === 0 ? [0] : [v[1], -v[1]]) for (const z of v[2] === 0 ? [0] : [v[2], -v[2]]) out.push([x, y, z]);
+    for (const y of v[1] === 0 ? [0] : [v[1], -v[1]])
+      for (const z of v[2] === 0 ? [0] : [v[2], -v[2]]) out.push([x, y, z]);
   return out;
 };
 const cycles = ([a, b, c]: Vec3): Vec3[] => [

@@ -18,7 +18,8 @@ const sources = (dir: string): string[] =>
 
 /** A step of a scale, or one of the values that carry no scale: a reset, a hairline, a size to the content. */
 const FREE = new Set(["0", "px", "auto", "full", "none", "inner", "reverse", "screen", "svh", "dvh"]);
-const SPACE = /^(?:p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y|inset|inset-x|inset-y|top|right|bottom|left|size)$/;
+const SPACE =
+  /^(?:p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y|inset|inset-x|inset-y|top|right|bottom|left|size)$/;
 /** Tailwind's own names in these families: a name here is a step, so it is judged rather than read as a colour or a mood. */
 const TYPE_SIZES = new Set(["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl", "5xl", "6xl", "7xl", "8xl", "9xl"]);
 const SHADOW_SIZES = new Set(["2xs", "xs", "sm", "md", "lg", "xl", "2xl", "inner"]);
@@ -84,7 +85,7 @@ export function classStrings(source: string): readonly string[] {
   // className={cn("p-7", cond && "gap-16")}: every string literal in the expression is a class the element can carry
   for (const match of source.matchAll(/\bclassName\s*=\s*\{([\s\S]*?)\}\s*(?:\/>|>)/g)) {
     const body = match[1] ?? "";
-    if (!body.includes("\"")) continue;
+    if (!body.includes('"')) continue;
     for (const literal of body.matchAll(/(["'])((?:(?!\1)[^\\]|\\.)*)\1/g)) {
       const classes: string = literal[2] ?? "";
       if (classes.trim() !== "") found.push(classes);
@@ -98,7 +99,9 @@ describe("the adapters' chrome", () => {
     const files = sources(root);
     expect(files.length).toBeGreaterThan(10);
     const off = files.flatMap((file) =>
-      classStrings(readFileSync(file, "utf8")).flatMap((classes) => offScale(classes).map((token) => `${file.slice(root.length + 1)}: ${token}`)),
+      classStrings(readFileSync(file, "utf8")).flatMap((classes) =>
+        offScale(classes).map((token) => `${file.slice(root.length + 1)}: ${token}`),
+      ),
     );
     expect(off).toEqual([]);
   });

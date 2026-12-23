@@ -28,7 +28,8 @@ test.afterAll(() => {
 });
 
 /** The text of a scene fixture, as `packages/scene/fixtures` has it. */
-const fixtureText = (name: string): string => readFileSync(join(root, "packages/scene/fixtures", `${name}.json`), "utf8");
+const fixtureText = (name: string): string =>
+  readFileSync(join(root, "packages/scene/fixtures", `${name}.json`), "utf8");
 
 interface Rendered {
   readonly out: string;
@@ -40,7 +41,20 @@ interface Rendered {
 }
 
 const isRendered = (data: unknown): data is Rendered =>
-  typeof data === "object" && data !== null && "out" in data && typeof data.out === "string" && "width" in data && typeof data.width === "number" && "height" in data && typeof data.height === "number" && "sha256" in data && typeof data.sha256 === "string" && "renderer" in data && typeof data.renderer === "string" && "frames" in data && typeof data.frames === "number";
+  typeof data === "object" &&
+  data !== null &&
+  "out" in data &&
+  typeof data.out === "string" &&
+  "width" in data &&
+  typeof data.width === "number" &&
+  "height" in data &&
+  typeof data.height === "number" &&
+  "sha256" in data &&
+  typeof data.sha256 === "string" &&
+  "renderer" in data &&
+  typeof data.renderer === "string" &&
+  "frames" in data &&
+  typeof data.frames === "number";
 
 /** What the command prints: the lumin envelope, and the exit code it ended with. */
 interface Answer {
@@ -53,13 +67,33 @@ interface Answer {
   readonly data?: unknown;
 }
 
-const isEnvelope = (value: unknown): value is { readonly ok: boolean; readonly command: string } => typeof value === "object" && value !== null && "ok" in value && typeof value.ok === "boolean" && "command" in value && typeof value.command === "string";
+const isEnvelope = (value: unknown): value is { readonly ok: boolean; readonly command: string } =>
+  typeof value === "object" &&
+  value !== null &&
+  "ok" in value &&
+  typeof value.ok === "boolean" &&
+  "command" in value &&
+  typeof value.command === "string";
 
 /** Runs `lumin scene render` on a document written to this run's scratch directory, and returns what it printed and how it ended. */
-async function render(document: string, file: string, size: { readonly width?: number; readonly height?: number; readonly force?: boolean } = {}): Promise<Answer> {
+async function render(
+  document: string,
+  file: string,
+  size: { readonly width?: number; readonly height?: number; readonly force?: boolean } = {},
+): Promise<Answer> {
   const input = join(scratch, `${file}.json`);
   writeFileSync(input, document);
-  const args = ["tools/lumin/src/cli.ts", "scene", "render", input, "--out", join(scratch, file), ...(size.width === undefined ? [] : ["--width", String(size.width)]), ...(size.height === undefined ? [] : ["--height", String(size.height)]), ...(size.force === true ? ["--force"] : [])];
+  const args = [
+    "tools/lumin/src/cli.ts",
+    "scene",
+    "render",
+    input,
+    "--out",
+    join(scratch, file),
+    ...(size.width === undefined ? [] : ["--width", String(size.width)]),
+    ...(size.height === undefined ? [] : ["--height", String(size.height)]),
+    ...(size.force === true ? ["--force"] : []),
+  ];
   const ended = await new Promise<{ readonly status: number; readonly stdout: string }>((done) => {
     execFile("bun", args, { cwd: root, maxBuffer: 16 * 1024 * 1024 }, (error, stdout) => {
       done({ status: error === null ? 0 : typeof error.code === "number" ? error.code : 1, stdout });
@@ -72,7 +106,8 @@ async function render(document: string, file: string, size: { readonly width?: n
 
 async function rendered(document: string, file: string): Promise<Rendered> {
   const answer = await render(document, file);
-  if (!answer.ok || answer.status !== 0) throw new Error(`render failed (exit ${String(answer.status)}): ${JSON.stringify(answer)}`);
+  if (!answer.ok || answer.status !== 0)
+    throw new Error(`render failed (exit ${String(answer.status)}): ${JSON.stringify(answer)}`);
   if (!isRendered(answer.data)) throw new Error(`render returned ${JSON.stringify(answer.data)}`);
   return answer.data;
 }
@@ -87,7 +122,10 @@ for (const name of roundTrip) {
     expect(result.sha256, "the digest is of the file written").toBe(createHash("sha256").update(bytes).digest("hex"));
     expect(result.renderer, "the default path is software").toMatch(/swiftshader/i);
     const clean = looseDistance(decodePng(bytes), decodePng(readFileSync(goldenPath(name))));
-    expect(looseRatio(clean, `scene-${name}`) <= 1 / MARGIN, `${name} is further from its golden than its bar allows: ${JSON.stringify(clean)}`).toBe(true);
+    expect(
+      looseRatio(clean, `scene-${name}`) <= 1 / MARGIN,
+      `${name} is further from its golden than its bar allows: ${JSON.stringify(clean)}`,
+    ).toBe(true);
   });
 }
 
@@ -103,7 +141,15 @@ test("two renders of one fixture are the same picture, and say whether they are 
   testInfo.annotations.push({ type: "repeatability", description: said });
   console.log(`repeatability of ${name}: ${said}`);
   expect(first.sha256 === second.sha256, "the digests agree exactly when the bytes do").toBe(identical);
-  if (!identical) expect(looseRatio(looseDistance(decodePng(readFileSync(first.out)), decodePng(readFileSync(second.out))), `scene-${name}`) <= 1 / MARGIN, "two renders differ by more than the loose bar").toBe(true);
+  if (!identical)
+    expect(
+      looseRatio(
+        looseDistance(decodePng(readFileSync(first.out)), decodePng(readFileSync(second.out))),
+        `scene-${name}`,
+      ) <=
+        1 / MARGIN,
+      "two renders differ by more than the loose bar",
+    ).toBe(true);
 });
 
 test("a size is honoured, and the page draws the document at it", async () => {
@@ -121,7 +167,12 @@ test("a document with nothing in it is refused as blank and writes no file; a si
   const empty = JSON.stringify({ ...parsed, nodes: [], effects: [] });
   expect(await render(empty, "empty.png")).toMatchObject({ ok: false, kind: "blank", exit: 1, status: 1 });
   expect(() => readFileSync(join(scratch, "empty.png"))).toThrow(/ENOENT/);
-  expect(await render(fixtureText("transform-hierarchy"), "huge.png", { width: 4096 })).toMatchObject({ ok: false, kind: "usage", exit: 2, status: 2 });
+  expect(await render(fixtureText("transform-hierarchy"), "huge.png", { width: 4096 })).toMatchObject({
+    ok: false,
+    kind: "usage",
+    exit: 2,
+    status: 2,
+  });
   expect(await render("{ not json", "bad.png")).toMatchObject({ ok: false, kind: "invalid", exit: 1, status: 1 });
 });
 
@@ -147,7 +198,10 @@ test("the still page draws a document from a link, as the command draws it from 
   expect([fromLink.width, fromLink.height]).toEqual([512, 512]);
   const distance = strictDistance(fromLink, fromCommand);
   test.info().annotations.push({ type: "link-versus-command", description: JSON.stringify(distance) });
-  expect(looseRatio(looseDistance(fromLink, fromCommand), `scene-${name}`) <= 1 / MARGIN, `the link's frame is further from the command's than the loose bar allows: ${JSON.stringify(distance)}`).toBe(true);
+  expect(
+    looseRatio(looseDistance(fromLink, fromCommand), `scene-${name}`) <= 1 / MARGIN,
+    `the link's frame is further from the command's than the loose bar allows: ${JSON.stringify(distance)}`,
+  ).toBe(true);
 });
 
 test("a document too big for a link is drawn through load, by the page and by the command", async ({ page }) => {
@@ -173,7 +227,9 @@ test("a document too big for a link is drawn through load, by the page and by th
   }));
   const big = JSON.stringify({ ...read.scene, nodes });
   const link = await encodeScene({ ...read.scene, nodes });
-  expect(link.length, "the scene must not fit a link, or this test is not about load").toBeGreaterThan(SHARE_LIMITS.link);
+  expect(link.length, "the scene must not fit a link, or this test is not about load").toBeGreaterThan(
+    SHARE_LIMITS.link,
+  );
   expect((await decodeScene(link)).ok).toBe(false);
   expect(Buffer.byteLength(big)).toBeLessThan(SHARE_LIMITS.document);
 
@@ -183,7 +239,8 @@ test("a document too big for a link is drawn through load, by the page and by th
   await expect(page.getByTestId("still")).toHaveAttribute("data-still", "waiting");
   await page.evaluate(async (json) => {
     const offered: unknown = Reflect.get(window, "stillScene");
-    if (typeof offered !== "object" || offered === null || !("load" in offered) || typeof offered.load !== "function") throw new Error("the page offers no load");
+    if (typeof offered !== "object" || offered === null || !("load" in offered) || typeof offered.load !== "function")
+      throw new Error("the page offers no load");
     const drawn: unknown = Reflect.apply(offered.load, offered, [json]);
     await drawn;
   }, big);
@@ -191,7 +248,9 @@ test("a document too big for a link is drawn through load, by the page and by th
   await expect(stage).toHaveAttribute("data-still", "ready");
   const fromLoad = decodePng(await stage.screenshot({ animations: "disabled" }));
   expect(isBlank(fromCommand), "the scatter is on the page").toBe(false);
-  expect(strictDistance(fromLoad, fromCommand), "load draws what the command wrote").toMatchObject({ changedPixels: 0 });
+  expect(strictDistance(fromLoad, fromCommand), "load draws what the command wrote").toMatchObject({
+    changedPixels: 0,
+  });
 });
 
 test("a path that is there is refused unless force is given, and is left as it was", async () => {
@@ -199,7 +258,13 @@ test("a path that is there is refused unless force is given, and is left as it w
   const text = fixtureText("transform-hierarchy");
   const first = await rendered(text, "kept.png");
   const kept = readFileSync(first.out);
-  expect(await render(text, "kept.png")).toMatchObject({ ok: false, kind: "exists", exit: 1, status: 1, command: "scene render" });
+  expect(await render(text, "kept.png")).toMatchObject({
+    ok: false,
+    kind: "exists",
+    exit: 1,
+    status: 1,
+    command: "scene render",
+  });
   expect(readFileSync(first.out).equals(kept), "the refused render left the file as it was").toBe(true);
   // A different document at the same path: only force replaces the picture.
   const other = fixtureText("framed-solid-shader");

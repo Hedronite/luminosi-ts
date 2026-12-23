@@ -16,8 +16,10 @@ const COARSE = 10;
 const FINE = 0.1;
 
 /** The document holds rotations in radians; the field shows degrees. Position and scale are the same in both. */
-export const toField = (group: Group, value: number): number => (group === "rotation" ? (value * 180) / Math.PI : value);
-export const fromField = (group: Group, value: number): number => (group === "rotation" ? (value * Math.PI) / 180 : value);
+export const toField = (group: Group, value: number): number =>
+  group === "rotation" ? (value * 180) / Math.PI : value;
+export const fromField = (group: Group, value: number): number =>
+  group === "rotation" ? (value * Math.PI) / 180 : value;
 
 /** A value as a field shows it when it is not being typed into: at most six decimals, with no trailing zeros. */
 export const shown = (value: number): string => String(Number(value.toFixed(6)));
@@ -48,13 +50,20 @@ export function withAxis(node: SceneNode, group: Group, axis: Axis, value: numbe
 }
 
 /** The change one press of an arrow key makes: from the exact number the field has, one step up (`direction` 1) or down (-1), larger with Shift and smaller with Alt. */
-export function nudged(node: SceneNode, group: Group, axis: Axis, direction: 1 | -1, modifier: { readonly shift?: boolean; readonly alt?: boolean } = {}): TransformChange {
+export function nudged(
+  node: SceneNode,
+  group: Group,
+  axis: Axis,
+  direction: 1 | -1,
+  modifier: { readonly shift?: boolean; readonly alt?: boolean } = {},
+): TransformChange {
   const amount = STEP[group] * (modifier.shift === true ? COARSE : modifier.alt === true ? FINE : 1);
   // Ten decimals drop the noise of 0.1 + 0.2 and are far below what a document needs (1e-9).
   return withAxis(node, group, axis, Number((toField(group, node[group][axis]) + direction * amount).toFixed(10)));
 }
 
-const input = "w-24 rounded-md border border-line bg-surface-raised px-2 py-1 text-sm text-fg tabular-nums focus-visible:outline-2 focus-visible:outline-accent aria-[invalid=true]:border-red-600";
+const input =
+  "w-24 rounded-md border border-line bg-surface-raised px-2 py-1 text-sm text-fg tabular-nums focus-visible:outline-2 focus-visible:outline-accent aria-[invalid=true]:border-red-600";
 
 interface AxisFieldProps {
   readonly id: string;
@@ -135,7 +144,8 @@ export function TransformPanel({ node, label, onChange, onGestureEnd }: Transfor
     count.current += 1;
     onGestureEnd();
   };
-  const gesture = (group: Group, axis: Axis): string => `${node.id}.${group}.${axisName[axis]}#${String(count.current)}`;
+  const gesture = (group: Group, axis: Axis): string =>
+    `${node.id}.${group}.${axisName[axis]}#${String(count.current)}`;
   return (
     <section aria-label="Transform" className="flex flex-col gap-3 rounded-lg border border-line p-3">
       <h3 className="text-sm font-medium">Transform{label === undefined ? "" : `: ${label}`}</h3>

@@ -19,7 +19,8 @@ const host: CommandHost = {
   iconPacks: async () => (await import("@hedronite/lts-icon-packs")).iconPacks,
 };
 
-const usage = "commands: kinds | scene validate|diff|patch|export|render (a scene document: lumin scene, or the lumin-scene skill) | mcp [--root PATH]... [--allow-write] [--allow-render] (the scene and asset tools over stdio, for an MCP client) | list [--kind --package --tag --limit --newest] | search QUERY [--kind --limit] | show ID | packages | icon-packs | budgets | boundaries [--package] | check [--only a,b --keep-going] | new-icon ID --name N --tags a,b (--svg FILE | --stdin) [--dry-run] | new-object ID (--from-image IMG | --from-workspace DIR) [--name N --tags a,b --dry-run] | review-object --spec FILE --reference IMG [--out DIR --look L --yaw D --pitch D] | study VENDOR[/PATH] [--limit] | adopt VENDOR/PATH --as KIND --id ID [--name N --dry-run] | adopt-skill VENDOR/SKILL-DIR [--dry-run --force] | vendor fetch [FOLDER...] [--force] | vendor verify [FOLDER...] | ui-facts FILE... | ui-render --url URL [--views a,b] (for the lumin-ui skill) | tokens export --look ID --format dtcg|figma [--out FILE] [--include-scales|--no-include-scales] | tokens import FILE --format dtcg|figma --id SLUG --name NAME [--dry-run] [--strict] [--out FILE] | add <id> --dir DIR [--dry-run] [--force]";
+const usage =
+  "commands: kinds | scene validate|diff|patch|export|render (a scene document: lumin scene, or the lumin-scene skill) | mcp [--root PATH]... [--allow-write] [--allow-render] (the scene and asset tools over stdio, for an MCP client) | list [--kind --package --tag --limit --newest] | search QUERY [--kind --limit] | show ID | packages | icon-packs | budgets | boundaries [--package] | check [--only a,b --keep-going] | new-icon ID --name N --tags a,b (--svg FILE | --stdin) [--dry-run] | new-object ID (--from-image IMG | --from-workspace DIR) [--name N --tags a,b --dry-run] | review-object --spec FILE --reference IMG [--out DIR --look L --yaw D --pitch D] | study VENDOR[/PATH] [--limit] | adopt VENDOR/PATH --as KIND --id ID [--name N --dry-run] | adopt-skill VENDOR/SKILL-DIR [--dry-run --force] | vendor fetch [FOLDER...] [--force] | vendor verify [FOLDER...] | ui-facts FILE... | ui-render --url URL [--views a,b] (for the lumin-ui skill) | tokens export --look ID --format dtcg|figma [--out FILE] [--include-scales|--no-include-scales] | tokens import FILE --format dtcg|figma --id SLUG --name NAME [--dry-run] [--strict] [--out FILE] | add <id> --dir DIR [--dry-run] [--force]";
 
 async function readStdin(): Promise<string> {
   const chunks: Buffer[] = [];
@@ -65,8 +66,13 @@ async function run(argv: readonly string[]): Promise<Envelope> {
   }
   const { values, positionals } = parsed;
   const limit = values.limit === undefined ? undefined : Number.parseInt(values.limit, 10);
-  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) return fail(command, "usage", "--limit must be a positive integer");
-  const csv = (value: string | undefined): readonly string[] => (value ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "");
+  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1))
+    return fail(command, "usage", "--limit must be a positive integer");
+  const csv = (value: string | undefined): readonly string[] =>
+    (value ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s !== "");
   switch (command) {
     case "packages":
       return (await commands()).packages();
@@ -83,7 +89,12 @@ async function run(argv: readonly string[]): Promise<Envelope> {
       if (values.stdin === true) svg = await readStdin();
       else if (values.svg !== undefined) svg = readFileSync(values.svg, "utf8");
       else return fail("new-icon", "usage", "pass the SVG with --svg FILE or --stdin");
-      return (await commands()).newIcon(id, { name: values.name ?? "", tags: csv(values.tags), svg, dryRun: values["dry-run"] === true });
+      return (await commands()).newIcon(id, {
+        name: values.name ?? "",
+        tags: csv(values.tags),
+        svg,
+        dryRun: values["dry-run"] === true,
+      });
     }
     case "new-object": {
       const id = positionals[0];
@@ -103,7 +114,8 @@ async function run(argv: readonly string[]): Promise<Envelope> {
       );
     }
     case "review-object": {
-      if (values.spec === undefined || values.reference === undefined) return fail("review-object", "usage", "review-object needs --spec FILE and --reference IMG");
+      if (values.spec === undefined || values.reference === undefined)
+        return fail("review-object", "usage", "review-object needs --spec FILE and --reference IMG");
       const angle = (value: string | undefined, label: string): number | undefined => {
         if (value === undefined) return undefined;
         const n = Number(value);
@@ -139,37 +151,64 @@ async function run(argv: readonly string[]): Promise<Envelope> {
       return ok("ui-facts", uiFactsFor(positionals));
     }
     case "ui-render": {
-      if (values.url === undefined) return fail("ui-render", "usage", "ui-render needs --url, a running catalog (bun run --filter catalog preview)");
+      if (values.url === undefined)
+        return fail(
+          "ui-render",
+          "usage",
+          "ui-render needs --url, a running catalog (bun run --filter catalog preview)",
+        );
       const { catalogViews, renderAudit } = await import("./uirender.js");
       const views = csv(values.views);
       const unknown = views.filter((view) => !catalogViews.some((known) => known === view));
-      if (unknown.length > 0) return fail("ui-render", "usage", `unknown view: ${unknown.join(", ")}; one of ${catalogViews.join(", ")}`);
+      if (unknown.length > 0)
+        return fail("ui-render", "usage", `unknown view: ${unknown.join(", ")}; one of ${catalogViews.join(", ")}`);
       try {
         return ok("ui-render", await renderAudit(values.url, views.length > 0 ? views : catalogViews));
       } catch (error: unknown) {
-        return fail("ui-render", "no_server", `could not audit ${values.url}: ${error instanceof Error ? error.message.split("\n")[0] ?? "" : String(error)}`);
+        return fail(
+          "ui-render",
+          "no_server",
+          `could not audit ${values.url}: ${error instanceof Error ? (error.message.split("\n")[0] ?? "") : String(error)}`,
+        );
       }
     }
     case "study":
     case "adopt":
     case "adopt-skill": {
       const target = positionals[0];
-      if (target === undefined) return fail(command, "usage", `${command} needs a vendored path, such as threeui/src/shaders/crt`);
+      if (target === undefined)
+        return fail(command, "usage", `${command} needs a vendored path, such as threeui/src/shaders/crt`);
       const { adopt, adoptSkill, study } = await import("./adopt.js");
       const vendorDir = join(root, "assets/vendor");
-      if (command === "adopt-skill") return adoptSkill(target, { dryRun: values["dry-run"] === true, force: values.force === true }, { root, vendorDir, env: process.env });
-      if (command === "study") return study(target, limit === undefined ? {} : { limit }, { vendorDir, env: process.env });
+      if (command === "adopt-skill")
+        return adoptSkill(
+          target,
+          { dryRun: values["dry-run"] === true, force: values.force === true },
+          { root, vendorDir, env: process.env },
+        );
+      if (command === "study")
+        return study(target, limit === undefined ? {} : { limit }, { vendorDir, env: process.env });
       const { loadRegistry } = await import("@hedronite/lts-registry");
       return adopt(
         target,
-        { ...(values.as === undefined ? {} : { as: values.as }), ...(values.id === undefined ? {} : { id: values.id }), ...(values.name === undefined ? {} : { name: values.name }), dryRun: values["dry-run"] === true },
+        {
+          ...(values.as === undefined ? {} : { as: values.as }),
+          ...(values.id === undefined ? {} : { id: values.id }),
+          ...(values.name === undefined ? {} : { name: values.name }),
+          dryRun: values["dry-run"] === true,
+        },
         { root, vendorDir, env: process.env, registry: loadRegistry() },
       );
     }
     case "vendor": {
       const [action = "", ...folders] = positionals;
       const { vendorCommand } = await import("./vendorCommand.js");
-      return vendorCommand(action, folders, { force: values.force === true }, { vendorDir: join(root, "assets/vendor"), env: process.env });
+      return vendorCommand(
+        action,
+        folders,
+        { force: values.force === true },
+        { vendorDir: join(root, "assets/vendor"), env: process.env },
+      );
     }
     default:
       return fail(command || "lumin", "usage", command === "" ? usage : `unknown command "${command}". ${usage}`);

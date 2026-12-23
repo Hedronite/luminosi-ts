@@ -5,27 +5,27 @@ proposal for D8, named here so scenes do not invent numbers.
 
 ## Durations
 
-| Token | Milliseconds | Class |
-|---|---|---|
-| `duration.fast` | 120 | micro: hover, press, focus ring |
-| `duration.base` | 200 | UI state: toggle, select, small panel |
-| — | 180 to 260 | a panel opening from a control |
-| — | 220 to 320 | a popover or a toast arriving |
-| — | 400 to 800 | a section entrance |
-| — | 800 to 1600 | a hero sequence, in beats |
-| `duration.slow` | 320 | the top of the UI range, the bottom of the entrance range |
+| Token           | Milliseconds | Class                                                     |
+| --------------- | ------------ | --------------------------------------------------------- |
+| `duration.fast` | 120          | micro: hover, press, focus ring                           |
+| `duration.base` | 200          | UI state: toggle, select, small panel                     |
+| —               | 180 to 260   | a panel opening from a control                            |
+| —               | 220 to 320   | a popover or a toast arriving                             |
+| —               | 400 to 800   | a section entrance                                        |
+| —               | 800 to 1600  | a hero sequence, in beats                                 |
+| `duration.slow` | 320          | the top of the UI range, the bottom of the entrance range |
 
 Pick the class first, then the number: a hover at 320 ms feels broken, an entrance at 120 ms is a flicker.
 
 ## Easing
 
-| Token | Shape | Where |
-|---|---|---|
-| `enter` | decelerating (ease-out) | anything arriving: a panel, a section, a title |
-| `exit` | accelerating (ease-in), shorter than the enter | anything leaving |
-| `settle` | decelerating with no overshoot | the last beat of a hero, a value that comes to rest |
-| `standard` | a gentle ease-out with a soft start | hovers, UI state, the default |
-| `linear` | none | a scrubbed track, and only that |
+| Token      | Shape                                          | Where                                               |
+| ---------- | ---------------------------------------------- | --------------------------------------------------- |
+| `enter`    | decelerating (ease-out)                        | anything arriving: a panel, a section, a title      |
+| `exit`     | accelerating (ease-in), shorter than the enter | anything leaving                                    |
+| `settle`   | decelerating with no overshoot                 | the last beat of a hero, a value that comes to rest |
+| `standard` | a gentle ease-out with a soft start            | hovers, UI state, the default                       |
+| `linear`   | none                                           | a scrubbed track, and only that                     |
 
 - Overshoot (elastic, bounce) is not in the set: a product's motion comes to rest.
 - Two easings in one clip are enough. A third is usually a track that should be a beat.
@@ -42,10 +42,10 @@ Pick the class first, then the number: a hover at 320 ms feels broken, an entran
 
 ### A hero title (time driver, load trigger)
 
-| Keyframe | Time | Value | Easing |
-|---|---|---|---|
-| 1 | 0.00 s | opacity 0, y 24 px | `enter` |
-| 2 | 0.80 s | opacity 1, y 0 | `settle` |
+| Keyframe | Time   | Value              | Easing   |
+| -------- | ------ | ------------------ | -------- |
+| 1        | 0.00 s | opacity 0, y 24 px | `enter`  |
+| 2        | 0.80 s | opacity 1, y 0     | `settle` |
 
 Supporting copy follows 120 ms later with a 0.6 s `enter`; the action last, 200 ms after the copy. Rest pose: opacity 1,
 y 0 — a reduced-motion visitor sees the finished page.
@@ -59,10 +59,10 @@ A card block rises 16 px over 0.5 s, opacity 0 to 1, `enter`, fired when a third
 
 A camera moves from one composed frame to the next across a chapter's scroll span:
 
-| Keyframe | Progress | Value | Easing |
-|---|---|---|---|
-| 1 | 0.0 | camera z 6.0 | `linear` |
-| 2 | 1.0 | camera z 3.2 | `linear` |
+| Keyframe | Progress | Value        | Easing   |
+| -------- | -------- | ------------ | -------- |
+| 1        | 0.0      | camera z 6.0 | `linear` |
+| 2        | 1.0      | camera z 3.2 | `linear` |
 
 `linear` because the damping is the conductor's job, not the curve's; a second ease on top of a damped input reads as lag.
 The chapter's rest pose is its first keyframe, which is also the frame a reduced-motion visitor sees.

@@ -114,37 +114,50 @@ export default defineConfig({ test: { include: ["src/**/smoke.test.ts"] } });
 }
 
 describe("isolated consumer (offline)", () => {
-  it.each(FIXTURES)("copies %s and typechecks with vitest", (id) => {
-    const consumerDir = mkdtempSync(join(tmpdir(), `lumin-add-consumer-${id}-`));
-    try {
-      const result = luminAdd({ id, dir: consumerDir, dryRun: false, force: true }, { repoRoot });
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-      const data = isLuminAddData(result.data) ? result.data : undefined;
-      expect(data).toBeDefined();
-      if (data === undefined) return;
-      scaffoldConsumer(consumerDir, data.peerDependencies);
-      expect(existsSync(join(consumerDir, "node_modules", "@hedronite"))).toBe(false);
-      const tsc = spawnSync(join(luminRoot, "node_modules", "typescript", "bin", "tsc"), ["--noEmit", "-p", consumerDir], {
-        cwd: consumerDir,
-        encoding: "utf8",
-        timeout: 30_000,
-      });
-      if (tsc.status !== 0) throw new Error(tsc.stderr || tsc.stdout || `tsc exited ${String(tsc.status)}`);
-      expect(tsc.status).toBe(0);
-      const vitestEntry = join(luminRoot, "node_modules", "vitest", "vitest.mjs");
-      const vitest = spawnSync(process.execPath, [vitestEntry, "run", "--config", join(consumerDir, "vitest.config.ts")], {
-        cwd: consumerDir,
-        encoding: "utf8",
-        timeout: 30_000,
-        env: { ...process.env, CI: "1" },
-      });
-      if (vitest.status !== 0) throw new Error(vitest.stderr || vitest.stdout || `vitest exited ${String(vitest.status)}`);
-      expect(vitest.status).toBe(0);
-      const tree = readFileSync(join(consumerDir, "src", id, "entry.ts"), "utf8");
-      expect(tree).not.toMatch(/@hedronite\/lts-/);
-    } finally {
-      rmSync(consumerDir, { recursive: true, force: true });
-    }
-  }, 30_000);
+  it.each(FIXTURES)(
+    "copies %s and typechecks with vitest",
+    (id) => {
+      const consumerDir = mkdtempSync(join(tmpdir(), `lumin-add-consumer-${id}-`));
+      try {
+        const result = luminAdd({ id, dir: consumerDir, dryRun: false, force: true }, { repoRoot });
+        expect(result.ok).toBe(true);
+        if (!result.ok) return;
+        const data = isLuminAddData(result.data) ? result.data : undefined;
+        expect(data).toBeDefined();
+        if (data === undefined) return;
+        scaffoldConsumer(consumerDir, data.peerDependencies);
+        expect(existsSync(join(consumerDir, "node_modules", "@hedronite"))).toBe(false);
+        const tsc = spawnSync(
+          join(luminRoot, "node_modules", "typescript", "bin", "tsc"),
+          ["--noEmit", "-p", consumerDir],
+          {
+            cwd: consumerDir,
+            encoding: "utf8",
+            timeout: 30_000,
+          },
+        );
+        if (tsc.status !== 0) throw new Error(tsc.stderr || tsc.stdout || `tsc exited ${String(tsc.status)}`);
+        expect(tsc.status).toBe(0);
+        const vitestEntry = join(luminRoot, "node_modules", "vitest", "vitest.mjs");
+        const vitest = spawnSync(
+          process.execPath,
+          [vitestEntry, "run", "--config", join(consumerDir, "vitest.config.ts")],
+          {
+            cwd: consumerDir,
+            encoding: "utf8",
+            timeout: 30_000,
+            env: { ...process.env, CI: "1" },
+          },
+        );
+        if (vitest.status !== 0)
+          throw new Error(vitest.stderr || vitest.stdout || `vitest exited ${String(vitest.status)}`);
+        expect(vitest.status).toBe(0);
+        const tree = readFileSync(join(consumerDir, "src", id, "entry.ts"), "utf8");
+        expect(tree).not.toMatch(/@hedronite\/lts-/);
+      } finally {
+        rmSync(consumerDir, { recursive: true, force: true });
+      }
+    },
+    30_000,
+  );
 });

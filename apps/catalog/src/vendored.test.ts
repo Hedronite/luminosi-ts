@@ -6,12 +6,21 @@ describe("resolveLink", () => {
   const pages = ["skills/better-ui/SKILL.md", "skills/better-ui/icons.md"];
 
   it("keeps absolute links", () => {
-    expect(resolveLink("https://jakub.kr/", "README.md", { repo })).toEqual({ kind: "external", href: "https://jakub.kr/" });
+    expect(resolveLink("https://jakub.kr/", "README.md", { repo })).toEqual({
+      kind: "external",
+      href: "https://jakub.kr/",
+    });
   });
 
   it("opens a sibling page in the catalog", () => {
-    expect(resolveLink("icons.md", "skills/better-ui/SKILL.md", { repo, pages })).toEqual({ kind: "page", path: "skills/better-ui/icons.md" });
-    expect(resolveLink("./icons.md#sizes", "skills/better-ui/SKILL.md", { repo, pages })).toEqual({ kind: "page", path: "skills/better-ui/icons.md" });
+    expect(resolveLink("icons.md", "skills/better-ui/SKILL.md", { repo, pages })).toEqual({
+      kind: "page",
+      path: "skills/better-ui/icons.md",
+    });
+    expect(resolveLink("./icons.md#sizes", "skills/better-ui/SKILL.md", { repo, pages })).toEqual({
+      kind: "page",
+      path: "skills/better-ui/icons.md",
+    });
   });
 
   it("sends other relative links to the file on GitHub, resolving ..", () => {
@@ -42,9 +51,9 @@ it("formats sizes", () => {
 });
 
 it("links a source at its own commit, never at a branch", () => {
-  expect(commitUrl({ repo: "https://github.com/coreui/coreui-icons", commit: "88d1cfc47fc3cc84114de2a01b04db11a941bdf9" })).toBe(
-    "https://github.com/coreui/coreui-icons/tree/88d1cfc47fc3cc84114de2a01b04db11a941bdf9",
-  );
+  expect(
+    commitUrl({ repo: "https://github.com/coreui/coreui-icons", commit: "88d1cfc47fc3cc84114de2a01b04db11a941bdf9" }),
+  ).toBe("https://github.com/coreui/coreui-icons/tree/88d1cfc47fc3cc84114de2a01b04db11a941bdf9");
   expect(shortCommit("88d1cfc47fc3cc84114de2a01b04db11a941bdf9")).toBe("88d1cfc4");
 });
 it("names every class of the license gate in words", () => {

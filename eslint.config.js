@@ -11,7 +11,22 @@ import tseslint from "typescript-eslint";
 export default defineConfig(
   // tools/img-to-object/upstream is vendored Apache-2.0 code with its own tests (bun run forge:test);
   // assets/vendor holds other people's open-source assets as published (see its README).
-  globalIgnores([".vendor/", "**/dist/", "**/.turbo/", "**/.astro/", "**/coverage/", "playwright-report/", "test-results/", "**/*.cjs", "apps/site/astro.config.mjs", "tools/img-to-object/upstream/", "assets/vendor/", "e2e/scenes/generated/", "e2e/scenes/plants/", "apps/catalog/src/generated/vendor-pages/"]),
+  globalIgnores([
+    ".vendor/",
+    "**/dist/",
+    "**/.turbo/",
+    "**/.astro/",
+    "**/coverage/",
+    "playwright-report/",
+    "test-results/",
+    "**/*.cjs",
+    "apps/site/astro.config.mjs",
+    "tools/img-to-object/upstream/",
+    "assets/vendor/",
+    "e2e/scenes/generated/",
+    "e2e/scenes/plants/",
+    "apps/catalog/src/generated/vendor-pages/",
+  ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {
@@ -26,9 +41,15 @@ export default defineConfig(
       // No escape hatches: take unknown and narrow it, or parse it with Zod.
       "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "never" }],
       "@typescript-eslint/no-non-null-assertion": "error",
-      "@typescript-eslint/consistent-type-imports": ["error", { prefer: "type-imports", fixStyle: "inline-type-imports" }],
+      "@typescript-eslint/consistent-type-imports": [
+        "error",
+        { prefer: "type-imports", fixStyle: "inline-type-imports" },
+      ],
       "@typescript-eslint/switch-exhaustiveness-check": "error",
-      "@typescript-eslint/ban-ts-comment": ["error", { "ts-expect-error": "allow-with-description", "ts-ignore": true, "ts-nocheck": true }],
+      "@typescript-eslint/ban-ts-comment": [
+        "error",
+        { "ts-expect-error": "allow-with-description", "ts-ignore": true, "ts-nocheck": true },
+      ],
       // Every suppression names its rule and says why.
       "@eslint-community/eslint-comments/require-description": "error",
       "@eslint-community/eslint-comments/no-unlimited-disable": "error",

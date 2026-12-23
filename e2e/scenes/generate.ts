@@ -18,7 +18,9 @@ if (mode === "generate") {
   for (const name of roundTrip) write(generatedPath(name), emit(fixture(name)));
   console.log(`scenes: wrote ${String(roundTrip.length)} modules`);
 } else if (mode === "check") {
-  const stale = roundTrip.filter((name) => !existsSync(generatedPath(name)) || !isCurrent(name, readFileSync(generatedPath(name), "utf8")));
+  const stale = roundTrip.filter(
+    (name) => !existsSync(generatedPath(name)) || !isCurrent(name, readFileSync(generatedPath(name), "utf8")),
+  );
   if (stale.length > 0) {
     console.error(`scenes: stale or missing generated modules: ${stale.join(", ")}. Run bun run scenes:generate`);
     process.exit(1);

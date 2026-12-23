@@ -1,6 +1,15 @@
 import { z } from "zod";
 import { ringLayout } from "./layout.js";
-import { headerOf, issuesOf, parseScene, readJson, SCENE_FORMAT, SCENE_VERSION, type SceneIssue, type SceneResult } from "./schema.js";
+import {
+  headerOf,
+  issuesOf,
+  parseScene,
+  readJson,
+  SCENE_FORMAT,
+  SCENE_VERSION,
+  type SceneIssue,
+  type SceneResult,
+} from "./schema.js";
 
 /** The look a version 0 document had, since it named none: the default. */
 const V0_LOOK = "neutral";
@@ -24,8 +33,19 @@ const v0 = z.strictObject({
   lightIntensity: z.number(),
   placements: z.array(
     z.discriminatedUnion("kind", [
-      z.strictObject({ kind: z.literal("primitive"), primitive: assetName, material: assetName, shader: assetName.optional() }),
-      z.strictObject({ kind: z.literal("framed"), primitive: assetName, faces: assetName, edges: assetName, shader: assetName.optional() }),
+      z.strictObject({
+        kind: z.literal("primitive"),
+        primitive: assetName,
+        material: assetName,
+        shader: assetName.optional(),
+      }),
+      z.strictObject({
+        kind: z.literal("framed"),
+        primitive: assetName,
+        faces: assetName,
+        edges: assetName,
+        shader: assetName.optional(),
+      }),
       z.strictObject({ kind: z.literal("object"), object: assetName, material: assetName.optional() }),
     ]),
   ),
@@ -40,14 +60,35 @@ function fromV0(old: V0): Record<string, unknown> {
   const positions = ringLayout(old.placements.length);
   const nodes = old.placements.map((placement, i) => {
     const scale = placement.kind === "object" ? V0_SCALE.object : V0_SCALE.shape;
-    const base = { id: `node-${String(i + 1)}`, parent: null, position: positions[i] ?? [0, 0, 0], rotation: [...V0_TILT], scale: [scale, scale, scale] };
+    const base = {
+      id: `node-${String(i + 1)}`,
+      parent: null,
+      position: positions[i] ?? [0, 0, 0],
+      rotation: [...V0_TILT],
+      scale: [scale, scale, scale],
+    };
     switch (placement.kind) {
       case "primitive":
-        return { ...base, asset: { kind: "primitive", id: placement.primitive }, surface: placement.shader === undefined ? { material: placement.material } : { shader: placement.shader } };
+        return {
+          ...base,
+          asset: { kind: "primitive", id: placement.primitive },
+          surface: placement.shader === undefined ? { material: placement.material } : { shader: placement.shader },
+        };
       case "framed":
-        return { ...base, asset: { kind: "framed", id: placement.primitive, edges: { material: placement.edges } }, surface: placement.shader === undefined ? { material: placement.faces } : { shader: placement.shader } };
+        return {
+          ...base,
+          asset: { kind: "framed", id: placement.primitive, edges: { material: placement.edges } },
+          surface: placement.shader === undefined ? { material: placement.faces } : { shader: placement.shader },
+        };
       case "object":
-        return { ...base, asset: { kind: "object", id: placement.object, ...(placement.material === undefined ? {} : { params: { material: placement.material } }) } };
+        return {
+          ...base,
+          asset: {
+            kind: "object",
+            id: placement.object,
+            ...(placement.material === undefined ? {} : { params: { material: placement.material } }),
+          },
+        };
     }
   });
   return {
@@ -69,7 +110,12 @@ function fromV0(old: V0): Record<string, unknown> {
  * version's. The last step's output is checked against the current schema. A new version adds a step here, a fixture
  * for the version it leaves behind, and nothing else.
  */
-const steps: readonly { readonly from: number; readonly up: (document: unknown) => { readonly ok: true; readonly next: unknown } | { readonly ok: false; readonly issues: readonly SceneIssue[] } }[] = [
+const steps: readonly {
+  readonly from: number;
+  readonly up: (
+    document: unknown,
+  ) => { readonly ok: true; readonly next: unknown } | { readonly ok: false; readonly issues: readonly SceneIssue[] };
+}[] = [
   {
     from: 0,
     up: (document) => {
@@ -82,7 +128,10 @@ const steps: readonly { readonly from: number; readonly up: (document: unknown) 
     from: 1,
     // A version 1 document is version 2 with no motion at all. The fields are replaced rather than spread over: a document that
     // carried its own (it could not, under version 1) would not be the one being migrated.
-    up: (document) => (typeof document === "object" && document !== null && !Array.isArray(document) ? { ok: true, next: fromV1({ ...document }) } : { ok: false, issues: [{ path: [], code: "wrong-type", message: "a scene document is an object" }] }),
+    up: (document) =>
+      typeof document === "object" && document !== null && !Array.isArray(document)
+        ? { ok: true, next: fromV1({ ...document }) }
+        : { ok: false, issues: [{ path: [], code: "wrong-type", message: "a scene document is an object" }] },
   },
 ];
 
@@ -96,7 +145,9 @@ function versionOf(value: unknown): number | undefined {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
   const header = headerOf(value);
   if (header.format === undefined && header.version === undefined) return 0;
-  return header.format === SCENE_FORMAT && typeof header.version === "number" && Number.isInteger(header.version) ? header.version : undefined;
+  return header.format === SCENE_FORMAT && typeof header.version === "number" && Number.isInteger(header.version)
+    ? header.version
+    : undefined;
 }
 
 /**
@@ -111,7 +162,17 @@ export function migrate(input: unknown): SceneResult {
   let document = read.value;
   const version = versionOf(document);
   if (version === undefined) return parseScene(document);
-  if (version > SCENE_VERSION) return { ok: false, issues: [{ path: ["version"], code: "unsupported-version", message: `this reads versions up to ${String(SCENE_VERSION)}; this document is version ${String(version)}` }] };
+  if (version > SCENE_VERSION)
+    return {
+      ok: false,
+      issues: [
+        {
+          path: ["version"],
+          code: "unsupported-version",
+          message: `this reads versions up to ${String(SCENE_VERSION)}; this document is version ${String(version)}`,
+        },
+      ],
+    };
   for (const step of steps.filter((candidate) => candidate.from >= version)) {
     const stepped = step.up(document);
     if (!stepped.ok) return stepped;

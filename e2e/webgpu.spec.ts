@@ -39,7 +39,8 @@ const coloursOn = async (page: Page, stage: Locator): Promise<number> => {
     context.drawImage(bitmap, 0, 0);
     const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
     const seen = new Set<number>();
-    for (let at = 0; at < data.length; at += 4) seen.add(((data[at] ?? 0) >> 4) * 256 + ((data[at + 1] ?? 0) >> 4) * 16 + ((data[at + 2] ?? 0) >> 4));
+    for (let at = 0; at < data.length; at += 4)
+      seen.add(((data[at] ?? 0) >> 4) * 256 + ((data[at + 1] ?? 0) >> 4) * 16 + ((data[at + 2] ?? 0) >> 4));
     return seen.size;
   }, png.toString("base64"));
 };
@@ -90,7 +91,9 @@ test("the playground draws on WebGPU", async ({ page }) => {
   await expectDrawnOnWebGPU(page, page.getByTestId("playground-viewport"), false);
 });
 
-test("the playground draws a full stage on WebGPU: shadows and a catcher, bloom and depth of field, in another room", async ({ page }) => {
+test("the playground draws a full stage on WebGPU: shadows and a catcher, bloom and depth of field, in another room", async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
@@ -106,7 +109,11 @@ test("the playground draws a full stage on WebGPU: shadows and a catcher, bloom 
     await page.getByRole("checkbox", { name, exact: true }).check();
   }
   await page.getByLabel("Room", { exact: true }).selectOption("dusk");
-  await expect.poll(async () => Number(await stage.getAttribute("data-targets")), { message: "the stage features draw into targets of their own" }).toBeGreaterThan(targets);
+  await expect
+    .poll(async () => Number(await stage.getAttribute("data-targets")), {
+      message: "the stage features draw into targets of their own",
+    })
+    .toBeGreaterThan(targets);
   await expectDrawnOnWebGPU(page, stage, false);
   expect(errors).toEqual([]);
 });

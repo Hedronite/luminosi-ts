@@ -32,13 +32,34 @@ const turning: Scene = sceneSchema.parse({
   version: 2,
   look: "neutral",
   seed: 0,
-  nodes: [{ id: "turntable", parent: null, position: [0, 0.6, 0], rotation: [0, 0, 0], scale: [1, 1, 1], asset: { kind: "primitive", id: "platonic-cube" }, surface: { material: "metal" } }],
+  nodes: [
+    {
+      id: "turntable",
+      parent: null,
+      position: [0, 0.6, 0],
+      rotation: [0, 0, 0],
+      scale: [1, 1, 1],
+      asset: { kind: "primitive", id: "platonic-cube" },
+      surface: { material: "metal" },
+    },
+  ],
   lights: { rig: "studio", intensity: 1 },
   environment: { kind: "studio" },
   camera: { position: [0, 1.6, 4.4], target: [0, 0, 0], fov: 40 },
   effects: [],
   ink: "look",
-  tracks: [{ id: "turn", target: "node.turntable.rotation", keyframes: [{ time: 0, value: [0, 0, 0], easing: "linear" }, { time: 4, value: [0, 6.2832, 0], easing: "linear" }], driver: "scroll", trigger: "scroll-scrub" }],
+  tracks: [
+    {
+      id: "turn",
+      target: "node.turntable.rotation",
+      keyframes: [
+        { time: 0, value: [0, 0, 0], easing: "linear" },
+        { time: 4, value: [0, 6.2832, 0], easing: "linear" },
+      ],
+      driver: "scroll",
+      trigger: "scroll-scrub",
+    },
+  ],
   clips: [{ id: "turn-clip", tracks: ["turn"] }],
   rest: { "node.turntable.rotation": [0, 0, 0] },
 });

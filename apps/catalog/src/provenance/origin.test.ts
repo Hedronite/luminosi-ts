@@ -17,11 +17,19 @@ const folder: VendorProvenance = {
   reviewer: "someone",
 };
 const one = { ...folder, sources: [folder.sources[0] ?? { repo: "", commit: "" }] };
-const origin = (fields: Partial<AssetOrigin>): AssetOrigin => ({ vendor: "folder", relation: "ported", path: "src/a.ts", ...fields });
+const origin = (fields: Partial<AssetOrigin>): AssetOrigin => ({
+  vendor: "folder",
+  relation: "ported",
+  path: "src/a.ts",
+  ...fields,
+});
 
 describe("the repository a ported path came from", () => {
   it("is the source at the origin's commit, not the folder's first one", () => {
-    expect(sourceOf(origin({ commit: "b".repeat(40) }), folder)).toEqual({ repo: "https://github.com/two/second", commit: "b".repeat(40) });
+    expect(sourceOf(origin({ commit: "b".repeat(40) }), folder)).toEqual({
+      repo: "https://github.com/two/second",
+      commit: "b".repeat(40),
+    });
   });
   it("is nothing when the origin names a commit the folder does not have", () => {
     expect(sourceOf(origin({ commit: "c".repeat(40) }), folder)).toBeUndefined();
@@ -36,6 +44,10 @@ describe("the repository a ported path came from", () => {
     expect(sourceOf(origin({}), { ...folder, sources: [] })).toBeUndefined();
   });
   it("names each relation the way the credit labels do", () => {
-    expect(Object.values(relationWords).map((words) => words.split(":")[0])).toEqual(["Ported", "Adopted", "Inspired by"]);
+    expect(Object.values(relationWords).map((words) => words.split(":")[0])).toEqual([
+      "Ported",
+      "Adopted",
+      "Inspired by",
+    ]);
   });
 });

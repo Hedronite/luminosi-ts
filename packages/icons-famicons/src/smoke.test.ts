@@ -7,7 +7,10 @@ interface PackModule {
   readonly icons: readonly PackIcon[];
 }
 
-function smokePack(module: PackModule, expected: { readonly id: string; readonly count: number; readonly license: string }): void {
+function smokePack(
+  module: PackModule,
+  expected: { readonly id: string; readonly count: number; readonly license: string },
+): void {
   describe("icon pack contract", () => {
     it("declares the pack metadata and exports every icon", () => {
       expect(module.pack.id).toBe(expected.id);

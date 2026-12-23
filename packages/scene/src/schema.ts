@@ -8,7 +8,12 @@ const number = z.number();
 const vec3 = z.tuple([number, number, number]);
 
 /** A node id: letters, digits, underscores and dashes, not starting with a dash. `constructor` and `__proto__` are ids like any other. */
-const nodeId = z.string().regex(/^[A-Za-z0-9_][A-Za-z0-9_-]*$/, "an id is letters, digits, underscores and dashes, and does not start with a dash");
+const nodeId = z
+  .string()
+  .regex(
+    /^[A-Za-z0-9_][A-Za-z0-9_-]*$/,
+    "an id is letters, digits, underscores and dashes, and does not start with a dash",
+  );
 
 /** An asset id: the lowercase slug the registry uses. */
 const assetId = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "an asset id is a lowercase slug");
@@ -28,7 +33,12 @@ const palette = z.strictObject({ base: hex, accent: hex, metal: hex, glass: hex,
  */
 const asset = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("primitive"), id: assetId, params: params.optional() }),
-  z.strictObject({ kind: z.literal("framed"), id: assetId, edges: z.strictObject({ material: assetId }), params: params.optional() }),
+  z.strictObject({
+    kind: z.literal("framed"),
+    id: assetId,
+    edges: z.strictObject({ material: assetId }),
+    params: params.optional(),
+  }),
   z.strictObject({ kind: z.literal("object"), id: assetId, params: params.optional() }),
 ]);
 
@@ -262,7 +272,8 @@ export interface SceneIssue {
   readonly message: string;
 }
 
-export type SceneResult = { readonly ok: true; readonly scene: Scene } | { readonly ok: false; readonly issues: readonly SceneIssue[] };
+export type SceneResult =
+  { readonly ok: true; readonly scene: Scene } | { readonly ok: false; readonly issues: readonly SceneIssue[] };
 
 /**
  * The problems in a document's motion that the shape alone cannot see: whether each track's property path names something
@@ -279,7 +290,8 @@ export function structureIssues(scene: Scene): readonly SceneIssue[] {
   const seen = new Set<string>();
   scene.tracks.forEach((track, index) => {
     const idPath = ["tracks", index, "id"];
-    if (seen.has(track.id)) issues.push({ path: idPath, code: "duplicate-id", message: `"${track.id}" is another track's id` });
+    if (seen.has(track.id))
+      issues.push({ path: idPath, code: "duplicate-id", message: `"${track.id}" is another track's id` });
     seen.add(track.id);
 
     const targetPath = ["tracks", index, "target"];
@@ -292,23 +304,49 @@ export function structureIssues(scene: Scene): readonly SceneIssue[] {
       });
     } else if (property.node !== undefined && !nodes.has(property.node)) {
       issues.push({ path: targetPath, code: "bad-target", message: `no node has the id "${property.node}"` });
-    } else if (property.node !== undefined && property.param !== undefined && nodes.get(property.node)?.surface === undefined) {
-      issues.push({ path: targetPath, code: "bad-target", message: `the node "${property.node}" has no surface, so it has no parameters` });
+    } else if (
+      property.node !== undefined &&
+      property.param !== undefined &&
+      nodes.get(property.node)?.surface === undefined
+    ) {
+      issues.push({
+        path: targetPath,
+        code: "bad-target",
+        message: `the node "${property.node}" has no surface, so it has no parameters`,
+      });
     } else if (property.effect !== undefined && !effects.has(property.effect)) {
       issues.push({ path: targetPath, code: "bad-target", message: `no effect has the id "${property.effect}"` });
     } else if (targets.has(track.target)) {
-      issues.push({ path: targetPath, code: "bad-target", message: `"${track.target}" is already driven by another track: one track drives one property` });
+      issues.push({
+        path: targetPath,
+        code: "bad-target",
+        message: `"${track.target}" is already driven by another track: one track drives one property`,
+      });
     } else {
       targets.set(track.target, property);
     }
 
     let previous = -1;
     track.keyframes.forEach((keyframe, at) => {
-      if (at === 0 && keyframe.time !== 0) issues.push({ path: ["tracks", index, "keyframes", at, "time"], code: "out-of-range", message: "the first keyframe is at time 0" });
-      else if (keyframe.time <= previous) issues.push({ path: ["tracks", index, "keyframes", at, "time"], code: "out-of-range", message: "each keyframe is later than the one before it" });
+      if (at === 0 && keyframe.time !== 0)
+        issues.push({
+          path: ["tracks", index, "keyframes", at, "time"],
+          code: "out-of-range",
+          message: "the first keyframe is at time 0",
+        });
+      else if (keyframe.time <= previous)
+        issues.push({
+          path: ["tracks", index, "keyframes", at, "time"],
+          code: "out-of-range",
+          message: "each keyframe is later than the one before it",
+        });
       previous = keyframe.time;
       if (property !== undefined && !valueFits(property.kind, keyframe.value)) {
-        issues.push({ path: ["tracks", index, "keyframes", at, "value"], code: "wrong-type", message: `"${track.target}" takes a ${property.kind === "param" ? "number, string, boolean or vec3" : property.kind}` });
+        issues.push({
+          path: ["tracks", index, "keyframes", at, "value"],
+          code: "wrong-type",
+          message: `"${track.target}" takes a ${property.kind === "param" ? "number, string, boolean or vec3" : property.kind}`,
+        });
       }
     });
   });
@@ -316,12 +354,23 @@ export function structureIssues(scene: Scene): readonly SceneIssue[] {
   const clipIds = new Set<string>();
   const claimed = new Map<string, string>();
   scene.clips.forEach((clip, index) => {
-    if (clipIds.has(clip.id)) issues.push({ path: ["clips", index, "id"], code: "duplicate-id", message: `"${clip.id}" is another clip's id` });
+    if (clipIds.has(clip.id))
+      issues.push({ path: ["clips", index, "id"], code: "duplicate-id", message: `"${clip.id}" is another clip's id` });
     clipIds.add(clip.id);
     clip.tracks.forEach((trackId, at) => {
-      if (!seen.has(trackId)) issues.push({ path: ["clips", index, "tracks", at], code: "unknown-track", message: `no track has the id "${trackId}"` });
+      if (!seen.has(trackId))
+        issues.push({
+          path: ["clips", index, "tracks", at],
+          code: "unknown-track",
+          message: `no track has the id "${trackId}"`,
+        });
       const owner = claimed.get(trackId);
-      if (owner !== undefined) issues.push({ path: ["clips", index, "tracks", at], code: "duplicate-id", message: `"${trackId}" is already in the clip "${owner}"` });
+      if (owner !== undefined)
+        issues.push({
+          path: ["clips", index, "tracks", at],
+          code: "duplicate-id",
+          message: `"${trackId}" is already in the clip "${owner}"`,
+        });
       else claimed.set(trackId, clip.id);
     });
   });
@@ -329,26 +378,47 @@ export function structureIssues(scene: Scene): readonly SceneIssue[] {
   for (const [target, value] of Object.entries(scene.rest)) {
     const property = propertyOf(target);
     if (property === undefined) {
-      issues.push({ path: ["rest", target], code: "bad-target", message: `"${target}" names no property, so it has no rest value` });
+      issues.push({
+        path: ["rest", target],
+        code: "bad-target",
+        message: `"${target}" names no property, so it has no rest value`,
+      });
       continue;
     }
     if (property.node !== undefined && !nodes.has(property.node)) {
       issues.push({ path: ["rest", target], code: "bad-target", message: `no node has the id "${property.node}"` });
       continue;
     }
-    if (property.node !== undefined && property.param !== undefined && nodes.get(property.node)?.surface === undefined) {
-      issues.push({ path: ["rest", target], code: "bad-target", message: `the node "${property.node}" has no surface, so it has no parameters` });
+    if (
+      property.node !== undefined &&
+      property.param !== undefined &&
+      nodes.get(property.node)?.surface === undefined
+    ) {
+      issues.push({
+        path: ["rest", target],
+        code: "bad-target",
+        message: `the node "${property.node}" has no surface, so it has no parameters`,
+      });
       continue;
     }
     if (property.effect !== undefined && !effects.has(property.effect)) {
       issues.push({ path: ["rest", target], code: "bad-target", message: `no effect has the id "${property.effect}"` });
       continue;
     }
-    if (!valueFits(property.kind, value)) issues.push({ path: ["rest", target], code: "wrong-type", message: `the rest value of "${target}" takes a ${property.kind === "param" ? "number, string, boolean or vec3" : property.kind}` });
+    if (!valueFits(property.kind, value))
+      issues.push({
+        path: ["rest", target],
+        code: "wrong-type",
+        message: `the rest value of "${target}" takes a ${property.kind === "param" ? "number, string, boolean or vec3" : property.kind}`,
+      });
   }
   for (const track of scene.tracks) {
     if (!Object.hasOwn(scene.rest, track.target)) {
-      issues.push({ path: ["rest"], code: "missing-rest", message: `"${track.target}" is animated and has no rest value: reduced motion has nothing to hold` });
+      issues.push({
+        path: ["rest"],
+        code: "missing-rest",
+        message: `"${track.target}" is animated and has no rest value: reduced motion has nothing to hold`,
+      });
     }
   }
 
@@ -383,18 +453,28 @@ export const issuesOf = (error: z.ZodError): readonly SceneIssue[] =>
   error.issues.flatMap((issue): SceneIssue[] => {
     const path = issue.path.filter((key): key is string | number => typeof key !== "symbol");
     // A key the schema does not have is one issue per key, so each is named at its own path.
-    if (issue.code === "unrecognized_keys") return issue.keys.map((key) => ({ path: [...path, key], code: "unknown-key", message: `"${key}" is not a field of this object` }));
+    if (issue.code === "unrecognized_keys")
+      return issue.keys.map((key) => ({
+        path: [...path, key],
+        code: "unknown-key",
+        message: `"${key}" is not a field of this object`,
+      }));
     return [{ path, code: nameOf(issue), message: issue.message }];
   });
 
 /** The value of JSON text, or the value as it came. Text that is not JSON is an issue, not an exception. */
-export function readJson(input: unknown): { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly issues: readonly SceneIssue[] } {
+export function readJson(
+  input: unknown,
+): { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly issues: readonly SceneIssue[] } {
   if (typeof input !== "string") return { ok: true, value: input };
   try {
     const value: unknown = JSON.parse(input);
     return { ok: true, value };
   } catch (error) {
-    return { ok: false, issues: [{ path: [], code: "invalid-json", message: error instanceof Error ? error.message : "not JSON" }] };
+    return {
+      ok: false,
+      issues: [{ path: [], code: "invalid-json", message: error instanceof Error ? error.message : "not JSON" }],
+    };
   }
 }
 
@@ -416,8 +496,22 @@ export function parseScene(input: unknown): SceneResult {
   const value = read.value;
   if (typeof value === "object" && value !== null && !Array.isArray(value)) {
     const header = headerOf(value);
-    if (header.format !== SCENE_FORMAT) return { ok: false, issues: [{ path: ["format"], code: "wrong-format", message: `format is "${SCENE_FORMAT}"` }] };
-    if (header.version !== SCENE_VERSION) return { ok: false, issues: [{ path: ["version"], code: "unsupported-version", message: `this reads version ${String(SCENE_VERSION)}; migrate an older document first` }] };
+    if (header.format !== SCENE_FORMAT)
+      return {
+        ok: false,
+        issues: [{ path: ["format"], code: "wrong-format", message: `format is "${SCENE_FORMAT}"` }],
+      };
+    if (header.version !== SCENE_VERSION)
+      return {
+        ok: false,
+        issues: [
+          {
+            path: ["version"],
+            code: "unsupported-version",
+            message: `this reads version ${String(SCENE_VERSION)}; migrate an older document first`,
+          },
+        ],
+      };
   }
   const parsed = sceneSchema.safeParse(value);
   if (!parsed.success) return { ok: false, issues: issuesOf(parsed.error) };

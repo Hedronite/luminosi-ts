@@ -3,7 +3,17 @@ import { describe, expect, it } from "vitest";
 import { currentFixtures, editsOf, fixtureScene, scenes } from "./arbitrary.js";
 import { toCanonicalJson } from "./emit/json.js";
 import { setLights } from "./edit.js";
-import { canRedo, canUndo, createHistory, endGesture, HISTORY_CAP, push, redo, undo, type SceneHistory } from "./history.js";
+import {
+  canRedo,
+  canUndo,
+  createHistory,
+  endGesture,
+  HISTORY_CAP,
+  push,
+  redo,
+  undo,
+  type SceneHistory,
+} from "./history.js";
 import { parseScene, type Scene } from "./schema.js";
 
 /** Each document is told apart by one number, its light, so a run of distinct documents is easy to make and to read. */
@@ -18,13 +28,16 @@ const levels = (documents: readonly Scene[]): number[] => documents.map((documen
 /** A document with no negative zero in it: `JSON.stringify` writes -0 as 0, and a history is held as the objects themselves. */
 const plain = (scene: Scene): Scene => {
   // A replacer, not text replacement: -0 can end an object or an array as well as precede a comma, and a "-0" inside a string is a string.
-  const result = parseScene(JSON.parse(JSON.stringify(scene, (_key, value: unknown) => (Object.is(value, -0) ? 0 : value))));
+  const result = parseScene(
+    JSON.parse(JSON.stringify(scene, (_key, value: unknown) => (Object.is(value, -0) ? 0 : value))),
+  );
   if (!result.ok) throw new Error(JSON.stringify(result.issues));
   return result.scene;
 };
 
 /** A history made by a run of pushes. */
-const pushed = (start: Scene, rest: readonly Scene[]): SceneHistory => rest.reduce((history, scene) => push(history, scene), createHistory(start));
+const pushed = (start: Scene, rest: readonly Scene[]): SceneHistory =>
+  rest.reduce((history, scene) => push(history, scene), createHistory(start));
 
 describe("a history", () => {
   it("starts at a document with nothing to undo and nothing to redo", () => {
@@ -80,7 +93,10 @@ describe("a history", () => {
   });
 
   it("keeps exactly the cap at 100 pushes and drops the oldest at 101", () => {
-    const hundred = pushed(lit(0), Array.from({ length: 100 }, (_, index) => lit((index + 1) / 100)));
+    const hundred = pushed(
+      lit(0),
+      Array.from({ length: 100 }, (_, index) => lit((index + 1) / 100)),
+    );
     expect(hundred.past).toHaveLength(100);
     expect(levels(hundred.past)[0]).toBe(0);
     const more = push(hundred, lit(5));
@@ -125,7 +141,9 @@ describe("coalescing", () => {
 });
 
 describe("the properties of a history", () => {
-  const history = fc.array(scenes, { maxLength: 6 }).chain((pastScenes) => scenes.map((present) => pushed(present, pastScenes)));
+  const history = fc
+    .array(scenes, { maxLength: 6 })
+    .chain((pastScenes) => scenes.map((present) => pushed(present, pastScenes)));
 
   it("undo after push gives the previous document back, and redo gives the pushed one again", () => {
     fc.assert(
@@ -152,7 +170,10 @@ describe("the properties of a history", () => {
   it("holds at most the cap, however many are pushed, and every undo lands on a document that was pushed", () => {
     fc.assert(
       fc.property(fc.array(fc.nat({ max: 1000 }), { minLength: 100, maxLength: 108 }), (steps) => {
-        const made = pushed(lit(0), steps.map((step, index) => lit((step + index) / 2000)));
+        const made = pushed(
+          lit(0),
+          steps.map((step, index) => lit((step + index) / 2000)),
+        );
         expect(made.past.length).toBeLessThanOrEqual(HISTORY_CAP);
         const walked: number[] = [];
         for (let at = made; canUndo(at); at = undo(at)) walked.push(level(undo(at)));
@@ -176,34 +197,49 @@ describe("the properties of a history", () => {
   it("keeps only documents: every entry survives a JSON round trip, and so does the whole history", () => {
     fc.assert(
       fc.property(history, (made) => {
-        const clean: SceneHistory = { ...made, past: made.past.map(plain), present: plain(made.present), future: made.future.map(plain) };
+        const clean: SceneHistory = {
+          ...made,
+          past: made.past.map(plain),
+          present: plain(made.present),
+          future: made.future.map(plain),
+        };
         const through: unknown = JSON.parse(JSON.stringify(clean));
         expect(through).toEqual(clean);
-        for (const entry of [...clean.past, clean.present, ...clean.future]) expect(JSON.parse(JSON.stringify(entry))).toEqual(entry);
+        for (const entry of [...clean.past, clean.present, ...clean.future])
+          expect(JSON.parse(JSON.stringify(entry))).toEqual(entry);
       }),
       { numRuns: 20 },
     );
   });
 
-  it.each(currentFixtures)("keeps the %s fixture, and a run of edits of it, as documents a JSON round trip does not change", (name) => {
-    fc.assert(
-      fc.property(fc.gen(), (gen) => {
-        let current = fixtureScene(name);
-        let made = createHistory(current);
-        for (let step = 0; step < 6; step += 1) {
-          const result = gen(editsOf, current).run(current);
-          if (!result.ok) throw new Error(JSON.stringify(result.issues));
-          current = result.scene;
-          made = push(made, current);
-        }
-        made = undo(undo(made));
-        const clean: SceneHistory = { ...made, past: made.past.map(plain), present: plain(made.present), future: made.future.map(plain) };
-        expect(JSON.parse(JSON.stringify(clean))).toEqual(clean);
-        for (const entry of [...made.past, made.present, ...made.future]) expect(parseScene(JSON.parse(toCanonicalJson(entry))).ok).toBe(true);
-      }),
-      { numRuns: 6 },
-    );
-  });
+  it.each(currentFixtures)(
+    "keeps the %s fixture, and a run of edits of it, as documents a JSON round trip does not change",
+    (name) => {
+      fc.assert(
+        fc.property(fc.gen(), (gen) => {
+          let current = fixtureScene(name);
+          let made = createHistory(current);
+          for (let step = 0; step < 6; step += 1) {
+            const result = gen(editsOf, current).run(current);
+            if (!result.ok) throw new Error(JSON.stringify(result.issues));
+            current = result.scene;
+            made = push(made, current);
+          }
+          made = undo(undo(made));
+          const clean: SceneHistory = {
+            ...made,
+            past: made.past.map(plain),
+            present: plain(made.present),
+            future: made.future.map(plain),
+          };
+          expect(JSON.parse(JSON.stringify(clean))).toEqual(clean);
+          for (const entry of [...made.past, made.present, ...made.future])
+            expect(parseScene(JSON.parse(toCanonicalJson(entry))).ok).toBe(true);
+        }),
+        { numRuns: 6 },
+      );
+    },
+  );
 
   it("is a history a check of the round trip would fail if an entry held more than data", () => {
     // The entries the check is for: an object with a method and a class instance are not what JSON gives back.
@@ -211,7 +247,10 @@ describe("the properties of a history", () => {
     Object.defineProperty(withMethod, "keep", { value: () => 1, enumerable: true });
     const held = push(createHistory(fixtureScene("v1")), withMethod);
     expect(JSON.parse(JSON.stringify(held.present))).not.toEqual(held.present);
-    const instance = new (class Holder { readonly scene = fixtureScene("v1"); readonly children = [new Date(0)]; })();
+    const instance = new (class Holder {
+      readonly scene = fixtureScene("v1");
+      readonly children = [new Date(0)];
+    })();
     expect(JSON.parse(JSON.stringify(instance))).not.toEqual(instance);
   });
 

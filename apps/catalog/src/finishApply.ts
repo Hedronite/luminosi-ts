@@ -9,7 +9,9 @@ export interface FinishApplyResult {
   readonly hint?: string;
 }
 
-export function finishChoiceFromSurface(surface: Extract<SceneSurface, { material: string }>): FinishChoice | undefined {
+export function finishChoiceFromSurface(
+  surface: Extract<SceneSurface, { material: string }>,
+): FinishChoice | undefined {
   if (surface.finish === undefined) return undefined;
   const rawId = surface.finish.id;
   if (!isFinishId(rawId)) return undefined;
@@ -33,5 +35,9 @@ export function finishForNode(material: MaterialId, choice: FinishChoice | undef
   if (presets.includes(material)) return { material, finish: choice };
   const next = presets[0];
   if (next === undefined) return { material, finish: choice };
-  return { material: next, finish: choice, hint: `Switched surface to ${materialPreset(next).name} so this finish reads as intended.` };
+  return {
+    material: next,
+    finish: choice,
+    hint: `Switched surface to ${materialPreset(next).name} so this finish reads as intended.`,
+  };
 }

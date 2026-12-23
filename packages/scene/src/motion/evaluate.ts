@@ -6,7 +6,8 @@ import type { Scene, SceneTrack } from "../schema.js";
 /** A value a track can hold: the kinds the schema accepts for a property. */
 export type TrackValue = readonly number[] | number | string | boolean;
 
-const isVec3 = (value: unknown): value is readonly number[] => Array.isArray(value) && value.length === 3 && value.every((one) => typeof one === "number");
+const isVec3 = (value: unknown): value is readonly number[] =>
+  Array.isArray(value) && value.length === 3 && value.every((one) => typeof one === "number");
 
 /**
  * A value read from a document as a track can hold it, or `undefined` when it holds something else: the schema gives
@@ -44,7 +45,8 @@ export function valueAt(track: SceneTrack, time: number, defaultEasing?: string)
     if (raw >= 1) return to;
     const t = ease(raw);
     if (typeof from === "number" && typeof to === "number") return mix(from, to, t);
-    if (isVec3(from) && isVec3(to)) return [mix(from[0] ?? 0, to[0] ?? 0, t), mix(from[1] ?? 0, to[1] ?? 0, t), mix(from[2] ?? 0, to[2] ?? 0, t)];
+    if (isVec3(from) && isVec3(to))
+      return [mix(from[0] ?? 0, to[0] ?? 0, t), mix(from[1] ?? 0, to[1] ?? 0, t), mix(from[2] ?? 0, to[2] ?? 0, t)];
     return from;
   }
   const last = frames[frames.length - 1];

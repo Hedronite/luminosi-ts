@@ -19,7 +19,13 @@
     "catalog#build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/assets/posters/**", "$TURBO_ROOT$/packages/scene/fixtures/**", "$TURBO_ROOT$/e2e/scenes/generated/**", "$TURBO_ROOT$/e2e/scenes/plants/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/assets/posters/**",
+        "$TURBO_ROOT$/packages/scene/fixtures/**",
+        "$TURBO_ROOT$/e2e/scenes/generated/**",
+        "$TURBO_ROOT$/e2e/scenes/plants/**"
+      ]
     },
     // The lumin package carries a copy of the library sources `lumin add` writes, and the repository's credits: both outside its folder.
     "@hedronite/lumin#build": {

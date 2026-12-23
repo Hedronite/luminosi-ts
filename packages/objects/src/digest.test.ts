@@ -59,7 +59,8 @@ function fingerprint(root: Object3D): Fingerprint {
     }
     if (geometry.index !== null) hash.update(Array.from(geometry.index.array).join(","));
     hash.update(JSON.stringify(geometry.groups));
-    for (const material of Array.isArray(node.material) ? node.material : [node.material]) hash.update(`material:${material.type}|${material.name}|`);
+    for (const material of Array.isArray(node.material) ? node.material : [node.material])
+      hash.update(`material:${material.type}|${material.name}|`);
     if (node instanceof InstancedMesh) {
       hash.update(`instances:${String(node.count)}|`);
       add("instanceMatrix", node.instanceMatrix.array);
@@ -71,8 +72,17 @@ function fingerprint(root: Object3D): Fingerprint {
 /** Every object with a draw budget, built the way the budget tool builds it, the dress watch at its default time, and the stored lamp merged. */
 const objects: Readonly<Record<string, () => Object3D>> = {
   "crystal-cluster": () => createCrystalCluster(crystalCluster(showcase.cluster), createMaterial("satin", palette)),
-  "framed-solid": () => createFramedSolid(platonic(showcase.framedSolid.solid, showcase.framedSolid.radius), { faces: createMaterial("glass", palette), edges: createMaterial("metal", { ...palette, metal: palette.accent }) }),
-  "instanced-lattice": () => createLattice(latticePoints({ size: showcase.lattice.size, spacing: showcase.lattice.spacing }), createMaterial("metal", palette), { scale: showcase.lattice.scale }),
+  "framed-solid": () =>
+    createFramedSolid(platonic(showcase.framedSolid.solid, showcase.framedSolid.radius), {
+      faces: createMaterial("glass", palette),
+      edges: createMaterial("metal", { ...palette, metal: palette.accent }),
+    }),
+  "instanced-lattice": () =>
+    createLattice(
+      latticePoints({ size: showcase.lattice.size, spacing: showcase.lattice.spacing }),
+      createMaterial("metal", palette),
+      { scale: showcase.lattice.scale },
+    ),
   "dress-watch": () => createObjectFromSpec(dressWatchSpec(showcase.watch), { palette }),
   "dress-watch-merged": () => createObjectFromSpec(dressWatchSpec(showcase.watch), { palette, merge: "material" }),
   "dress-watch-default-time": () => createObjectFromSpec(dressWatchSpec(), { palette }),
@@ -182,7 +192,13 @@ describe("what the objects draw", () => {
     disposeObject(root);
     expect(structure).toBe(expected.structure);
     expect(Object.keys(sums).sort()).toEqual(Object.keys(expected.sums).sort());
-    const off = Object.entries(expected.sums).flatMap(([key, want]) => want.flatMap((value, i) => (close(value, sums[key]?.[i] ?? Number.NaN) ? [] : [`${key}[${String(i)}] ${String(value)} → ${String(sums[key]?.[i])}`])));
+    const off = Object.entries(expected.sums).flatMap(([key, want]) =>
+      want.flatMap((value, i) =>
+        close(value, sums[key]?.[i] ?? Number.NaN)
+          ? []
+          : [`${key}[${String(i)}] ${String(value)} → ${String(sums[key]?.[i])}`],
+      ),
+    );
     expect(off).toEqual([]);
   });
 });

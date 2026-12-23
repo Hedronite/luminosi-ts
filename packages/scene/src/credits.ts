@@ -3,14 +3,19 @@ import type { RefKind, Resolve } from "./refs.js";
 import type { Scene } from "./schema.js";
 
 /** A row of a table by an id that may be any text: an id such as `constructor` is a key, never a name the table's prototype has. */
-const row = <T>(table: Readonly<Record<string, T>>, id: string): T | undefined => (Object.hasOwn(table, id) ? table[id] : undefined);
+const row = <T>(table: Readonly<Record<string, T>>, id: string): T | undefined =>
+  Object.hasOwn(table, id) ? table[id] : undefined;
 
 /**
  * The credit of an asset that came from vendored work: its origin says how it stands to the work (ported, adopted, inspired by) and
  * which file it came from, and the generated table says what the work is, where it lives, at what pin, under which license and whose it is.
  * An asset with no origin, or whose vendor has no entry, has none.
  */
-export function assetCredit(asset: { readonly id: string; readonly kind: AssetKind; readonly origin?: AssetOrigin | undefined }): Credit | undefined {
+export function assetCredit(asset: {
+  readonly id: string;
+  readonly kind: AssetKind;
+  readonly origin?: AssetOrigin | undefined;
+}): Credit | undefined {
   const { origin } = asset;
   const work = origin === undefined ? undefined : row(vendorCredits, origin.vendor);
   if (origin === undefined || work === undefined) return undefined;

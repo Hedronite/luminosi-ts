@@ -54,6 +54,8 @@ describe("validate's sizes", () => {
       "apps/site/dist/docs/index.html": page("/_astro/docs.js"),
       "apps/site/dist/_astro/docs.js": "export const d = 1;",
     });
-    expect(unmeasuredProblems(root)).toEqual(["apps/site/dist/_astro/docs.js: a page reaches it and no budget line counts it"]);
+    expect(unmeasuredProblems(root)).toEqual([
+      "apps/site/dist/_astro/docs.js: a page reaches it and no budget line counts it",
+    ]);
   });
 });

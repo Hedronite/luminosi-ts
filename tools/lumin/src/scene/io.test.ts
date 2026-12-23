@@ -1,12 +1,31 @@
 import { spawnSync } from "node:child_process";
-import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { root } from "../commands.js";
 import type { Envelope } from "../envelope.js";
-import { closestIds, diskFiles, jsonSyntaxError, lineAndColumn, MAX_DOCUMENT_BYTES, nodeContext, parseText, writeBytesInFolder, type Context } from "./io.js";
+import {
+  closestIds,
+  diskFiles,
+  jsonSyntaxError,
+  lineAndColumn,
+  MAX_DOCUMENT_BYTES,
+  nodeContext,
+  parseText,
+  writeBytesInFolder,
+  type Context,
+} from "./io.js";
 import { operationNamed } from "./table.js";
 
 const ctx = await nodeContext();
@@ -16,7 +35,8 @@ afterAll(() => {
 });
 
 const fixture = (name: string): string => join(root, "packages/scene/fixtures", `${name}.json`);
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 const objectOf = (text: string): Record<string, unknown> => {
   const parsed: unknown = JSON.parse(text);
   if (!isRecord(parsed)) throw new Error("not an object");
@@ -44,7 +64,9 @@ describe("a document reads the same from a path, from stdin and inline", () => {
   });
 
   it("and an invalid one reports the same issues by each way in", async () => {
-    const text = readFileSync(fixture("primitives-in-materials"), "utf8").replace('"platonic-cube"', '"platonic-cub"').replace('"look": "neutral"', '"look": "neutrl"');
+    const text = readFileSync(fixture("primitives-in-materials"), "utf8")
+      .replace('"platonic-cube"', '"platonic-cub"')
+      .replace('"look": "neutral"', '"look": "neutrl"');
     const path = join(scratch, "invalid.json");
     writeFileSync(path, text);
     const byPath = await validate(path);
@@ -120,9 +142,17 @@ describe("JSON that is not JSON says where", () => {
       }
     };
     fc.assert(
-      fc.property(fc.oneof(fc.string(), fc.json(), fc.json().map((text) => text.slice(0, -1)), fc.json().map((text) => `${text.slice(0, 1)} ${text.slice(1)}x`)), (text) => {
-        expect(jsonSyntaxError(text) === undefined).toBe(parses(text));
-      }),
+      fc.property(
+        fc.oneof(
+          fc.string(),
+          fc.json(),
+          fc.json().map((text) => text.slice(0, -1)),
+          fc.json().map((text) => `${text.slice(0, 1)} ${text.slice(1)}x`),
+        ),
+        (text) => {
+          expect(jsonSyntaxError(text) === undefined).toBe(parses(text));
+        },
+      ),
       { numRuns: 300 },
     );
   });
@@ -142,7 +172,11 @@ describe("what is not a scene document", () => {
   ])("%s is invalid at the root, not a throw", async (_name, text) => {
     const path = join(scratch, "not-an-object.json");
     writeFileSync(path, text);
-    expect(await validate(path)).toMatchObject({ ok: false, kind: "invalid", data: { valid: false, issues: [{ path: [], code: "wrong-type" }] } });
+    expect(await validate(path)).toMatchObject({
+      ok: false,
+      kind: "invalid",
+      data: { valid: false, issues: [{ path: [], code: "wrong-type" }] },
+    });
   });
 
   it("a byte order mark is not part of the text", async () => {
@@ -166,7 +200,11 @@ describe("what is not a scene document", () => {
 
   it("a version that is not this one is named, with the version it declared", async () => {
     const future = { ...inlineOf(fixture("v1")), version: 5 };
-    expect(await validate(future)).toMatchObject({ ok: false, kind: "invalid", data: { valid: false, version: 5, issues: [{ path: ["version"], code: "unsupported-version" }] } });
+    expect(await validate(future)).toMatchObject({
+      ok: false,
+      kind: "invalid",
+      data: { valid: false, version: 5, issues: [{ path: ["version"], code: "unsupported-version" }] },
+    });
   });
 });
 
@@ -181,7 +219,10 @@ describe("writing", () => {
   });
 
   it("does not make a folder", () => {
-    expect(diskFiles.write(join(scratch, "missing-folder", "out.json"), "x", false)).toMatchObject({ ok: false, failure: { kind: "failed" } });
+    expect(diskFiles.write(join(scratch, "missing-folder", "out.json"), "x", false)).toMatchObject({
+      ok: false,
+      failure: { kind: "failed" },
+    });
     mkdirSync(join(scratch, "made"));
     expect(diskFiles.write(join(scratch, "made", "out.json"), "x", false).ok).toBe(true);
   });
@@ -196,7 +237,10 @@ describe("writing bytes", () => {
     const path = join(at, "out.png");
     expect(diskFiles.writeBytes(path, png, false)).toEqual({ ok: true, value: png.length });
     expect(readFileSync(path)).toEqual(Buffer.from(png));
-    expect(diskFiles.writeBytes(path, Uint8Array.from([1]), false)).toMatchObject({ ok: false, failure: { kind: "exists" } });
+    expect(diskFiles.writeBytes(path, Uint8Array.from([1]), false)).toMatchObject({
+      ok: false,
+      failure: { kind: "exists" },
+    });
     expect(readFileSync(path)).toEqual(Buffer.from(png));
     expect(diskFiles.writeBytes(path, Uint8Array.from([9, 9]), true)).toEqual({ ok: true, value: 2 });
     expect(readFileSync(path)).toEqual(Buffer.from([9, 9]));
@@ -214,14 +258,23 @@ describe("writing bytes", () => {
   it("says so when the folder cannot be made, and leaves nothing behind", () => {
     const at = dir();
     writeFileSync(join(at, "file"), "x");
-    expect(diskFiles.writeBytes(join(at, "file", "out.png"), png, false)).toMatchObject({ ok: false, failure: { kind: "failed", error: "the folder for that file could not be made" } });
+    expect(diskFiles.writeBytes(join(at, "file", "out.png"), png, false)).toMatchObject({
+      ok: false,
+      failure: { kind: "failed", error: "the folder for that file could not be made" },
+    });
     expect(readdirSync(at)).toEqual(["file"]);
   });
 
   it("writeBytesInFolder (what an MCP root's files use) never makes a folder, and leaves nothing behind when it cannot write", () => {
     const at = dir();
-    expect(writeBytesInFolder(join(at, "missing", "out.png"), png, false)).toMatchObject({ ok: false, failure: { kind: "failed", error: "the folder for that file does not exist" } });
-    expect(writeBytesInFolder(join(at, "missing", "out.png"), png, true)).toMatchObject({ ok: false, failure: { kind: "failed" } });
+    expect(writeBytesInFolder(join(at, "missing", "out.png"), png, false)).toMatchObject({
+      ok: false,
+      failure: { kind: "failed", error: "the folder for that file does not exist" },
+    });
+    expect(writeBytesInFolder(join(at, "missing", "out.png"), png, true)).toMatchObject({
+      ok: false,
+      failure: { kind: "failed" },
+    });
     expect(readdirSync(at)).toEqual([]);
   });
 
@@ -231,8 +284,14 @@ describe("writing bytes", () => {
     writeFileSync(target, "untouched");
     symlinkSync(target, join(at, "link.png"));
     symlinkSync(join(at, "nowhere.txt"), join(at, "dangling.png"));
-    expect(diskFiles.writeBytes(join(at, "link.png"), png, false)).toMatchObject({ ok: false, failure: { kind: "exists" } });
-    expect(diskFiles.writeBytes(join(at, "dangling.png"), png, false)).toMatchObject({ ok: false, failure: { kind: "exists" } });
+    expect(diskFiles.writeBytes(join(at, "link.png"), png, false)).toMatchObject({
+      ok: false,
+      failure: { kind: "exists" },
+    });
+    expect(diskFiles.writeBytes(join(at, "dangling.png"), png, false)).toMatchObject({
+      ok: false,
+      failure: { kind: "exists" },
+    });
     expect(readFileSync(target, "utf8")).toBe("untouched");
     expect(readdirSync(at).sort()).toEqual(["dangling.png", "link.png", "target.txt"]);
   });

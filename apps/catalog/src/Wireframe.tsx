@@ -25,7 +25,15 @@ export function Wireframe({ shape, size }: { readonly shape: Polyhedron; readonl
     });
   }
   return (
-    <svg width={size} height={size} viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round">
+    <svg
+      width={size}
+      height={size}
+      viewBox="-1.2 -1.2 2.4 2.4"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+    >
       {edges(shape).map(([i, j]) => {
         const [a, b] = [at(i), at(j)];
         const visible = facing.get(`${String(i)}-${String(j)}`) ?? true;

@@ -50,7 +50,9 @@ async function expectLooksInPlace(page: Page, host: Locator, looks: readonly str
     const frames = await number(host, "data-frames");
     await page.getByLabel("Look").selectOption(look);
     await expect(page.locator("html")).toHaveAttribute("data-preset", look);
-    await expect.poll(async () => number(host, "data-frames"), { message: `a frame after ${look}` }).toBeGreaterThan(frames);
+    await expect
+      .poll(async () => number(host, "data-frames"), { message: `a frame after ${look}` })
+      .toBeGreaterThan(frames);
     await page.waitForTimeout(600);
     expect(await number(host, "data-gpu-geometries"), `geometries after ${look}`).toBe(geometries);
     expect(await number(host, "data-programs"), `programs after ${look}`).toBe(programs);
@@ -63,7 +65,9 @@ async function expectLooksInPlace(page: Page, host: Locator, looks: readonly str
 
 const looks = ["hedronite", "tokyo-night", "hedron-light"] as const;
 
-test("the playground keeps its geometry and programs across looks: solids, the watch, a surface shader and the print effects", async ({ page }) => {
+test("the playground keeps its geometry and programs across looks: solids, the watch, a surface shader and the print effects", async ({
+  page,
+}) => {
   await page.goto("/?view=playground");
   const scene = page.getByRole("list", { name: "Scene" }).getByRole("listitem");
   await expect(scene).toHaveCount(3);
@@ -120,7 +124,13 @@ test("the Effects stage recolors its subject and prints in place", async ({ page
 type SceneColor = "base" | "accent" | "metal" | "glass";
 
 /** Which scene color each material preset on these stages takes. */
-const materialColor = { matte: "base", ceramic: "base", satin: "accent", metal: "metal", glass: "glass" } as const satisfies Record<string, SceneColor>;
+const materialColor = {
+  matte: "base",
+  ceramic: "base",
+  satin: "accent",
+  metal: "metal",
+  glass: "glass",
+} as const satisfies Record<string, SceneColor>;
 
 /** A light by its three.js type and the lighting token it takes; a hemisphere light takes a second one for the ground. */
 type LightToken = readonly [type: string, color: SceneLightRole, ground?: SceneLightRole];
@@ -171,7 +181,8 @@ async function watchScenes(page: Page): Promise<void> {
  */
 const colorsOn = (page: Page, holding?: string): Promise<Colors> =>
   page.evaluate((name) => {
-    const get = (target: unknown, key: string): unknown => (typeof target === "object" && target !== null ? Reflect.get(target, key) : undefined);
+    const get = (target: unknown, key: string): unknown =>
+      typeof target === "object" && target !== null ? Reflect.get(target, key) : undefined;
     const call = (target: unknown, key: string, ...args: readonly unknown[]): unknown => {
       const method = get(target, key);
       return typeof method === "function" ? Reflect.apply(method, target, args) : undefined;
@@ -187,7 +198,8 @@ const colorsOn = (page: Page, holding?: string): Promise<Colors> =>
         const id = String(get(node, "uuid"));
         if (get(node, "isLight") === true) {
           const ground = get(node, "groundColor");
-          const color = ground === undefined ? hex(get(node, "color")) : `${hex(get(node, "color"))} over ${hex(ground)}`;
+          const color =
+            ground === undefined ? hex(get(node, "color")) : `${hex(get(node, "color"))} over ${hex(ground)}`;
           lights.set(id, { id, what: String(get(node, "type")), color });
         } else if (get(node, "isMesh") === true) {
           const material = get(node, "material");
@@ -200,12 +212,17 @@ const colorsOn = (page: Page, holding?: string): Promise<Colors> =>
   }, holding ?? null);
 
 /** What a stage's lights and materials should read under look `id`, as `what color`, in the order the stage adds them. */
-function tokensFor(id: string, stage: Lit): { readonly lights: readonly string[]; readonly materials: readonly string[] } {
+function tokensFor(
+  id: string,
+  stage: Lit,
+): { readonly lights: readonly string[]; readonly materials: readonly string[] } {
   const preset = presets.find((each) => each.id === id);
   if (preset === undefined) throw new Error(`no look "${id}"`);
   const lighting = sceneLighting(preset.scene);
   return {
-    lights: stage.lights.map(([type, role, ground]) => `${type} ${lighting[role]}${ground === undefined ? "" : ` over ${lighting[ground]}`}`.toLowerCase()),
+    lights: stage.lights.map(([type, role, ground]) =>
+      `${type} ${lighting[role]}${ground === undefined ? "" : ` over ${lighting[ground]}`}`.toLowerCase(),
+    ),
     materials: stage.materials.map((token) => {
       const [name, takes] = typeof token === "string" ? [token, materialColor[token]] : token;
       return `${name} ${preset.scene[takes]}`.toLowerCase();
@@ -213,32 +230,61 @@ function tokensFor(id: string, stage: Lit): { readonly lights: readonly string[]
   };
 }
 
-const read = (painted: readonly Painted[]): string[] => painted.map(({ what, color }) => `${what} ${color}`.toLowerCase());
-const ids = (colors: Colors): readonly (readonly string[])[] => [colors.lights.map((light) => light.id), colors.materials.map((material) => material.id)];
+const read = (painted: readonly Painted[]): string[] =>
+  painted.map(({ what, color }) => `${what} ${color}`.toLowerCase());
+const ids = (colors: Colors): readonly (readonly string[])[] => [
+  colors.lights.map((light) => light.id),
+  colors.materials.map((material) => material.id),
+];
 
 /**
  * Takes a stage from the neutral look through three others and back. After each, every light and material reads that
  * look's tokens, they are the same objects as before (`uuid`), and the stage has built nothing more (`data-builds`).
  */
-async function expectLightsAndMaterialsInPlace(page: Page, host: Locator, stage: Lit, pick: (look: string) => Promise<void>): Promise<void> {
+async function expectLightsAndMaterialsInPlace(
+  page: Page,
+  host: Locator,
+  stage: Lit,
+  pick: (look: string) => Promise<void>,
+): Promise<void> {
   const looks = ["hedronite", "tokyo-night", "hedron-light", "neutral"];
   // The check says something only if every light and every material takes another color somewhere along the way.
   const wanted = ["neutral", ...looks].map((look) => tokensFor(look, stage));
-  for (const index of stage.lights.keys()) expect(new Set(wanted.map((each) => each.lights[index])).size, `light ${String(index)} differs between looks`).toBeGreaterThan(1);
-  for (const index of stage.materials.keys()) expect(new Set(wanted.map((each) => each.materials[index])).size, `material ${String(index)} differs between looks`).toBeGreaterThan(1);
+  for (const index of stage.lights.keys())
+    expect(
+      new Set(wanted.map((each) => each.lights[index])).size,
+      `light ${String(index)} differs between looks`,
+    ).toBeGreaterThan(1);
+  for (const index of stage.materials.keys())
+    expect(
+      new Set(wanted.map((each) => each.materials[index])).size,
+      `material ${String(index)} differs between looks`,
+    ).toBeGreaterThan(1);
 
   await expect(host).toHaveAttribute("data-frames", /^[1-9]\d*$/, { timeout: 20_000 });
   const built = await settledBuilds(host);
-  await expect.poll(async () => read((await colorsOn(page, stage.holding)).lights), { message: "lights in the neutral look" }).toEqual(tokensFor("neutral", stage).lights);
-  await expect.poll(async () => read((await colorsOn(page, stage.holding)).materials), { message: "materials in the neutral look" }).toEqual(tokensFor("neutral", stage).materials);
+  await expect
+    .poll(async () => read((await colorsOn(page, stage.holding)).lights), { message: "lights in the neutral look" })
+    .toEqual(tokensFor("neutral", stage).lights);
+  await expect
+    .poll(async () => read((await colorsOn(page, stage.holding)).materials), {
+      message: "materials in the neutral look",
+    })
+    .toEqual(tokensFor("neutral", stage).materials);
   const first = ids(await colorsOn(page, stage.holding));
   await looks.reduce<Promise<void>>(async (before, look) => {
     await before;
     const frames = await number(host, "data-frames");
     await pick(look);
-    await expect.poll(async () => read((await colorsOn(page, stage.holding)).lights), { message: `lights under ${look}` }).toEqual(tokensFor(look, stage).lights);
-    await expect.poll(async () => read((await colorsOn(page, stage.holding)).materials), { message: `materials under ${look}` }).toEqual(tokensFor(look, stage).materials);
-    await expect.poll(async () => number(host, "data-frames"), { message: `a frame after ${look}` }).toBeGreaterThan(frames);
+    await expect
+      .poll(async () => read((await colorsOn(page, stage.holding)).lights), { message: `lights under ${look}` })
+      .toEqual(tokensFor(look, stage).lights);
+    await expect
+      .poll(async () => read((await colorsOn(page, stage.holding)).materials), { message: `materials under ${look}` })
+      .toEqual(tokensFor(look, stage).materials);
+    await expect
+      .poll(async () => number(host, "data-frames"), { message: `a frame after ${look}` })
+      .toBeGreaterThan(frames);
     expect(ids(await colorsOn(page, stage.holding)), `the same lights and materials under ${look}`).toEqual(first);
     expect(await builds(host), `builds after ${look}`).toBe(built);
   }, Promise.resolve());
@@ -258,7 +304,9 @@ const kits: readonly (Lit & { readonly asset: string; readonly name: string })[]
 ];
 
 for (const kit of kits) {
-  test(`the catalog's ${kit.name} scene takes each look's tokens in its lights and materials, with no rebuild`, async ({ page }) => {
+  test(`the catalog's ${kit.name} scene takes each look's tokens in its lights and materials, with no rebuild`, async ({
+    page,
+  }) => {
     await watchScenes(page);
     await page.goto(`/?asset=${kit.asset}`);
     const host = page.getByRole("dialog", { name: kit.name }).getByTestId("viewport");
@@ -269,30 +317,43 @@ for (const kit of kits) {
   });
 }
 
-test("the playground's scene takes each look's tokens in its lights and materials, with no rebuild", async ({ page }) => {
+test("the playground's scene takes each look's tokens in its lights and materials, with no rebuild", async ({
+  page,
+}) => {
   await watchScenes(page);
   await page.goto("/?view=playground");
   await expect(page.getByRole("list", { name: "Scene" }).getByRole("listitem")).toHaveCount(3);
   // The starting scene: a satin cube, a framed solid with glass faces and metal edges in the accent, and a metal octahedron.
   // The material lineup below it is another stage, under the neutral studio rig: `scene` names the root of the document's own.
-  const stage: Lit = { lights: threePoint, materials: ["satin", "glass", ["metal", "accent"], "metal"], holding: "scene" };
+  const stage: Lit = {
+    lights: threePoint,
+    materials: ["satin", "glass", ["metal", "accent"], "metal"],
+    holding: "scene",
+  };
   await expectLightsAndMaterialsInPlace(page, page.getByTestId("playground-viewport"), stage, async (look) => {
     await page.getByLabel("Look").selectOption(look);
     await expect(page.locator("html")).toHaveAttribute("data-preset", look);
   });
 });
 
-test("the site's scene element takes each look's tokens in its lights and materials, with no rebuild", async ({ page }) => {
+test("the site's scene element takes each look's tokens in its lights and materials, with no rebuild", async ({
+  page,
+}) => {
   await watchScenes(page);
   await page.goto(process.env["E2E_SITE_URL"] ?? "http://localhost:4174");
   const host = page.getByTestId("island").locator("lts-scene");
   await host.scrollIntoViewIfNeeded();
   await expect(host).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
-  await expectLightsAndMaterialsInPlace(page, host, { lights: threePoint, materials: ["metal", "glass", "satin"] }, async (look) => {
-    // The page has no picker of its own: its look is `data-preset` on the root, which its script mirrors onto the element.
-    await page.evaluate((id) => {
-      document.documentElement.dataset["preset"] = id;
-    }, look);
-    await expect(host).toHaveAttribute("look", look);
-  });
+  await expectLightsAndMaterialsInPlace(
+    page,
+    host,
+    { lights: threePoint, materials: ["metal", "glass", "satin"] },
+    async (look) => {
+      // The page has no picker of its own: its look is `data-preset` on the root, which its script mirrors onto the element.
+      await page.evaluate((id) => {
+        document.documentElement.dataset["preset"] = id;
+      }, look);
+      await expect(host).toHaveAttribute("look", look);
+    },
+  );
 });

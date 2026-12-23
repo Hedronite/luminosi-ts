@@ -9,7 +9,17 @@ import { applyPalette, createMaterial } from "./three.js";
 describe("material presets", () => {
   it.each(materialIds)("%s has physical values in range", (id) => {
     const preset = materialPreset(id);
-    const unit = [preset.roughness, preset.metalness, preset.clearcoat ?? 0, preset.clearcoatRoughness ?? 0, preset.transmission ?? 0, preset.sheen ?? 0, preset.sheenRoughness ?? 0, preset.iridescence ?? 0, preset.specularIntensity ?? 1];
+    const unit = [
+      preset.roughness,
+      preset.metalness,
+      preset.clearcoat ?? 0,
+      preset.clearcoatRoughness ?? 0,
+      preset.transmission ?? 0,
+      preset.sheen ?? 0,
+      preset.sheenRoughness ?? 0,
+      preset.iridescence ?? 0,
+      preset.specularIntensity ?? 1,
+    ];
     for (const value of unit) {
       expect(value).toBeGreaterThanOrEqual(0);
       expect(value).toBeLessThanOrEqual(1);
@@ -92,7 +102,10 @@ describe("createMaterial", () => {
 });
 
 describe("applyPalette", () => {
-  const colorsOf = (material: MeshPhysicalMaterial) => [material.color, material.attenuationColor, material.emissive, material.sheenColor].map((color) => color.getHexString());
+  const colorsOf = (material: MeshPhysicalMaterial) =>
+    [material.color, material.attenuationColor, material.emissive, material.sheenColor].map((color) =>
+      color.getHexString(),
+    );
 
   it.each(materialIds)("%s: recolored from one look to another, it equals one made in the second look", (id) => {
     for (const from of presets) {
@@ -107,10 +120,22 @@ describe("applyPalette", () => {
   it("recolors every look from every other, with the same values as making it new, and leaves what is not a color alone", () => {
     for (const to of presets) {
       const material = createMaterial("glass", neutral.scene);
-      const before = [material.roughness, material.transmission, material.ior, material.thickness, material.attenuationDistance];
+      const before = [
+        material.roughness,
+        material.transmission,
+        material.ior,
+        material.thickness,
+        material.attenuationDistance,
+      ];
       applyPalette(material, to.scene);
       expect(colorsOf(material)).toEqual(colorsOf(createMaterial("glass", to.scene)));
-      expect([material.roughness, material.transmission, material.ior, material.thickness, material.attenuationDistance]).toEqual(before);
+      expect([
+        material.roughness,
+        material.transmission,
+        material.ior,
+        material.thickness,
+        material.attenuationDistance,
+      ]).toEqual(before);
     }
   });
 
@@ -127,7 +152,11 @@ describe("applyPalette", () => {
     const pair = [createMaterial("metal", neutral.scene), createMaterial("glass", neutral.scene)];
     const stranger = new MeshStandardMaterial({ color: "#123456" });
     const group = new Group();
-    group.add(new Mesh(new BoxGeometry(), own), new Mesh(new BoxGeometry(), pair), new Mesh(new BoxGeometry(), stranger));
+    group.add(
+      new Mesh(new BoxGeometry(), own),
+      new Mesh(new BoxGeometry(), pair),
+      new Mesh(new BoxGeometry(), stranger),
+    );
     applyPalette(group, hedronite.scene);
     expect(own.color.equals(new Color(hedronite.scene[materialPreset("satin").color]))).toBe(true);
     expect(pair[0]?.color.equals(new Color(hedronite.scene[materialPreset("metal").color]))).toBe(true);

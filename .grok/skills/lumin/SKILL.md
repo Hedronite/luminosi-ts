@@ -23,7 +23,6 @@ nu lumin.nu budgets                                          # pipeline output v
 nu lumin.nu boundaries [--package objects]                   # import rules from .dependency-cruiser.cjs
 ```
 
-
 `tokens export` and `tokens import` read and write look presets through `@hedronite/lts-tokens/interchange` (DTCG or Figma Variables JSON). The input file on import is **never** modified; use `--out` only for a new path (refuses if it exists or equals the input).
 
 ```bash
@@ -34,7 +33,7 @@ bun tools/lumin/src/cli.ts tokens export --look neutral --format dtcg
 bun tools/lumin/src/cli.ts tokens import FILE --format dtcg --id SLUG --name NAME [--dry-run] [--strict] [--out FILE]
 ```
 
-Export with `--out` refuses when the file already exists. Export without `--out` includes `data.document`; with `--out`, `data` holds `lookId`, `format`, `bytes`, `written` only. Import success returns the full `data.preset`, `contrast`, `adjustments`, `format`, `source`, `written`, `dryRun`. 
+Export with `--out` refuses when the file already exists. Export without `--out` includes `data.document`; with `--out`, `data` holds `lookId`, `format`, `bytes`, `written` only. Import success returns the full `data.preset`, `contrast`, `adjustments`, `format`, `source`, `written`, `dryRun`.
 
 `add` copies a registered asset's source, its smoke test, and merged credits into a consumer tree (`--dir`). Dry-run plans only; without `--force`, existing source or test paths fail with `kind: exists`. Credits merge idempotently.
 

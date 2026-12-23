@@ -5,8 +5,8 @@ Every asset the LuminosiTS packages ship, registered in one place, with the sear
 ```ts
 import { loadRegistry, filterAssets, rankAssets, snippetsFor } from "@hedronite/lts-registry";
 
-const registry = loadRegistry();                         // every package's manifest; throws if an id is used twice
-rankAssets(registry.list(), "glass");                    // ranked matches for a query
+const registry = loadRegistry(); // every package's manifest; throws if an id is used twice
+rankAssets(registry.list(), "glass"); // ranked matches for a query
 filterAssets(registry.list(), { text: "arrow", kind: "icon" });
 ```
 

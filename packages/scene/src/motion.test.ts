@@ -51,7 +51,14 @@ describe("a track's value at a moment", () => {
     expect(spanOf(rise)).toBe(1);
   });
   it("holds a value with no midway point, which is a stepped keyframe", () => {
-    const stepped: SceneTrack = { id: "ink", target: `node.${NODE}.surface.params.bands`, keyframes: [{ time: 0, value: "a" }, { time: 1, value: "b" }] };
+    const stepped: SceneTrack = {
+      id: "ink",
+      target: `node.${NODE}.surface.params.bands`,
+      keyframes: [
+        { time: 0, value: "a" },
+        { time: 1, value: "b" },
+      ],
+    };
     expect(valueAt(stepped, 0.4)).toBe("a");
     expect(valueAt(stepped, 1)).toBe("b");
   });
@@ -81,7 +88,14 @@ describe("the scroll conductor", () => {
     expect(state.smooth).toBe(state.progress);
   });
   it("measures anchors from section offsets, rising", () => {
-    const measured = anchorsOf([{ offsetTop: 0, offsetHeight: 400 }, { offsetTop: 400, offsetHeight: 600 }], 800, 2000);
+    const measured = anchorsOf(
+      [
+        { offsetTop: 0, offsetHeight: 400 },
+        { offsetTop: 400, offsetHeight: 600 },
+      ],
+      800,
+      2000,
+    );
     expect(measured[0]).toBe(0);
     expect(measured[1]).toBeGreaterThan(0);
   });
@@ -165,7 +179,10 @@ describe("the runtime", () => {
     const spin: SceneTrack = {
       id: "spin",
       target: `node.${NODE}.rotation`,
-      keyframes: [{ time: 0, value: [0, 0, 0], easing: "linear" }, { time: 4, value: [0, Math.PI * 2, 0], easing: "linear" }],
+      keyframes: [
+        { time: 0, value: [0, 0, 0], easing: "linear" },
+        { time: 4, value: [0, Math.PI * 2, 0], easing: "linear" },
+      ],
       driver: "time",
       trigger: "load",
     };
@@ -260,7 +277,15 @@ describe("the runtime's triggers and drivers", () => {
   });
 
   it("maps the pointer over the track's span both ways, and reports nothing when the pointer is still", () => {
-    const leaning = climb({ id: "lean", driver: "pointer", trigger: "load", keyframes: [{ time: 0, value: [0, 0, 0], easing: "linear" }, { time: 2, value: [0, 8, 0], easing: "linear" }] });
+    const leaning = climb({
+      id: "lean",
+      driver: "pointer",
+      trigger: "load",
+      keyframes: [
+        { time: 0, value: [0, 0, 0], easing: "linear" },
+        { time: 2, value: [0, 8, 0], easing: "linear" },
+      ],
+    });
     const motion = createMotion(base([leaning], rest));
     motion.step(0.1);
     expect(yOf(motion)).toBe(0);
@@ -275,8 +300,23 @@ describe("the runtime's triggers and drivers", () => {
   });
 
   it("holds every driver at its rest value under reduced motion, the scroll and the pointer among them", () => {
-    const motion = createMotion(base([climb({ id: "sweep", driver: "scroll", trigger: "scroll-scrub" }), climb({ id: "lean", driver: "pointer" }), climb({ id: "lift", trigger: "hover" })], rest), { reducedMotion: true });
-    const frame = motion.step(1, { scroll: { progress: 0.5, smooth: 0.5, direction: 1 }, pointer: { x: 1, y: 0 }, hovered: true, inView: true });
+    const motion = createMotion(
+      base(
+        [
+          climb({ id: "sweep", driver: "scroll", trigger: "scroll-scrub" }),
+          climb({ id: "lean", driver: "pointer" }),
+          climb({ id: "lift", trigger: "hover" }),
+        ],
+        rest,
+      ),
+      { reducedMotion: true },
+    );
+    const frame = motion.step(1, {
+      scroll: { progress: 0.5, smooth: 0.5, direction: 1 },
+      pointer: { x: 1, y: 0 },
+      hovered: true,
+      inView: true,
+    });
     expect(frame.changed).toBe(false);
     expect(yOf(motion)).toBe(0);
     expect(motion.moving).toBe(false);
