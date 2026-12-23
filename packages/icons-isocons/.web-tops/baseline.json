@@ -1,0 +1,25 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-icons-isocons": {
+      "lines_found": 9662,
+      "lines_hit": 9662
+    }
+  },
+  "crap": {},
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-icons-isocons",
+    "root": "packages/icons-isocons"
+  }
+}

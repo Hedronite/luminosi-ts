@@ -1,0 +1,586 @@
+{
+  "census": {
+    "eslint-disable": {
+      "count": 15,
+      "fingerprints": [
+        "fp1:0a5451149c3536af",
+        "fp1:0a585731b87dd3a5",
+        "fp1:107274adeab4cb60",
+        "fp1:164f6fa0cf7f354e",
+        "fp1:3b33910084502374",
+        "fp1:52a2e40da2067798",
+        "fp1:6703367f0ed267d2",
+        "fp1:6bdbb7131ca03f03",
+        "fp1:78a17ba480f1fb13",
+        "fp1:7bd1dc11357b01d8",
+        "fp1:80074ae9e99ec2fc",
+        "fp1:ab5977ebe3115661",
+        "fp1:ac7215dca4249be4",
+        "fp1:ddd423109db0005b",
+        "fp1:fcd1ed2b918e03ec"
+      ]
+    },
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "tool-vendor": {
+      "lines_found": 755,
+      "lines_hit": 519
+    }
+  },
+  "crap": {
+    "src/fetch.ts::FetchError.constructor": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/fetch.ts::Reader.#more": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/fetch.ts::Reader.atEnd": {
+      "complexity": 3,
+      "coverage": 0.75,
+      "crap": 3.1406
+    },
+    "src/fetch.ts::Reader.constructor": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/fetch.ts::Reader.drain": {
+      "complexity": 2,
+      "coverage": 0.6,
+      "crap": 2.256
+    },
+    "src/fetch.ts::Reader.skip": {
+      "complexity": 6,
+      "coverage": 0.8462,
+      "crap": 6.1311
+    },
+    "src/fetch.ts::Reader.take": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/fetch.ts::checkSafe": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/fetch.ts::copyOverlay": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/fetch.ts::downloadArchive": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/fetch.ts::extract": {
+      "complexity": 11,
+      "coverage": 0.9643,
+      "crap": 11.0055
+    },
+    "src/fetch.ts::fetchFolder": {
+      "complexity": 4,
+      "coverage": 0.96,
+      "crap": 4.001
+    },
+    "src/fetch.ts::inRepository": {
+      "complexity": 5,
+      "coverage": 0.7143,
+      "crap": 5.5831
+    },
+    "src/fetch.ts::kindOf": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/fetch.ts::numberIn": {
+      "complexity": 5,
+      "coverage": 0.4167,
+      "crap": 9.9624
+    },
+    "src/fetch.ts::paxRecords": {
+      "complexity": 7,
+      "coverage": 0.9231,
+      "crap": 7.0223
+    },
+    "src/fetch.ts::readTar": {
+      "complexity": 28,
+      "coverage": 0.9153,
+      "crap": 28.4772
+    },
+    "src/fetch.ts::tallyOf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/fetch.ts::text": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/fetch.ts::verifyFolder": {
+      "complexity": 4,
+      "coverage": 0.9,
+      "crap": 4.016
+    },
+    "src/hershey.ts::header": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/hershey.ts::hersheyModules": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/hershey.ts::maximaOf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/hershey.ts::parseJhf": {
+      "complexity": 9,
+      "coverage": 0.9091,
+      "crap": 9.0609
+    },
+    "src/hershey.ts::simplexGlyphs": {
+      "complexity": 9,
+      "coverage": 0.8462,
+      "crap": 9.2949
+    },
+    "src/hershey.ts::strokesOf": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/hershey.ts::turn": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/parse.ts::firstUrl": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/parse.ts::humanize": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/parse.ts::parseCredit": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/parse.ts::parseDemoReadme": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/parse.ts::parseFrontMatter": {
+      "complexity": 5,
+      "coverage": 0.9091,
+      "crap": 5.0188
+    },
+    "src/parse.ts::pinText": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/parse.ts::plainLicense": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/parse.ts::requirePin": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/parse.ts::sourcePins": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/parse.ts::vendorCreditLine": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/pin.ts::<module>~1": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/pin.ts::<module>~2": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/pin.ts::<module>~3": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/pin.ts::<module>~4": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/pin.ts::archiveUrl": {
+      "complexity": 2,
+      "coverage": 0.75,
+      "crap": 2.0625
+    },
+    "src/pin.ts::digestOf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/pin.ts::filesUnder": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/pin.ts::globExpression": {
+      "complexity": 10,
+      "coverage": 1,
+      "crap": 10
+    },
+    "src/pin.ts::hashed": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/pin.ts::isLicenseBearing": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/pin.ts::keeps": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/pin.ts::matchesGlob": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/pin.ts::parsePin": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/pin.ts::pinFile": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/pin.ts::provenanceOf": {
+      "complexity": 6,
+      "coverage": 0.7143,
+      "crap": 6.8397
+    },
+    "src/pin.ts::readPin": {
+      "complexity": 5,
+      "coverage": 0.875,
+      "crap": 5.0488
+    },
+    "src/policy.ts::adoptable": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/policy.ts::better": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/policy.ts::classify": {
+      "complexity": 17,
+      "coverage": 1,
+      "crap": 17
+    },
+    "src/policy.ts::coverageProblems": {
+      "complexity": 19,
+      "coverage": 0.975,
+      "crap": 19.0056
+    },
+    "src/policy.ts::entryFor": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/policy.ts::ofId": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/policy.ts::originProblem": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/policy.ts::ruleOf": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/policy.ts::worse": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/resolve.ts::cacheDirFor": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/resolve.ts::cacheHolds": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/resolve.ts::commitsOf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/resolve.ts::holdsRaw": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/resolve.ts::markerFile": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/resolve.ts::readMarker": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/resolve.ts::resolveVendor": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/vendor.ts::<module>": {
+      "complexity": 7,
+      "coverage": 0,
+      "crap": 56
+    },
+    "src/vendor.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::<module>~10": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::<module>~11": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::<module>~2": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::<module>~3": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::<module>~4": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/vendor.ts::<module>~5": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/vendor.ts::<module>~6": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::<module>~7": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::<module>~8": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::<module>~9": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::countedFiles": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::creditProblems": {
+      "complexity": 9,
+      "coverage": 0,
+      "crap": 90
+    },
+    "src/vendor.ts::days": {
+      "complexity": 6,
+      "coverage": 0,
+      "crap": 42
+    },
+    "src/vendor.ts::demos": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/vendor.ts::docsItem": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::entries": {
+      "complexity": 19,
+      "coverage": 0,
+      "crap": 380
+    },
+    "src/vendor.ts::licenseExpression": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/vendor.ts::page": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::pageTitle": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::pagesOf": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/vendor.ts::pinHashOf": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/vendor.ts::policyRows": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/vendor.ts::previews": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/vendor.ts::provenanceOfPin": {
+      "complexity": 4,
+      "coverage": 0,
+      "crap": 20
+    },
+    "src/vendor.ts::rawOf": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/vendor.ts::readmeOf": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/vendor.ts::renderAll": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::renderCredits": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/vendor.ts::renderIndex": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/vendor.ts::renderPages": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::renderProvenance": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::sameBytes": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/vendor.ts::skills": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/vendor.ts::titleOnly": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/vendor.ts::vendorCreditsOf": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/vendor.ts::vendorProvenanceOf": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/vendor.ts::walk": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "tool-vendor",
+    "root": "tools/vendor"
+  }
+}

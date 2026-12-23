@@ -1,0 +1,111 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-shaders": {
+      "lines_found": 149,
+      "lines_hit": 149
+    }
+  },
+  "crap": {
+    "src/descriptors.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/effects.ts::applyPalette": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/effects.ts::createDissolveEffect": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/effects.ts::createEffect": {
+      "complexity": 9,
+      "coverage": 1,
+      "crap": 9
+    },
+    "src/effects.ts::createEffectClock": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/effects.ts::createEffectMaterial": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/effects.ts::createFresnelGlowEffect": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/effects.ts::createHeightGradientEffect": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/effects.ts::createHologramEffect": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/effects.ts::createPulseEffect": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/effects.ts::createRefractionEffect": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/effects.ts::createSoapFilmEffect": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/effects.ts::createToonEffect": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/effects.ts::effectHandle": {
+      "complexity": 15,
+      "coverage": 0.9667,
+      "crap": 15.0083
+    },
+    "src/effects.ts::followsLook": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/info.ts::isEffectId": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/manifest.ts::<module>~1": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-shaders",
+    "root": "packages/shaders"
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "census": {
+    "eslint-disable": {
+      "count": 6,
+      "fingerprints": [
+        "fp1:04e2086c35ddbb54",
+        "fp1:1bc52820aaa1e064",
+        "fp1:6a5f9e5333c5e776",
+        "fp1:80a07b8ffcd3afa5",
+        "fp1:aeb0b5ca78b2a9a9",
+        "fp1:f5ada450a49ed45f"
+      ]
+    },
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-adapters": {
+      "lines_found": 496,
+      "lines_hit": 361
+    }
+  },
+  "crap": {
+    "src/components.tsx::CrystalCluster": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/components.tsx::Lattice": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/components.tsx::PrimitiveMesh": {
+      "complexity": 8,
+      "coverage": 1,
+      "crap": 8
+    },
+    "src/effectClock.tsx::EffectClockProvider": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/effectMaterial.ts::useEffectMaterial": {
+      "complexity": 13,
+      "coverage": 0.9,
+      "crap": 13.169
+    },
+    "src/finishedMaterial.ts::useFinishedMaterial": {
+      "complexity": 12,
+      "coverage": 0.475,
+      "crap": 32.8373
+    },
+    "src/motion.ts::subscribe": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/motion.ts::useReducedMotion": {
+      "complexity": 1,
+      "coverage": 0.6667,
+      "crap": 1.037
+    },
+    "src/objects.tsx::FramedSolid": {
+      "complexity": 8,
+      "coverage": 0.9474,
+      "crap": 8.0093
+    },
+    "src/objects.tsx::LibraryObject": {
+      "complexity": 7,
+      "coverage": 0.9,
+      "crap": 7.049
+    },
+    "src/objects.tsx::accentPalette": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/objects.tsx::objectDescriptors": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/postfx.tsx::ScreenEffectsPass": {
+      "complexity": 9,
+      "coverage": 0,
+      "crap": 90
+    },
+    "src/postfx.tsx::WebGPUCanvas": {
+      "complexity": 2,
+      "coverage": 0.8571,
+      "crap": 2.0117
+    },
+    "src/scene.tsx::Scene": {
+      "complexity": 20,
+      "coverage": 0.598,
+      "crap": 45.9783
+    },
+    "src/scene.tsx::isWebGPURenderer": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/stageOwed.ts::stageFramesOwed": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/studioLights.tsx::StudioLights": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/studioRoom.ts::bakeEnvironmentTarget": {
+      "complexity": 7,
+      "coverage": 0.9375,
+      "crap": 7.012
+    },
+    "src/studioRoom.ts::bakeRoom": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/studioRoom.ts::createRoom": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/studioRoom.ts::defaultHdriLoader": {
+      "complexity": 4,
+      "coverage": 0,
+      "crap": 20
+    },
+    "src/studioRoom.ts::resolveColor": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/webgpuEnvironment.tsx::WebGPUEnvironment": {
+      "complexity": 17,
+      "coverage": 0.9107,
+      "crap": 17.2057
+    },
+    "src/webgpuEnvironment.tsx::WebGPUStudioEnvironment": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/webgpuStage.tsx::WebGPUStage": {
+      "complexity": 21,
+      "coverage": 0.9,
+      "crap": 21.441
+    },
+    "src/webgpuStage.tsx::hasShadowMap": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-adapters",
+    "root": "packages/adapters"
+  }
+}

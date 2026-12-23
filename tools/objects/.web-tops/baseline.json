@@ -1,0 +1,61 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "tool-objects": {
+      "lines_found": 42,
+      "lines_hit": 0
+    }
+  },
+  "crap": {
+    "src/generate.ts::<module>": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/generate.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/generate.ts::<module>~2": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/generate.ts::<module>~3": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/generate.ts::<module>~4": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/generate.ts::build": {
+      "complexity": 9,
+      "coverage": 0,
+      "crap": 90
+    },
+    "src/generate.ts::manifestSource": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "tool-objects",
+    "root": "tools/objects"
+  }
+}

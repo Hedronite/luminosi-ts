@@ -1,0 +1,25 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-icons-stash": {
+      "lines_found": 1256,
+      "lines_hit": 1256
+    }
+  },
+  "crap": {},
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-icons-stash",
+    "root": "packages/icons-stash"
+  }
+}

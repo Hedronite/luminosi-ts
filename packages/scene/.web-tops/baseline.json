@@ -1,0 +1,1045 @@
+{
+  "census": {
+    "eslint-disable": {
+      "count": 9,
+      "fingerprints": [
+        "fp1:270e060a5624c89e",
+        "fp1:345725ef204652b3",
+        "fp1:565b997f7cd8adea",
+        "fp1:58b63ebcb06dffdf",
+        "fp1:642209dd6b028c76",
+        "fp1:867fb708e372453e",
+        "fp1:c3e4aae331da35fb",
+        "fp1:c61835f03bb4a39f",
+        "fp1:e8a8fba9ae8bc8bb"
+      ]
+    },
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-scene": {
+      "lines_found": 1863,
+      "lines_hit": 1512
+    }
+  },
+  "crap": {
+    "src/arbitrary.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/arbitrary.ts::<module>~10": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/arbitrary.ts::<module>~11": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/arbitrary.ts::<module>~12": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/arbitrary.ts::<module>~13": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/arbitrary.ts::<module>~14": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/arbitrary.ts::<module>~2": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/arbitrary.ts::<module>~3": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/arbitrary.ts::<module>~4": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/arbitrary.ts::<module>~5": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/arbitrary.ts::<module>~6": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/arbitrary.ts::<module>~7": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/arbitrary.ts::<module>~8": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/arbitrary.ts::<module>~9": {
+      "complexity": 8,
+      "coverage": 1,
+      "crap": 8
+    },
+    "src/arbitrary.ts::acceptAll": {
+      "complexity": 18,
+      "coverage": 0.9459,
+      "crap": 18.0512
+    },
+    "src/arbitrary.ts::candidatesOf": {
+      "complexity": 10,
+      "coverage": 1,
+      "crap": 10
+    },
+    "src/arbitrary.ts::editsOf": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/arbitrary.ts::fixtureScene": {
+      "complexity": 2,
+      "coverage": 0.75,
+      "crap": 2.0625
+    },
+    "src/arbitrary.ts::fixtureText": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/arbitrary.ts::freshId": {
+      "complexity": 2,
+      "coverage": 0.75,
+      "crap": 2.0625
+    },
+    "src/arbitrary.ts::motionFor": {
+      "complexity": 8,
+      "coverage": 1,
+      "crap": 8
+    },
+    "src/arbitrary.ts::resolve": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/arbitrary.ts::sceneOf": {
+      "complexity": 2,
+      "coverage": 0.6667,
+      "crap": 2.1481
+    },
+    "src/arbitrary.ts::valueFor": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/credits.ts::assetCredit": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/credits.ts::compare": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/credits.ts::creditsFor": {
+      "complexity": 10,
+      "coverage": 1,
+      "crap": 10
+    },
+    "src/credits.ts::lookCredit": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/credits.ts::row": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/edit.ts::addNode": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/edit.ts::addTrack": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/edit.ts::anything": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/edit.ts::changing": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/edit.ts::changingTrack": {
+      "complexity": 3,
+      "coverage": 0.8,
+      "crap": 3.072
+    },
+    "src/edit.ts::idsOf": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/edit.ts::read": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/edit.ts::removeClip": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/edit.ts::removeNode": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/edit.ts::removeRest": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/edit.ts::removeTrack": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/edit.ts::setClip": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/edit.ts::setEffects": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/edit.ts::setEnvironment": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/edit.ts::setInk": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/edit.ts::setLights": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/edit.ts::setLook": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/edit.ts::setRest": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/edit.ts::setStage": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/edit.ts::setSurface": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/edit.ts::setTrackKeyframes": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/edit.ts::setTrackMotion": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/edit.ts::setTransform": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/edit.ts::surfaceAsset": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/edit.ts::unknownNode": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/edit.ts::unknownTrack": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/edit.ts::withMotion": {
+      "complexity": 15,
+      "coverage": 0.973,
+      "crap": 15.0044
+    },
+    "src/element/counts.ts::memoryOf": {
+      "complexity": 9,
+      "coverage": 0,
+      "crap": 90
+    },
+    "src/element/counts.ts::noteBuilds": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/element/counts.ts::noteUuid": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/element/draw.ts::fail": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/element/draw.ts::isHex": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/element/draw.ts::issuesOf": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/element/draw.ts::messageOf": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/element/draw.ts::mount": {
+      "complexity": 29,
+      "coverage": 0,
+      "crap": 870
+    },
+    "src/element/draw.ts::paletteOfDocument": {
+      "complexity": 8,
+      "coverage": 0,
+      "crap": 72
+    },
+    "src/element/draw.ts::presetOf": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/element/draw.ts::textOf": {
+      "complexity": 4,
+      "coverage": 0,
+      "crap": 20
+    },
+    "src/element/element.ts::SceneElement.#applyLook": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/element/element.ts::SceneElement.#fail": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/element/element.ts::SceneElement.#load": {
+      "complexity": 10,
+      "coverage": 0,
+      "crap": 110
+    },
+    "src/element/element.ts::SceneElement.#maybeLoad": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/element/element.ts::SceneElement.#onMotion": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/element/element.ts::SceneElement.#setState": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/element/element.ts::SceneElement.#source": {
+      "complexity": 5,
+      "coverage": 0,
+      "crap": 30
+    },
+    "src/element/element.ts::SceneElement.#syncName": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/element/element.ts::SceneElement.#syncPoster": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/element/element.ts::SceneElement.#teardown": {
+      "complexity": 3,
+      "coverage": 0,
+      "crap": 12
+    },
+    "src/element/element.ts::SceneElement.attributeChangedCallback": {
+      "complexity": 8,
+      "coverage": 0,
+      "crap": 72
+    },
+    "src/element/element.ts::SceneElement.connectedCallback": {
+      "complexity": 7,
+      "coverage": 0,
+      "crap": 56
+    },
+    "src/element/element.ts::SceneElement.disconnectedCallback": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/element/element.ts::SceneElement.get state": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/element/element.ts::adopt": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/element/element.ts::defineSceneElement": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/element/element.ts::elementBase": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/emit/common.ts::assetScale": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/emit/common.ts::creditExport": {
+      "complexity": 2,
+      "coverage": 0.75,
+      "crap": 2.0625
+    },
+    "src/emit/common.ts::creditHeader": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/emit/common.ts::forest": {
+      "complexity": 7,
+      "coverage": 0.9565,
+      "crap": 7.004
+    },
+    "src/emit/common.ts::hasMotion": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/emit/common.ts::importLine": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/emit/common.ts::literal": {
+      "complexity": 12,
+      "coverage": 0.9412,
+      "crap": 12.0293
+    },
+    "src/emit/common.ts::lookSource": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/emit/common.ts::motionSource": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/emit/common.ts::names": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/emit/common.ts::num": {
+      "complexity": 3,
+      "coverage": 0.6667,
+      "crap": 3.3333
+    },
+    "src/emit/common.ts::oneLine": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/emit/common.ts::usesFinish": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/emit/common.ts::vec": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/emit/json.ts::byKey": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/emit/json.ts::numberText": {
+      "complexity": 3,
+      "coverage": 0.6667,
+      "crap": 3.3333
+    },
+    "src/emit/json.ts::rank": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/emit/json.ts::toCanonicalJson": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/emit/json.ts::write": {
+      "complexity": 10,
+      "coverage": 0.9565,
+      "crap": 10.0082
+    },
+    "src/emit/tsx.ts::assetAttributes": {
+      "complexity": 10,
+      "coverage": 1,
+      "crap": 10
+    },
+    "src/emit/tsx.ts::lines": {
+      "complexity": 5,
+      "coverage": 0.9231,
+      "crap": 5.0114
+    },
+    "src/emit/tsx.ts::motionLines": {
+      "complexity": 3,
+      "coverage": 0.7778,
+      "crap": 3.0988
+    },
+    "src/emit/tsx.ts::placement": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/emit/tsx.ts::tagOf": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/emit/tsx.ts::text": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/emit/tsx.ts::toTsx": {
+      "complexity": 34,
+      "coverage": 1,
+      "crap": 34
+    },
+    "src/emit/vanilla.ts::build": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/emit/vanilla.ts::colorExprCode": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/emit/vanilla.ts::environmentLines": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/emit/vanilla.ts::faces": {
+      "complexity": 7,
+      "coverage": 0.8333,
+      "crap": 7.2269
+    },
+    "src/emit/vanilla.ts::isShader": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/emit/vanilla.ts::nodes": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/emit/vanilla.ts::toVanilla": {
+      "complexity": 58,
+      "coverage": 1,
+      "crap": 58
+    },
+    "src/history.ts::canRedo": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/history.ts::canUndo": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/history.ts::createHistory": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/history.ts::endGesture": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/history.ts::push": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/history.ts::redo": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/history.ts::undo": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/layout.ts::ringLayout": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/migrate.ts::fromV0": {
+      "complexity": 8,
+      "coverage": 1,
+      "crap": 8
+    },
+    "src/migrate.ts::fromV1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/migrate.ts::migrate": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "src/migrate.ts::up": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/migrate.ts::up#2": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/migrate.ts::versionOf": {
+      "complexity": 9,
+      "coverage": 1,
+      "crap": 9
+    },
+    "src/motion/conductor.ts::anchorsOf": {
+      "complexity": 5,
+      "coverage": 0.875,
+      "crap": 5.0488
+    },
+    "src/motion/conductor.ts::clamp": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/motion/conductor.ts::createConductor": {
+      "complexity": 6,
+      "coverage": 0.9091,
+      "crap": 6.027
+    },
+    "src/motion/conductor.ts::progressAt": {
+      "complexity": 5,
+      "coverage": 0.8462,
+      "crap": 5.091
+    },
+    "src/motion/easing.ts::easingOf": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/motion/easing.ts::enter": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/motion/easing.ts::exit": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/motion/easing.ts::linear": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/motion/easing.ts::settle": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/motion/easing.ts::standard": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/motion/evaluate.ts::asTrackValue": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/motion/evaluate.ts::clipEasingOf": {
+      "complexity": 1,
+      "coverage": 0.6667,
+      "crap": 1.037
+    },
+    "src/motion/evaluate.ts::isVec3": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/motion/evaluate.ts::mix": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/motion/evaluate.ts::spanOf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/motion/evaluate.ts::valueAt": {
+      "complexity": 18,
+      "coverage": 0.8378,
+      "crap": 19.3816
+    },
+    "src/motion/runtime.ts::createMotion": {
+      "complexity": 32,
+      "coverage": 0.9462,
+      "crap": 32.1591
+    },
+    "src/motion/runtime.ts::same": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/refs.ts::checkRefs": {
+      "complexity": 49,
+      "coverage": 0.9048,
+      "crap": 51.0741
+    },
+    "src/renderer.ts::backendOf": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/renderer.ts::callable": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/renderer.ts::flag": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/renderer.ts::member": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/renderer.ts::rendererReadout": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/renderer.ts::whenDrawn": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/schema.ts::finiteNumber": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/schema.ts::headerOf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/schema.ts::isSafeHdriUrl": {
+      "complexity": 7,
+      "coverage": 0.75,
+      "crap": 7.7656
+    },
+    "src/schema.ts::issuesOf": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/schema.ts::nameOf": {
+      "complexity": 13,
+      "coverage": 1,
+      "crap": 13
+    },
+    "src/schema.ts::parseScene": {
+      "complexity": 9,
+      "coverage": 1,
+      "crap": 9
+    },
+    "src/schema.ts::propertyOf": {
+      "complexity": 8,
+      "coverage": 0.9412,
+      "crap": 8.013
+    },
+    "src/schema.ts::readJson": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/schema.ts::structureIssues": {
+      "complexity": 33,
+      "coverage": 0.9104,
+      "crap": 33.7821
+    },
+    "src/schema.ts::valueFits": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/schema.ts::vec3Value": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/share.ts::collect": {
+      "complexity": 5,
+      "coverage": 0.9474,
+      "crap": 5.0036
+    },
+    "src/share.ts::decode": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/share.ts::decodeScene": {
+      "complexity": 4,
+      "coverage": 0.8,
+      "crap": 4.128
+    },
+    "src/share.ts::encodeScene": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/share.ts::fail": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/share.ts::fromBase64Url": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/share.ts::streamOf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/share.ts::toBase64Url": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/three.ts::accented": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/three.ts::bakeEnvironmentTarget": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/three.ts::bakeRoom": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/three.ts::buildKey": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/three.ts::buildNode": {
+      "complexity": 11,
+      "coverage": 0.9245,
+      "crap": 11.052
+    },
+    "src/three.ts::createRoom": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/three.ts::createScene": {
+      "complexity": 152,
+      "coverage": 0.9425,
+      "crap": 156.3923
+    },
+    "src/three.ts::defaultHdriLoader": {
+      "complexity": 4,
+      "coverage": 0.9,
+      "crap": 4.016
+    },
+    "src/three.ts::descriptorOf": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/three.ts::disposeLights": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/three.ts::finishParams": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/three.ts::hasFinish": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/three.ts::hasShader": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/three.ts::hasShadowMap": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/three.ts::isHex": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/three.ts::isObject": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/three.ts::lookOf": {
+      "complexity": 8,
+      "coverage": 0.5,
+      "crap": 16
+    },
+    "src/three.ts::makeSurface": {
+      "complexity": 7,
+      "coverage": 0.84,
+      "crap": 7.2007
+    },
+    "src/three.ts::readBoolProp": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/three.ts::readNumberProp": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/three.ts::resolveRoomColor": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/three.ts::sameValues": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/three.ts::setMeshShadows": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/three.ts::stable": {
+      "complexity": 5,
+      "coverage": 0.8571,
+      "crap": 5.0729
+    },
+    "src/three.ts::stagePostfxActive": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/three.ts::surfaceKey": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-scene",
+    "root": "packages/scene"
+  }
+}

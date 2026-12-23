@@ -1,0 +1,266 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-icons": {
+      "lines_found": 153,
+      "lines_hit": 79
+    }
+  },
+  "crap": {
+    "src/descriptors.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptors.ts::<module>~2": {
+      "complexity": 2,
+      "coverage": 0.8333,
+      "crap": 2.0185
+    },
+    "src/descriptors.ts::svgOptions": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/pack.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/pack.ts::attributes": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/pack.ts::escapeXml": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/pack.ts::packIconToSvg": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/react/Icon.tsx::Icon": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/react/PackIcon.tsx::PackIcon": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/react/generated.tsx::Alert": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::ArrowDown": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::ArrowLeft": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::ArrowRight": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/react/generated.tsx::ArrowUp": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Check": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/react/generated.tsx::ChevronDown": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::ChevronLeft": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::ChevronRight": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::ChevronUp": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Close": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Copy": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Cube": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Dodecahedron": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Download": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::ExternalLink": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Eye": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Filter": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Grid": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Home": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Icosahedron": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Info": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Layers": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::List": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Menu": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Minus": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Moon": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Octahedron": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Pause": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Play": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Plus": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Refresh": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Search": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Sparkle": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Star": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Sun": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/react/generated.tsx::Tetrahedron": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/svg.ts::escapeXml": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/svg.ts::iconToSvg": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-icons",
+    "root": "packages/icons"
+  }
+}

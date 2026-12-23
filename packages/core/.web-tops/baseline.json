@@ -1,0 +1,138 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    },
+    "ts-expect-error": {
+      "count": 2,
+      "fingerprints": [
+        "fp1:7a38d4b1046acf86",
+        "fp1:8269cf98963f1426"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-core": {
+      "lines_found": 149,
+      "lines_hit": 149
+    }
+  },
+  "crap": {
+    "src/asset.ts::error": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/asset.ts::isAssetKind": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/asset.ts::registerKind": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/asset.ts::registeredKinds": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptor.ts::bound": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/descriptor.ts::camel": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptor.ts::compareDescriptors": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/descriptor.ts::constants": {
+      "complexity": 5,
+      "coverage": 0.8333,
+      "crap": 5.1157
+    },
+    "src/descriptor.ts::createDescriptorRegistry": {
+      "complexity": 9,
+      "coverage": 1,
+      "crap": 9
+    },
+    "src/descriptor.ts::defineDescriptor": {
+      "complexity": 11,
+      "coverage": 1,
+      "crap": 11
+    },
+    "src/descriptor.ts::fieldOf": {
+      "complexity": 18,
+      "coverage": 1,
+      "crap": 18
+    },
+    "src/descriptor.ts::hasConst": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/descriptor.ts::parameterFields": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/descriptor.ts::pascal": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptor.ts::renderTemplates": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/descriptor.ts::spell": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/descriptor.ts::stepFor": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/manifest.ts::registerManifest": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/random.ts::createRandom": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/registry.ts::DuplicateAssetError.constructor": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/registry.ts::createRegistry": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-core",
+    "root": "packages/core"
+  }
+}

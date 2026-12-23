@@ -1,0 +1,46 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "tool-vitest": {
+      "lines_found": 23,
+      "lines_hit": 21
+    }
+  },
+  "crap": {
+    "headroom.ts::HeadroomReporter.onTestCaseResult": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "headroom.ts::HeadroomReporter.onTestRunEnd": {
+      "complexity": 2,
+      "coverage": 0.6,
+      "crap": 2.256
+    },
+    "headroom.ts::headroom": {
+      "complexity": 6,
+      "coverage": 1,
+      "crap": 6
+    },
+    "headroom.ts::violations": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "tool-vitest",
+    "root": "tools/vitest"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-scenes": {
+      "lines_found": 54,
+      "lines_hit": 54
+    }
+  },
+  "crap": {
+    "src/descriptors.ts::<module>~1": {
+      "complexity": 2,
+      "coverage": 0.8571,
+      "crap": 2.0117
+    },
+    "src/kits.ts::isSceneKitId": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/kits.ts::sceneKit": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/manifest.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/three.ts::applyPalette": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/three.ts::createLight": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/three.ts::createSceneKit": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/three.ts::paintLight": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-scenes",
+    "root": "packages/scenes"
+  }
+}

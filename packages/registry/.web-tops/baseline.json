@@ -1,0 +1,96 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-registry": {
+      "lines_found": 82,
+      "lines_hit": 42
+    }
+  },
+  "crap": {
+    "src/addSource.ts::camelExport": {
+      "complexity": 4,
+      "coverage": 0,
+      "crap": 20
+    },
+    "src/addSource.ts::objectBootstrap": {
+      "complexity": 8,
+      "coverage": 0,
+      "crap": 72
+    },
+    "src/addSource.ts::packageRoot": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/addSource.ts::sceneKitKey": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/addSource.ts::shaderFactory": {
+      "complexity": 2,
+      "coverage": 0,
+      "crap": 6
+    },
+    "src/addSource.ts::sourceRootsFor": {
+      "complexity": 9,
+      "coverage": 0,
+      "crap": 90
+    },
+    "src/descriptors.ts::buildDescriptors": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/lazy.ts::loadDescriptors": {
+      "complexity": 1,
+      "coverage": 0.6,
+      "crap": 1.064
+    },
+    "src/registry.ts::buildRegistry": {
+      "complexity": 4,
+      "coverage": 0.8571,
+      "crap": 4.0466
+    },
+    "src/registry.ts::loadRegistry": {
+      "complexity": 2,
+      "coverage": 0.75,
+      "crap": 2.0625
+    },
+    "src/search.ts::filterAssets": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/search.ts::kindCounts": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/search.ts::rankAssets": {
+      "complexity": 11,
+      "coverage": 0.913,
+      "crap": 11.0796
+    },
+    "src/snippets.ts::snippetsFor": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-registry",
+    "root": "packages/registry"
+  }
+}

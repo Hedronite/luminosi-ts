@@ -1,0 +1,456 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-tokens": {
+      "lines_found": 418,
+      "lines_hit": 396
+    }
+  },
+  "crap": {
+    "src/color.ts::atLuminance": {
+      "complexity": 3,
+      "coverage": 0.8571,
+      "crap": 3.0262
+    },
+    "src/color.ts::contrastRatio": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/color.ts::delinearise": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/color.ts::hexFromLinear": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/color.ts::linear": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/color.ts::linearise": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/color.ts::luminanceOfLinear": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/color.ts::mixHex": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/color.ts::mixLinear": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/color.ts::parseHex": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/color.ts::parseTriplet": {
+      "complexity": 2,
+      "coverage": 0.8,
+      "crap": 2.032
+    },
+    "src/color.ts::relativeLuminance": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/color.ts::toLinear": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/css.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/css.ts::<module>~2": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/css.ts::<module>~3": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/css.ts::<module>~4": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/css.ts::<module>~5": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/css.ts::<module>~6": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/css.ts::<module>~7": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/css.ts::kebab": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/css.ts::themeCss": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/css.ts::vars": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/generateLook.ts::between": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/generateLook.ts::constructionLuminanceTarget": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/generateLook.ts::draw": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/generateLook.ts::generateLook": {
+      "complexity": 8,
+      "coverage": 1,
+      "crap": 8
+    },
+    "src/generateLook.ts::isBackground": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/generateLook.ts::keyHash": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/generateLook.ts::luminanceOf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/generateLook.ts::palette": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/generateLook.ts::scene": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/generateLook.ts::splitmix32": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/generateLook.ts::token": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/generateLook.ts::tokenLuminanceSide": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/interchange/canonical.ts::canonicalJson": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/canonical.ts::isPlainObject": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/interchange/canonical.ts::sortKeysDeep": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/interchange/colorCodec.ts::dtcgColorValueToHex": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/interchange/colorCodec.ts::figmaRgba255ToHex": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/colorCodec.ts::hexToFigmaRgba255": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/colorCodec.ts::isHexString": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/colorCodec.ts::normalizeHex": {
+      "complexity": 3,
+      "coverage": 0.8,
+      "crap": 3.072
+    },
+    "src/interchange/contrast.ts::checkAccentUi": {
+      "complexity": 3,
+      "coverage": 0.8,
+      "crap": 3.072
+    },
+    "src/interchange/contrast.ts::finalizeContrast": {
+      "complexity": 9,
+      "coverage": 0.9459,
+      "crap": 9.0128
+    },
+    "src/interchange/dtcg.ts::colorLeaf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/dtcg.ts::fromDtcg": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/interchange/dtcg.ts::mapRaw": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/interchange/dtcg.ts::numberLeaf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/dtcg.ts::paletteGroup": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/dtcg.ts::readColor": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/dtcg.ts::sceneGroup": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/dtcg.ts::stringLeaf": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/dtcg.ts::toDtcg": {
+      "complexity": 5,
+      "coverage": 1,
+      "crap": 5
+    },
+    "src/interchange/errors.ts::InterchangeContrastError.constructor": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/errors.ts::InterchangeValidationError.constructor": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/figma.ts::colorVar": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/figma.ts::floatVar": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/figma.ts::fromFigmaVariables": {
+      "complexity": 4,
+      "coverage": 0.8,
+      "crap": 4.128
+    },
+    "src/interchange/figma.ts::lookVariables": {
+      "complexity": 3,
+      "coverage": 1,
+      "crap": 3
+    },
+    "src/interchange/figma.ts::metadataVariables": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/interchange/figma.ts::rawFromLookCollection": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/interchange/figma.ts::readFloat": {
+      "complexity": 5,
+      "coverage": 0.7143,
+      "crap": 5.5831
+    },
+    "src/interchange/figma.ts::readInterfaceHex": {
+      "complexity": 3,
+      "coverage": 0.75,
+      "crap": 3.1406
+    },
+    "src/interchange/figma.ts::readRgba": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/figma.ts::readSceneHex": {
+      "complexity": 3,
+      "coverage": 0.75,
+      "crap": 3.1406
+    },
+    "src/interchange/figma.ts::readString": {
+      "complexity": 4,
+      "coverage": 0.7143,
+      "crap": 4.3732
+    },
+    "src/interchange/figma.ts::scalesVariables": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/interchange/figma.ts::sceneColorVar": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/figma.ts::stringVar": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/figma.ts::toFigmaVariables": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/interchange/figma.ts::varMap": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/scalesDocument.ts::dim": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/scalesDocument.ts::num": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/interchange/scalesDocument.ts::scalesDtcgGroup": {
+      "complexity": 7,
+      "coverage": 1,
+      "crap": 7
+    },
+    "src/interchange/scalesDocument.ts::str": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/oklch.ts::clipToGamut": {
+      "complexity": 4,
+      "coverage": 1,
+      "crap": 4
+    },
+    "src/oklch.ts::inGamut": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/oklch.ts::linearToOklab": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/oklch.ts::oklabToLinear": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/presets.ts::<module>~1": {
+      "complexity": 1,
+      "coverage": 1,
+      "crap": 1
+    },
+    "src/presets.ts::deriveAccentText": {
+      "complexity": 5,
+      "coverage": 0.8889,
+      "crap": 5.0343
+    },
+    "src/presets.ts::deriveSceneLighting": {
+      "complexity": 9,
+      "coverage": 1,
+      "crap": 9
+    },
+    "src/presets.ts::hydratePreset": {
+      "complexity": 2,
+      "coverage": 1,
+      "crap": 2
+    },
+    "src/presets.ts::presetsByCategory": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    },
+    "src/presets.ts::sceneLighting": {
+      "complexity": 1,
+      "coverage": 0,
+      "crap": 2
+    }
+  },
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-tokens",
+    "root": "packages/tokens"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "census": {
+    "eslint-ignores": {
+      "count": 1,
+      "fingerprints": [
+        "fp1:e13277a714a1e5c5"
+      ]
+    }
+  },
+  "coverage": {
+    "@hedronite/lts-icons-coreui": {
+      "lines_found": 566,
+      "lines_hit": 566
+    }
+  },
+  "crap": {},
+  "findings": {},
+  "fingerprints": [],
+  "pages": {},
+  "report_version": "2.7.0",
+  "subject": {
+    "package": "@hedronite/lts-icons-coreui",
+    "root": "packages/icons-coreui"
+  }
+}
