@@ -40,6 +40,33 @@ gates:
     ledger: .web-tops/survivors.yaml
     enabled: false
     reason: "not set up by `webtops init`: it installs no Stryker"
+build:
+  command: "bun run build"
+  dir: dist
+routes:
+  - /
+  - /?view=icons
+  - /?view=looks
+  - /?view=effects
+  - /?view=open-source
+  - /?view=playground
+  - /?view=growth
+budgets:
+  routes:
+    # Measured 107130 B; +3.2% tight cap.
+    "/": 110592
+    # Measured 111904 B; +3.4% tight cap.
+    "/?view=icons": 115712
+    # Measured 108966 B; +3.4% tight cap.
+    "/?view=looks": 112640
+    # Measured 484965 B; +8.1% documented exception for the postfx/WebGPU shader view.
+    "/?view=effects": 524288
+    # Measured 171527 B; +2.7% tight cap.
+    "/?view=open-source": 176128
+    # Measured 519652 B; +7.2% documented exception for the three/R3F/WebGPU scene and emit code.
+    "/?view=playground": 557056
+    # Measured 107130 B; +3.2% tight cap.
+    "/?view=growth": 110592
 layers:
   size_limit:
     tier: 1
@@ -49,23 +76,35 @@ layers:
     tier: 1
     enabled: false
     reason: "not mapped for class: an app publishes no package exports"
-  html_validate:
-    enabled: false
-    reason: "not set up by `webtops init`: it writes no `build` and installs no html-validate"
-  axe:
-    enabled: false
-    reason: "not set up by `webtops init`: it writes no `build` and installs no @axe-core/playwright"
+  html_validate: {}
+  axe: {}
   rendered:
-    enabled: false
-    reason: "not set up by `webtops init`: it writes no `build` or `routes`"
+    routes:
+      - /?view=playground
+    widths: [1280, 320]
+    reduced_motion: false
   themes:
-    enabled: false
-    reason: "not set up by `webtops init`: it configures no `themes`"
+    switch:
+      mechanism: attribute
+      name: data-preset
+    schemes:
+      - { value: neutral, color_scheme: light, id: neutral-light }
+      - { value: neutral, color_scheme: dark, id: neutral-dark }
+      - { value: hedronite, color_scheme: light, id: hedronite-light }
+      - { value: hedronite, color_scheme: dark, id: hedronite-dark }
+      - { value: catppuccin, color_scheme: light, id: catppuccin-light }
+      - { value: catppuccin, color_scheme: dark, id: catppuccin-dark }
+      - { value: generated-42, color_scheme: light, id: generated-42-light }
+      - { value: generated-42, color_scheme: dark, id: generated-42-dark }
+      - { value: generated-1337, color_scheme: light, id: generated-1337-light }
+      - { value: generated-1337, color_scheme: dark, id: generated-1337-dark }
+      - { value: hedron, color_scheme: dark, id: "hedron:dark" }
+      - { value: hedron-light, color_scheme: light, id: hedron-light }
   custom: []
 laws:
   select: default
   ack_ledger: .web-tops/acks.yaml
   enabled: false
-  reason: "not set up by `webtops init`: it writes no `build` or `routes`, and installs no @axe-core/playwright, html-validate, secretlint or knip"
+  reason: "M4/M5 build-output layers are enabled; laws remain deferred past G3: W-43 needs reduced_motion cells (52 catalog cells exceed the kit's 600 s render timeout) and rendered W-42 refuses --lts-line UI borders (2,376 pairs, least 1.25:1); e2e and lumin-ui remain the contrast/motion oracle"
 report:
   path: .web-tops/report.json

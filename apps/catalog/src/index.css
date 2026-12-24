@@ -1,2 +1,9 @@
 @import "tailwindcss";
 @import "@hedronite/lts-tokens/theme.css";
+
+@layer base {
+  canvas {
+    width: 100%;
+    height: 100%;
+  }
+}

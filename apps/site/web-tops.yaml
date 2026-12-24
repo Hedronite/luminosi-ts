@@ -37,6 +37,16 @@ gates:
     ledger: .web-tops/survivors.yaml
     enabled: false
     reason: "not set up by `webtops init`: it installs no Stryker"
+build:
+  command: "bun run build"
+  dir: dist
+routes:
+  - /
+budgets:
+  # Measured 2270 B after the no-modulepreload plugin; 4096 B leaves small headroom for the scene-element registration chunk.
+  static_page_js_bytes: 4096
+  pages:
+    "/404.html": 0
 layers:
   size_limit:
     tier: 1
@@ -46,23 +56,23 @@ layers:
     tier: 1
     enabled: false
     reason: "not mapped for class: a site publishes no package exports"
-  html_validate:
-    enabled: false
-    reason: "not set up by `webtops init`: it writes no `build` and installs no html-validate"
-  axe:
-    enabled: false
-    reason: "not set up by `webtops init`: it writes no `build` and installs no @axe-core/playwright"
+  html_validate: {}
+  axe: {}
   rendered:
-    enabled: false
-    reason: "not set up by `webtops init`: it writes no `build` or `routes`"
+    routes:
+      - /
+    widths: [1280, 320]
+    reduced_motion: false
   themes:
-    enabled: false
-    reason: "not set up by `webtops init`: it configures no `themes`"
+    switch:
+      mechanism: media
+      name: color-scheme
+    schemes: [light, dark]
   custom: []
 laws:
   select: default
   ack_ledger: .web-tops/acks.yaml
   enabled: false
-  reason: "not set up by `webtops init`: it writes no `build` or `routes`, and installs no @axe-core/playwright, html-validate, secretlint or knip"
+  reason: "M4/M5 build-output layers are enabled; laws remain deferred past G3: W-43 needs reduced_motion cells and W-45 has no keyboard-reachable element on the static page (focus walk reports no element); e2e and lumin-ui remain the contrast/motion oracle"
 report:
   path: .web-tops/report.json
