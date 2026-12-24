@@ -13,8 +13,8 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Jobs run side by side: static, unit, forge, the release pack, the loose golden check, and the browser suites in shards. `check` and `container`
-# are the required statuses (ruleset 27350458); each is a plain aggregate over the jobs behind it.
+# Jobs run side by side: static, unit, forge, the release pack, the loose golden check, the workspace gate shards, and the browser suites in shards.
+# `check` and `container` are the required statuses (ruleset 27350458); each is a plain aggregate over the jobs behind it.
 #
 # Caches: the Bun package store (key: bun.lock), Turborepo's local cache (.turbo; the newest entry of the
 # job restores, and Turborepo reuses whatever its own hashes still match) and the Playwright browsers.
@@ -365,10 +365,117 @@ jobs:
       - run: bun run consumer:prime
       - run: bun run consumer
 
+  # The Web-TOPS workspace gate, split across four deterministic shards. Each shard runs its assigned
+  # members' hygiene/tests/coverage/crap/mutation layers and uploads its partial; `webtops` joins the four.
+  # A root-file change (for example ci.yml itself) conservatively gates every member on every shard.
+  # `fetch-depth: 0` is required by --changed --base origin/main.
+  webtops-shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo
+          key: turbo-webtops-${{ matrix.shard }}-${{ github.sha }}
+          restore-keys: turbo-webtops-${{ matrix.shard }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - run: bun install --frozen-lockfile
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .vendor
+          key: vendor-${{ runner.os }}-${{ hashFiles('assets/vendor/*/vendor.json') }}
+          restore-keys: vendor-${{ runner.os }}-
+      - run: bun run vendor:fetch
+      - run: bun run build
+      - run: bun run validate
+      - name: Install Nushell 0.108.0 (pinned, checksum-verified) for the skill tests
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/nu.tar.gz" https://github.com/nushell/nushell/releases/download/0.108.0/nu-0.108.0-x86_64-unknown-linux-gnu.tar.gz
+          echo "f0daaa0256b0f7dd5f4d9925b4d5522d8de5e947ed9ad64a43526e5cffeb05df  $RUNNER_TEMP/nu.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/nu.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/nu-0.108.0-x86_64-unknown-linux-gnu" >> "$GITHUB_PATH"
+      - id: ubuntu
+        run: echo "release=$(. /etc/os-release && echo "$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      - name: The apt cache belongs to the runner user
+        run: sudo chown -R "$(id -u):$(id -g)" /var/cache/apt/archives /var/lib/apt/lists
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /var/cache/apt/archives
+            /var/lib/apt/lists
+          key: apt-${{ runner.os }}-${{ steps.ubuntu.outputs.release }}-${{ hashFiles('.github/playwright-deps.txt') }}
+          restore-keys: apt-${{ runner.os }}-${{ steps.ubuntu.outputs.release }}-
+      - name: Browser system packages (pinned, Ubuntu sources only)
+        run: bash .github/playwright-deps.sh
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: bunx playwright install chromium
+      - name: Run this workspace shard
+        env:
+          LUMIN_REQUIRE_NU: "1"
+        run: bunx webtops gate --shard "${{ matrix.shard }}/4" --changed --base origin/main
+      - name: Upload the shard partial
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: webtops-shard-${{ matrix.shard }}
+          path: .web-tops/out/workspace/shard-${{ matrix.shard }}.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  # Joins the four shard partials and produces the workspace-root report/exit code.
+  webtops:
+    needs: webtops-shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: webtops-shard-*
+          path: .web-tops/out/workspace
+          merge-multiple: true
+      - run: bunx webtops gate --join .web-tops/out/workspace --changed --base origin/main
+
   # Required statuses. Each passes only when every job behind it succeeded.
   check:
     if: always()
-    needs: [static, unit, forge, e2e, golden, pack]
+    needs: [static, unit, forge, e2e, golden, pack, webtops]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
