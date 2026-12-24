@@ -515,6 +515,9 @@ describe("the workspace gate jobs", () => {
     expect(runs).toContain("nu-0.108.0-x86_64-unknown-linux-gnu.tar.gz");
     expect(runs).toContain("bun run vendor:fetch");
     expect(runs).toContain("bun run build");
+    expect(runs).toContain("bun run validate");
+    expect(runs.indexOf("bun run build")).toBeLessThan(runs.indexOf("bun run validate"));
+    expect(runs.indexOf("bun run validate")).toBeLessThan(runs.indexOf("webtops gate --shard"));
   });
 
   it("joins the shard partials and feeds check.needs while keeping every existing job", () => {
