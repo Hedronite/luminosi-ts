@@ -261,10 +261,10 @@ export function everyWorkflowProblems(all: Readonly<Record<string, string>>): re
   });
 }
 
-/** The three browser jobs take their system packages from the pinned list, never from Playwright's blanket apt run. */
+/** The four browser jobs take their system packages from the pinned list, never from Playwright's blanket apt run. */
 export function browserDepsProblems(all: Readonly<Record<string, string>>): readonly string[] {
   const ci = read(all["ci.yml"] ?? "");
-  return ["e2e", "golden", "container-e2e"].flatMap((name) => {
+  return ["e2e", "golden", "container-e2e", "webtops-shard"].flatMap((name) => {
     const steps = ci.jobs[name]?.steps ?? [];
     const runs = steps.map((step) => step.run ?? "").join("\n");
     const cached = steps.some((step) => {
@@ -441,7 +441,7 @@ describe("the browser jobs' system packages", () => {
   const ci = others["ci.yml"] ?? "";
   const install = "run: bash .github/playwright-deps.sh";
 
-  it("are installed from the pinned list, cached by Ubuntu release, in the three jobs that open a browser", () => {
+  it("are installed from the pinned list, cached by Ubuntu release, in the four jobs that open a browser", () => {
     expect(browserDepsProblems(others)).toEqual([]);
   });
 
@@ -465,6 +465,88 @@ describe("the browser jobs' system packages", () => {
       .filter((line) => !line.trimStart().startsWith("#") && line.trim() !== "");
     expect(names.length).toBeGreaterThanOrEqual(20);
     expect(names.filter((name) => !/^[a-z0-9][a-z0-9.+-]*$/.test(name))).toEqual([]);
+  });
+});
+
+describe("the workspace gate jobs", () => {
+  const workspaceJob = z.looseObject({
+    needs: z.union([z.string(), z.array(z.string())]).optional(),
+    strategy: z.looseObject({ matrix: z.looseObject({ shard: z.array(z.number()) }) }).optional(),
+    steps: z
+      .array(
+        z.looseObject({
+          uses: z.string().optional(),
+          run: z.string().optional(),
+          env: z.record(z.string(), z.string()).optional(),
+          with: z.record(z.string(), z.unknown()).optional(),
+        }),
+      )
+      .optional(),
+  });
+  const workspaceWorkflow = z.looseObject({
+    jobs: z.looseObject({
+      "webtops-shard": workspaceJob,
+      webtops: workspaceJob,
+      check: workspaceJob,
+    }),
+  });
+  const raw = workspaceWorkflow.parse(parse(others["ci.yml"] ?? ""));
+  const stepsOf = (job: z.infer<typeof workspaceJob>) => job.steps ?? [];
+
+  it("runs four pinned workspace shards with browser, vendor and Nu setup and uploads each hidden partial", () => {
+    const shard = raw.jobs["webtops-shard"];
+    expect(shard.strategy?.matrix.shard).toEqual([1, 2, 3, 4]);
+    const steps = stepsOf(shard);
+    const checkout = steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+    expect(checkout?.with?.["fetch-depth"]).toBe(0);
+    const gate = steps.find((step) => (step.run ?? "").includes("webtops gate --shard"));
+    expect(gate?.run).toBe('bunx webtops gate --shard "${{ matrix.shard }}/4" --changed --base origin/main');
+    expect(gate?.env).toEqual({ LUMIN_REQUIRE_NU: "1" });
+    const upload = steps.find((step) => step.uses?.startsWith("actions/upload-artifact@"));
+    expect(upload?.with).toMatchObject({
+      name: "webtops-shard-${{ matrix.shard }}",
+      path: ".web-tops/out/workspace/shard-${{ matrix.shard }}.json",
+      "include-hidden-files": true,
+      "if-no-files-found": "error",
+    });
+    const runs = steps.map((step) => step.run ?? "").join("\n");
+    expect(runs).toContain("bash .github/playwright-deps.sh");
+    expect(runs).toContain("bunx playwright install chromium");
+    expect(runs).toContain("nu-0.108.0-x86_64-unknown-linux-gnu.tar.gz");
+    expect(runs).toContain("bun run vendor:fetch");
+    expect(runs).toContain("bun run build");
+  });
+
+  it("joins the shard partials and feeds check.needs while keeping every existing job", () => {
+    const join = raw.jobs["webtops"];
+    expect(join.needs).toBe("webtops-shard");
+    const steps = stepsOf(join);
+    const checkout = steps.find((step) => step.uses?.startsWith("actions/checkout@"));
+    expect(checkout?.with?.["fetch-depth"]).toBe(0);
+    const download = steps.find((step) => step.uses?.startsWith("actions/download-artifact@"));
+    expect(download?.with).toMatchObject({
+      pattern: "webtops-shard-*",
+      path: ".web-tops/out/workspace",
+      "merge-multiple": true,
+    });
+    const gate = steps.find((step) => (step.run ?? "").includes("webtops gate --join"));
+    expect(gate?.run).toBe("bunx webtops gate --join .web-tops/out/workspace --changed --base origin/main");
+    expect(raw.jobs["check"].needs).toEqual(["static", "unit", "forge", "e2e", "golden", "pack", "webtops"]);
+    expect(Object.keys(raw.jobs)).toEqual(
+      expect.arrayContaining([
+        "static",
+        "unit",
+        "forge",
+        "e2e",
+        "golden",
+        "container-e2e",
+        "pack",
+        "webtops-shard",
+        "webtops",
+        "check",
+        "container",
+      ]),
+    );
   });
 });
 
