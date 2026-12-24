@@ -9,15 +9,21 @@ import { byNewest } from "./growthDays";
 import { PresetContext, usePresetState } from "./look";
 import { registry } from "./registry";
 
-// The playground loads three.js and React Three Fiber only when opened; the other views load on demand too.
-const Playground = lazy(() => import("./Playground").then((module) => ({ default: module.Playground })));
+// The playground starts its lazy chunk after the window load event, once the page shell has painted.
+function waitForLoad(res: () => void): void {
+  if (document.readyState === "complete") window.setTimeout(res, 100);
+  else window.addEventListener("load", () => window.setTimeout(res, 100), { once: true });
+}
+const Playground = lazy(async () => {
+  await new Promise<void>(waitForLoad);
+  return { default: (await import("./Playground")).Playground };
+});
 const IconPacks = lazy(() => import("./IconPacks").then((module) => ({ default: module.IconPacks })));
 const OpenSource = lazy(() => import("./OpenSource").then((module) => ({ default: module.OpenSource })));
 const Looks = lazy(() => import("./Looks").then((module) => ({ default: module.Looks })));
 const Effects = lazy(() => import("./Effects").then((module) => ({ default: module.Effects })));
 // The gallery's first paint has no dialog: its code loads with the first asset opened, or with a link to one.
 const DetailDialog = lazy(() => import("./DetailDialog").then((module) => ({ default: module.DetailDialog })));
-
 type View = "assets" | "icons" | "looks" | "effects" | "open-source" | "playground" | "growth";
 /** The views, in nav order, with the URL parameters each one owns (cleared when another view opens). */
 const views: readonly { readonly id: View; readonly label: string; readonly params: readonly string[] }[] = [
@@ -29,11 +35,7 @@ const views: readonly { readonly id: View; readonly label: string; readonly para
   { id: "playground", label: "Playground", params: ["scene"] },
   { id: "growth", label: "Growth", params: [] },
 ];
-const viewParams = views.flatMap((option) => option.params);
-
 const allAssets = registry.list();
-const kinds = kindCounts(allAssets, assetKinds);
-const shaderAssets = allAssets.filter((meta) => meta.kind === "shader");
 
 const plural = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? "" : "s"}`;
 const kindLabel = (kind: KindFilter): string =>
@@ -75,8 +77,7 @@ function initialView(): View {
 }
 
 function initialSelection(): AssetMeta | undefined {
-  const id = new URLSearchParams(window.location.search).get("asset");
-  return id === null ? undefined : registry.get(id);
+  return registry.get(new URLSearchParams(window.location.search).get("asset") ?? "");
 }
 
 export function App() {
@@ -107,7 +108,7 @@ export function App() {
     if (view === "assets") url.searchParams.delete("view");
     else url.searchParams.set("view", view);
     const own = views.find((option) => option.id === view)?.params ?? [];
-    for (const param of viewParams) if (!own.includes(param)) url.searchParams.delete(param);
+    for (const param of views.flatMap(({ params }) => params)) if (!own.includes(param)) url.searchParams.delete(param);
     window.history.replaceState(null, "", url);
   }, [selected, view]);
 
@@ -209,7 +210,7 @@ export function App() {
               </Suspense>
             ) : view === "effects" ? (
               <Suspense fallback={<p className="mt-6 text-fg-muted">Loading the effects…</p>}>
-                <Effects shaders={shaderAssets} />
+                <Effects shaders={allAssets.filter((meta) => meta.kind === "shader")} />
               </Suspense>
             ) : view === "open-source" ? (
               <Suspense fallback={<p className="mt-6 text-fg-muted">Loading the open-source material…</p>}>
@@ -256,19 +257,21 @@ export function App() {
                   </label>
 
                   <div role="group" aria-label="Filter by kind" className="flex flex-wrap gap-1">
-                    {[["all", allAssets.length] as const, ...kinds].map(([value, count]) => (
-                      <button
-                        key={value}
-                        type="button"
-                        aria-pressed={kind === value}
-                        onClick={() => {
-                          setKind(value);
-                        }}
-                        className={toggle}
-                      >
-                        {kindLabel(value)} <span className="tabular-nums">{count}</span>
-                      </button>
-                    ))}
+                    {[["all", allAssets.length] as const, ...kindCounts(allAssets, assetKinds)].map(
+                      ([value, count]) => (
+                        <button
+                          key={value}
+                          type="button"
+                          aria-pressed={kind === value}
+                          onClick={() => {
+                            setKind(value);
+                          }}
+                          className={toggle}
+                        >
+                          {kindLabel(value)} <span className="tabular-nums">{count}</span>
+                        </button>
+                      ),
+                    )}
                   </div>
                 </div>
 

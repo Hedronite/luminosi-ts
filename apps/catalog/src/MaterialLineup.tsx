@@ -171,7 +171,7 @@ export function MaterialLineup() {
                   className="flex items-end justify-center pb-2 text-center text-xs"
                   style={{ height: cell }}
                 >
-                  <span className="text-balance rounded bg-surface/70 px-2 py-1">{materialPreset(id).name}</span>
+                  <span className="text-balance rounded bg-surface px-2 py-1">{materialPreset(id).name}</span>
                 </li>
               ))}
             </ul>
